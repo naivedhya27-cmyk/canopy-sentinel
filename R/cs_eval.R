@@ -1,0 +1,155 @@
+## cs_eval.R - Canopy Sentinel fusion and test scoring: joins each observation's sound and photo answers with its place prior by Dempster's rule (reliability = the modality's validation accuracy lowered by the item's own quality), keeps the conflict, calibrates and gates the joined answer (temperature, Mondrian conformal, four verdicts), and is the only step that reads test labels, once per frozen output, with a line in logs/test_reads.csv
+## Use: Rscript R/cs_eval.R fuse sound=<preds tag> [photo=<preds tag>] [place=1] [seed=2026] [cal_frac=0.8] | test fused=<fused tag> [again=no] | status   [data=<dir>]
+## Not: cs_heads.R - that answers one modality at a time with its own gate; this joins the modalities per observation (plan 3.5) and reads the section 4 numbers on test
+here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
+suppressPackageStartupMessages(library(data.table))
+source(file.path(here, "cs_lib.R"))
+args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "status"
+kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE); if (length(a)) sub("^[^=]+=", "", a[1]) else d }
+ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data")))
+PR <- file.path(DATA, "preds"); LG <- file.path(ROOT, "logs"); ITEMS <- file.path(DATA, "items", "items.csv")
+for (d in c(PR, LG)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
+stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+ALPHA <- 0.05
+
+read_pred <- function(tag) list(D = fread(file.path(PR, paste0(tag, ".csv"))), cls = readLines(file.path(PR, paste0(tag, "_classes.txt"))))
+## calibrated probabilities of the items in ids, in the order of cls; a class the modality never learned gets 0; absent items give NA rows
+align <- function(pr, ids, cls) {
+  M <- matrix(NA_real_, length(ids), length(cls)); i <- match(ids, pr$D$item_id); ok <- !is.na(i); if (!any(ok)) return(M)
+  pc <- paste0("p_", seq_along(pr$cls)); A <- as.matrix(pr$D[i[ok], ..pc]); j <- match(cls, pr$cls)
+  B <- matrix(0, sum(ok), length(cls)); B[, !is.na(j)] <- A[, j[!is.na(j)], drop = FALSE]; M[ok, ] <- B / pmax(rowSums(B), 1e-12); M
+}
+## quality factor 0.5 to 1: the item's percentile among the training items of the same modality; unknown quality sits at the middle (0.75)
+qfac <- function(x, ref) { ref <- ref[is.finite(ref)]; q <- rep(0.75, length(x)); if (length(ref) < 10) return(q); f <- ecdf(ref); ok <- is.finite(x); q[ok] <- 0.5 + 0.5 * f(x[ok]); q }
+top_of <- function(P, cls) { t <- rep(NA_character_, nrow(P)); ok <- !is.na(P[, 1]); t[ok] <- cls[max.col(P[ok, , drop = FALSE], ties.method = "first")]; t }
+
+if (verb == "fuse") {
+  stag <- kv("sound"); ptag <- kv("photo", ""); use_place <- kv("place", "1") == "1"; seed <- as.integer(kv("seed", "2026")); cal_frac <- as.numeric(kv("cal_frac", "0.8"))
+  if (is.null(stag)) stop("give sound=<preds tag>"); set.seed(seed); t0 <- Sys.time()
+  I <- fread(ITEMS); S <- read_pred(stag); cls <- S$cls; K <- length(cls); Ph <- if (nzchar(ptag)) read_pred(ptag) else NULL
+  ## observations: every observation with a scored sound or photo item; an observation's facts come from its sound item, else its photo item
+  snd <- I[item_id %in% S$D$item_id, .(obs_id, s_item = item_id)]
+  img <- if (is.null(Ph)) data.table(obs_id = character(), p_item = character()) else I[item_id %in% Ph$D$item_id, .(obs_id, p_item = item_id)]
+  O <- merge(snd[!duplicated(obs_id)], img[!duplicated(obs_id)], by = "obs_id", all = TRUE)
+  O <- cbind(O, I[match(fcoalesce(O$s_item, O$p_item), item_id), .(label, label_hidden, label_key, role, split, group, source, quality, stratum, year)])
+  lab <- O$label; known <- O$role == "known" & !is.na(lab) & lab %in% cls
+  Ps <- align(S, O$s_item, cls); Pp <- if (is.null(Ph)) matrix(NA_real_, nrow(O), K) else align(Ph, O$p_item, cls)
+  ## place prior (plan 3.4): the habitat forest's 40-way suitability at the observation's place and month
+  H <- matrix(NA_real_, nrow(O), K); imp <- rep(NA_real_, nrow(O))
+  if (use_place) {
+    PP <- fread(file.path(DATA, "items", "place_prior.csv")); km <- unique(I[role == "known" & !is.na(label_key) & label %in% cls, .(label, label_key)])
+    hk <- paste0("hp_k", km$label_key[match(cls, km$label)])
+    if (all(hk %in% names(PP))) { ip <- match(O$s_item, PP$item_id); ip2 <- match(O$p_item, PP$item_id); ip[is.na(ip)] <- ip2[is.na(ip)]; ok <- !is.na(ip)
+      H[ok, ] <- as.matrix(PP[ip[ok], ..hk]); z <- rowSums(H) <= 0; z[is.na(z)] <- FALSE; H[z, ] <- NA; H <- H / rowSums(H) }
+    else say("  place prior: %d of %d classes have no habitat column; place left out", sum(!(hk %in% names(PP))), K)
+  }
+  ## reliability w: the modality's validation accuracy (top-1 on validation observations of known species), lowered by the item's quality (plan 3.5)
+  va <- O$split == "val" & known
+  acc <- function(P, rows) { ok <- rows & !is.na(P[, 1]); if (!any(ok)) return(NA_real_); mean(top_of(P[ok, , drop = FALSE], cls) == lab[ok]) }
+  w <- c(sound = acc(Ps, va), photo = acc(Pp, va), place = acc(H, va)); w[is.na(w)] <- 0
+  AR <- fread(file.path(DATA, "feats", "audio", "audio_rows.csv"), select = c("item_id", "ok", "snr_db"))[ok == TRUE]
+  pf <- file.path(DATA, "feats", "pics_convnext_tiny_22k_rows.csv"); PB <- if (file.exists(pf)) fread(pf, select = c("item_id", "ok", "blur"))[ok == TRUE] else data.table(item_id = character(), blur = numeric())
+  trs <- I[split == "train" & modality == "sound", item_id]; trp <- I[split == "train" & source == "inaturalist" & modality == "picture", item_id]
+  q_s <- qfac(AR$snr_db[match(O$s_item, AR$item_id)], AR[item_id %in% trs, snr_db])
+  q_p <- qfac(log1p(PB$blur[match(O$p_item, PB$item_id)]), log1p(PB[item_id %in% trp, blur]))
+  ## an absent modality is vacuous: all its mass on the whole frame (filled by column, never by a recycled row vector)
+  bba <- function(P, wv) { m <- cbind(P * wv, theta = 1 - wv); na <- is.na(m[, 1]); if (any(na)) { m[na, 1:K] <- 0; m[na, K + 1] <- 1 }; m }
+  ms <- bba(Ps, w["sound"] * q_s); mp <- bba(Pp, w["photo"] * q_p); mh <- bba(H, rep(w["place"], nrow(O)))
+  bet <- function(m) { B <- m[, 1:K, drop = FALSE] + m[, K + 1] / K; B / rowSums(B) }
+  c1 <- cs_ds_combine(ms, mp); c2 <- cs_ds_combine(c1$m, mh); Kc <- 1 - (1 - c1$conflict) * (1 - c2$conflict)
+  B <- bet(c2$m)
+  ## variants for the section 4 checks: one modality removed, no place, and log-linear pooling as the baseline
+  B_nophoto <- bet(cs_ds_combine(ms, mh)$m); B_nosound <- bet(cs_ds_combine(mp, mh)$m); B_noplace <- bet(c1$m)
+  llp <- function(...) { L <- Reduce(`+`, lapply(list(...), function(P) { X <- log(pmax(P, 1e-6)); X[is.na(X)] <- 0; X })); cs_softmax(L) }
+  B_ll <- llp(Ps, Pp, H)
+  ## temperature and the conformal gate on a seeded draw of calibration groups
+  cg <- unique(O[split == "cal", group]); cg <- if (cal_frac < 1) sample(cg, max(1, round(cal_frac * length(cg)))) else cg
+  ca <- O$split == "cal" & O$group %in% cg & known; yc <- match(lab[ca], cls)
+  LB <- log(pmax(B, 1e-9)); Tf <- cs_temperature(LB[ca, , drop = FALSE], yc); Pf <- cs_softmax(LB / Tf)
+  CP <- cs_conformal_p(1 - Pf, cs_conformal_fit((1 - Pf)[ca, , drop = FALSE], yc, K))
+  snd_v <- S$D$verdict[match(O$s_item, S$D$item_id)]; noise <- !is.na(snd_v) & snd_v == "noise" & is.na(O$p_item)
+  V <- cs_verdict(CP, alpha = ALPHA, noise_p = as.numeric(noise), noise_thr = 0.5, classes = cls)
+  ## the answer is the most probable species; the gate's verdict comes from how many species stay plausible
+  ti <- max.col(Pf, ties.method = "first"); ftop <- cls[ti]; cpt <- CP[cbind(seq_len(nrow(O)), ti)]
+  ## triage inputs (plan 3.9): novelty as the percentile among calibration known items of each modality, implausibility against the species' 5th-percentile suitability
+  nov <- function(pr, ids) { x <- pr$D$novelty[match(ids, pr$D$item_id)]; ref <- pr$D[item_id %in% O$s_item[ca] | item_id %in% O$p_item[ca], novelty]; qfac(x, ref) * 2 - 1 }
+  nv <- pmax(nov(S, O$s_item), if (is.null(Ph)) -Inf else nov(Ph, O$p_item), na.rm = TRUE)
+  if (use_place && file.exists(file.path(LG, "habitat_oob.csv"))) { HO <- fread(file.path(LG, "habitat_oob.csv")); kk <- km$label_key[match(ftop, km$label)]
+    q05 <- HO$q05[match(paste0("k", kk), HO$cls)]; ht <- H[cbind(seq_len(nrow(O)), ti)]; imp <- pmax(0, 1 - ht / q05); imp[!is.finite(imp)] <- NA }
+  out <- cbind(O[, .(obs_id, s_item, p_item, split, role, group, source, stratum, quality, year)],
+               data.table(verdict = V$verdict, top = ftop, n_plausible = V$n_plausible, cp_top = cpt, cp_max = V$p_top, p_top = apply(Pf, 1, max), conflict = round(Kc, 5), conflict_sp = round(c1$conflict, 5),
+                          q_s, q_p, novelty = nv, implaus = imp, noise = noise, s_top = top_of(Ps, cls), p_top_mod = top_of(Pp, cls), h_top = top_of(H, cls),
+                          ll_top = top_of(B_ll, cls), nophoto_top = top_of(B_nophoto, cls), nosound_top = top_of(B_nosound, cls), noplace_top = top_of(B_noplace, cls)),
+               setnames(as.data.table(Pf), paste0("pf_", seq_len(K))), setnames(as.data.table(CP), paste0("cp_", seq_len(K))))
+  tag <- sprintf("fused_%s_%s%s_s%d", stag, if (nzchar(ptag)) ptag else "nophoto", if (use_place) "" else "_noplace", seed)
+  fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
+  ## validation numbers only (choices are made here; test is read by the test verb)
+  vk <- which(va); pair <- !is.na(O$s_item) & !is.na(O$p_item); vp <- which(va & pair)
+  mf <- function(t, r) if (length(r)) cs_macro_f1(t[r], lab[r], cls) else NA_real_
+  cov <- if (length(vk)) mean(CP[cbind(vk, match(lab[vk], cls))] > ALPHA) else NA_real_
+  vh <- which(O$split == "val" & O$role == "heldout"); auh <- if (length(vh) && length(vk)) cs_auroc(1 - V$p_top[c(vh, vk)], c(rep(TRUE, length(vh)), rep(FALSE, length(vk)))) else NA_real_
+  lg <- data.table(time = stamp(), tag, sound = stag, photo = ptag, place = use_place, seed, observations = nrow(O), paired = sum(pair), K,
+                   w_sound = round(w["sound"], 4), w_photo = round(w["photo"], 4), w_place = round(w["place"], 4), temperature = round(Tf, 4),
+                   val_f1_fused = round(mf(out$top, vk), 4), val_f1_paired_fused = round(mf(out$top, vp), 4), val_f1_paired_sound = round(mf(out$s_top, vp), 4),
+                   val_f1_paired_photo = round(mf(out$p_top_mod, vp), 4), val_f1_paired_loglinear = round(mf(out$ll_top, vp), 4), val_f1_noplace = round(mf(out$noplace_top, vk), 4),
+                   val_ece = round(if (length(vk)) cs_ece(Pf[vk, , drop = FALSE], match(lab[vk], cls)) else NA_real_, 4), val_coverage = round(cov, 4), val_heldout_auroc = round(auh, 4),
+                   minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
+  fwrite(lg, file.path(LG, "fusion.csv"), append = file.exists(file.path(LG, "fusion.csv")))
+  say("FUSE %s: %d observations (%d with sound and photo), %d classes; reliability sound %.3f, photo %.3f, place %.3f; temperature %.3f",
+      tag, nrow(O), sum(pair), K, w["sound"], w["photo"], w["place"], Tf)
+  say("  validation macro-F1: fused %.3f (all %d), paired: fused %.3f, sound %.3f, photo %.3f, log-linear %.3f (%d); without place %.3f",
+      lg$val_f1_fused, length(vk), lg$val_f1_paired_fused, lg$val_f1_paired_sound, lg$val_f1_paired_photo, lg$val_f1_paired_loglinear, length(vp), lg$val_f1_noplace)
+  say("  validation ECE %.3f, coverage %.3f (target 0.95), held-out AUROC %.3f (%d held-out); verdicts %s", lg$val_ece, cov, auh, length(vh),
+      paste(names(table(V$verdict)), table(V$verdict), sep = ":", collapse = " "))
+}
+
+if (verb == "test") {
+  ftag <- kv("fused"); if (is.null(ftag)) stop("give fused=<fused tag>")
+  ff <- file.path(PR, paste0(ftag, ".csv")); F <- fread(ff); cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt"))); K <- length(cls)
+  mh <- unname(digest::digest(file = ff, algo = "md5")); dh <- unname(digest::digest(file = ITEMS, algo = "md5")); tr_f <- file.path(LG, "test_reads.csv")
+  if (file.exists(tr_f) && kv("again", "no") != "yes") { R0 <- fread(tr_f); if (any(R0$model_md5 == mh)) stop("this frozen output was already scored on test (", ftag, "); a frozen model is scored on test once (plan 5)") }
+  I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); F[, label := I$label[match(fcoalesce(s_item, p_item), I$item_id)]]
+  te <- F[split == "test"]; tk <- te[role == "known" & label %in% cls]; y <- match(tk$label, cls)
+  res <- list(); add <- function(metric, est, lo = NA_real_, hi = NA_real_, bar = "", pass = NA, n = NA_integer_) res[[length(res) + 1]] <<- data.table(metric, est = round(est, 4), lo = round(lo, 4), hi = round(hi, 4), bar, pass, n)
+  f1g <- function(t, d) function(ix) cs_macro_f1(t[ix], d$label[ix], cls)
+  ## headline: fused known-species macro-F1 with a group bootstrap CI (recordists, observers, sites)
+  ci <- cs_boot_ci(f1g(tk$top, tk), nrow(tk), B = 1000, seed = 2026, groups = tk$group); add("fused macro-F1", ci["est"], ci["lo"], ci["hi"], ">= 0.90", ci["est"] >= 0.90, nrow(tk))
+  add("95% CI half-width, fused macro-F1", (ci["hi"] - ci["lo"]) / 2, bar = "<= 0.05", pass = (ci["hi"] - ci["lo"]) / 2 <= 0.05)
+  rec <- sapply(cls, function(k) { r <- tk$label == k; if (!any(r)) NA_real_ else mean(tk$top[r] == k) }); add("worst known-species recall", min(rec, na.rm = TRUE), bar = ">= 0.50", pass = min(rec, na.rm = TRUE) >= 0.50, n = sum(!is.na(rec)))
+  for (m in c("s_top", "p_top_mod", "h_top")) { r <- !is.na(tk[[m]]); if (any(r)) { v <- cs_macro_f1(tk[[m]][r], tk$label[r], cls); add(paste("alone macro-F1,", c(s_top = "sound", p_top_mod = "photo", h_top = "place")[m]), v, bar = if (m == "h_top") "" else ">= 0.80", pass = if (m == "h_top") NA else v >= 0.80, n = sum(r)) } }
+  ## paired observations: fusion gain over the best single modality (picked on validation in the fusion log), one modality removed, settled conflicts
+  pk <- tk[!is.na(s_item) & !is.na(p_item)]
+  if (nrow(pk) >= 20) {
+    fl <- fread(file.path(LG, "fusion.csv"))[tag == ftag][.N]; best <- if (isTRUE(fl$val_f1_paired_photo >= fl$val_f1_paired_sound)) "p_top_mod" else "s_top"
+    pt <- cs_perm_test_f1(pk[[best]], pk$top, pk$label, B = 2000, seed = 2026); add(sprintf("fusion gain over %s alone (paired), points", c(s_top = "sound", p_top_mod = "photo")[best]), 100 * pt["gain"], bar = ">= 5, p < 0.01", pass = 100 * pt["gain"] >= 5 & pt["p"] < 0.01, n = nrow(pk))
+    add("fusion gain permutation p", pt["p"], bar = "< 0.01", pass = pt["p"] < 0.01)
+    full <- mean(pk$top == pk$label); add("accuracy with photo removed / full", mean(pk$nophoto_top == pk$label) / full, bar = ">= 0.90", pass = mean(pk$nophoto_top == pk$label) / full >= 0.90, n = nrow(pk))
+    add("accuracy with sound removed / full", mean(pk$nosound_top == pk$label) / full, bar = ">= 0.90", pass = mean(pk$nosound_top == pk$label) / full >= 0.90, n = nrow(pk))
+    add("log-linear pooling macro-F1 (paired)", cs_macro_f1(pk$ll_top, pk$label, cls), n = nrow(pk)); add("fused macro-F1 (paired)", cs_macro_f1(pk$top, pk$label, cls), n = nrow(pk))
+    cf <- pk[s_top != p_top_mod]; if (nrow(cf)) add("cross-modal conflicts settled (right or ambiguous)", mean(cf$top == cf$label | cf$verdict == "ambiguous"), bar = ">= 0.80", pass = mean(cf$top == cf$label | cf$verdict == "ambiguous") >= 0.80, n = nrow(cf))
+  }
+  ## calibration and the open-set gate
+  Pf <- as.matrix(tk[, paste0("pf_", seq_len(K)), with = FALSE]); CPk <- as.matrix(tk[, paste0("cp_", seq_len(K)), with = FALSE])
+  e <- cs_ece(Pf, y); add("expected calibration error", e, bar = "<= 0.05", pass = e <= 0.05, n = nrow(tk))
+  cv <- mean(CPk[cbind(seq_len(nrow(tk)), y)] > ALPHA); add("conformal coverage", cv, bar = "0.93 to 0.97", pass = abs(cv - 0.95) <= 0.02, n = nrow(tk))
+  amb <- tk$verdict == "ambiguous"; if (any(amb) && any(!amb)) add("ambiguous error rate / rest", mean(tk$top[amb] != tk$label[amb]) / max(mean(tk$top[!amb] != tk$label[!amb]), 1e-9), bar = ">= 2", pass = mean(tk$top[amb] != tk$label[amb]) / max(mean(tk$top[!amb] != tk$label[!amb]), 1e-9) >= 2, n = sum(amb))
+  th <- te[role == "heldout"]
+  if (nrow(th)) { sc <- c(1 - th$cp_max, 1 - tk$cp_max); pos <- c(rep(TRUE, nrow(th)), rep(FALSE, nrow(tk)))
+    a <- cs_auroc(sc, pos); fp <- cs_fpr_at_tpr(sc, pos, 0.95); kl <- mean(th$verdict == "known")
+    add("held-out species flagged, AUROC", a, bar = ">= 0.90", pass = a >= 0.90, n = nrow(th)); add("held-out species, FPR at 95% TPR", fp, bar = "<= 0.35", pass = fp <= 0.35, n = nrow(th))
+    add("held-out items given a known label", kl, bar = "<= 0.10", pass = kl <= 0.10, n = nrow(th)) }
+  ## quality: archive grades D and E (1, 2) against A (5); the worst signal-to-noise quartile against the best
+  g <- tk[!is.na(quality)]; if (nrow(g[quality %in% 1:2]) && nrow(g[quality == 5])) { r <- mean(g[quality %in% 1:2, top == label]) / mean(g[quality == 5, top == label])
+    add("grade D and E accuracy / grade A", r, bar = ">= 0.75", pass = r >= 0.75, n = nrow(g)); sp <- suppressWarnings(cor(1 - g$p_top, g$quality, method = "spearman")); add("Spearman of uncertainty with grade", sp, bar = "<= -0.5", pass = sp <= -0.5, n = nrow(g)) }
+  qq <- tk[!is.na(s_item)]; if (nrow(qq) >= 40) { lo_q <- qq$q_s <= quantile(qq$q_s, 0.25); hi_q <- qq$q_s >= quantile(qq$q_s, 0.75)
+    r <- mean(qq$top[lo_q] == qq$label[lo_q]) / mean(qq$top[hi_q] == qq$label[hi_q]); add("worst-quality quartile accuracy / best", r, bar = ">= 0.80", pass = r >= 0.80, n = nrow(qq)) }
+  R <- rbindlist(res); R[, `:=`(time = stamp(), fused = ftag)]
+  fwrite(R, file.path(LG, paste0("test_", ftag, ".csv")))
+  fwrite(data.table(time = stamp(), what = paste("fused test", ftag), model_md5 = mh, data_md5 = dh, n = nrow(te), plan = "3.0"), tr_f, append = file.exists(tr_f))
+  print(R[, .(metric, est, lo, hi, bar, pass, n)])
+  say("TEST %s: %d test observations (%d known, %d held-out); %d of %d bars met; logged in %s", ftag, nrow(te), nrow(tk), nrow(th), sum(R$pass %in% TRUE), sum(!is.na(R$pass)), tr_f)
+}
+
+if (verb == "status") { f <- file.path(LG, "fusion.csv"); if (file.exists(f)) print(fread(f)[, .(time, tag, observations, paired, val_f1_fused, val_f1_paired_fused, val_ece, val_coverage, val_heldout_auroc)])
+  for (x in list.files(PR, "^fused_.*\\.csv$")) say("  %s", x) }
