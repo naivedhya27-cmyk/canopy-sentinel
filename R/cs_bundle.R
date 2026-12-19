@@ -1,0 +1,100 @@
+## cs_bundle.R - Canopy Sentinel app bundle: packs one frozen run into app/ (every observation with its verdict, answer, queue rank, reasons and cluster; the species, trend, cluster and evidence tables, each number with its source log; short sound clips with spectrograms and picture thumbnails for a stratified sample; the live models and the two library files the live path sources), and serves the app
+## Use: Rscript R/cs_bundle.R build fused=<tag> [queue=<tag>] [clusters=<tag>] [camera=<camera preds tag>] | media [n=500] [seed=2026] | serve [port=8080] | status   [data=<dir>]
+## Not: app/app.R - that shows what this packs; cs_eval.R, cs_triage.R and cs_trends.R compute every number, this only copies them beside their sources
+here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
+suppressPackageStartupMessages(library(data.table))
+args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "status"
+kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE); if (length(a)) sub("^[^=]+=", "", a[1]) else d }
+ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data"))); M <- file.path(DATA, "meta"); PR <- file.path(DATA, "preds"); MD <- file.path(DATA, "models")
+LG <- file.path(ROOT, "logs"); APP <- file.path(ROOT, "app"); AD <- file.path(APP, "data"); AM <- file.path(APP, "models"); WM <- file.path(APP, "www", "media")
+for (d in c(AD, AM, WM)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
+stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+safe <- function(x) gsub("[^A-Za-z0-9_-]+", "_", x)
+chr <- function(D, cols) { for (c in intersect(cols, names(D))) set(D, j = c, value = as.character(D[[c]])); D }
+page_of <- function(source, s_item, p_item, obs_id) fcase(source == "xeno-canto", paste0("https://xeno-canto.org/", sub("^xc:XC", "", s_item)),
+  source == "inaturalist", paste0("https://www.inaturalist.org/observations/", sub("^in:", "", obs_id)), source == "esc50", "https://doi.org/10.1145/2733373.2806390",
+  source == "ena24", "https://lila.science/datasets/ena24detection", source == "kruger", "https://lila.science/datasets/snapshot-kruger", default = NA_character_)
+
+if (verb == "build") {
+  ftag <- kv("fused"); if (is.null(ftag)) stop("give fused=<fused tag>"); qtag <- kv("queue", ""); ctag <- kv("clusters", ""); mtag <- kv("camera", "")
+  I <- fread(file.path(DATA, "items", "items.csv"))
+  F <- chr(fread(file.path(PR, paste0(ftag, ".csv"))), c("s_item", "p_item", "top"))
+  O <- F[, .(obs_id, s_item, p_item, source, split, role, verdict, top, p_top = round(p_top, 4), n_plausible)]
+  if (nzchar(mtag)) { Cm <- chr(fread(file.path(PR, paste0(mtag, ".csv"))), "top"); ci <- I[match(Cm$item_id, item_id)]
+    O <- rbind(O, data.table(obs_id = Cm$item_id, s_item = NA_character_, p_item = Cm$item_id, source = ci$source, split = ci$split, role = ci$role, verdict = Cm$verdict,
+                             top = Cm$top, p_top = round(Cm$p_top, 4), n_plausible = Cm$n_plausible)) }
+  it <- I[match(fcoalesce(O$s_item, O$p_item), item_id)]
+  O[, `:=`(date = it$date, country = it$country, rightsholder = it$rightsholder, licence = it$licence, lat = it$lat, lon = it$lon, page_url = page_of(source, s_item, p_item, obs_id))]
+  ## the game's answer: the name the recordist or observer gave, for field recordings the gate did not place; its group is the archive's family
+  X <- fread(file.path(M, "xc_meta.csv"), select = c("xc", "speciesKey", "species", "vernacular", "family"))[, item := paste0("xc:", gsub("[^A-Za-z0-9]", "", xc))]
+  O[, answer := fifelse(role %in% c("heldout", "unlabelled", "unfamiliar_bio") & source == "xeno-canto", fcoalesce(fifelse(nzchar(it$label_hidden), it$label_hidden, NA_character_), it$label), NA_character_)]
+  O[, answer_group := X$family[match(s_item, X$item)]][is.na(answer), answer_group := NA_character_]
+  if (nzchar(qtag)) { Q <- chr(fread(file.path(PR, paste0(qtag, ".csv"))), c("reason1", "reason2", "reason3")); O <- merge(O, Q[, .(obs_id, queue = round(score, 6), reason1, reason2, reason3)], by = "obs_id", all.x = TRUE) }
+  else O[, `:=`(queue = NA_real_, reason1 = NA_character_, reason2 = NA_character_, reason3 = NA_character_)]
+  if (nzchar(ctag)) { C <- fread(file.path(PR, paste0(ctag, ".csv"))); O <- merge(O, C[, .(obs_id, cluster, ux, uy)], by = "obs_id", all.x = TRUE)
+    CL <- O[!is.na(cluster) & cluster > 0, .(size = .N, nearest_known = names(sort(table(top), decreasing = TRUE))[1]), by = cluster][order(-size)]; fwrite(CL, file.path(AD, "clusters.csv")) }
+  else O[, `:=`(cluster = NA_integer_, ux = NA_real_, uy = NA_real_)]
+  fwrite(O, file.path(AD, "obs.csv"))
+  ## species: common name from the archive, test recall and F1 from the single logged test read when it exists
+  cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt")))
+  SP <- data.table(species = cls, common = X$vernacular[match(cls, X$species)])
+  tf <- file.path(LG, paste0("test_", ftag, "_species.csv")); if (file.exists(tf)) { T1 <- fread(tf); SP <- merge(SP, T1[, .(species, test_recall = recall, test_f1 = f1, n_test)], by = "species", all.x = TRUE) }
+  fwrite(SP, file.path(AD, "species.csv"))
+  ## evidence: every test row with its bar and the log it came from
+  ev <- list(); addf <- function(f, src) if (file.exists(f)) { D <- fread(f); if (all(c("metric", "est") %in% names(D))) ev[[length(ev) + 1]] <<- D[, .(metric, est, lo = if ("lo" %in% names(D)) lo else NA_real_, hi = if ("hi" %in% names(D)) hi else NA_real_, bar, pass, source = src)] }
+  addf(file.path(LG, paste0("test_", ftag, ".csv")), paste0("logs/test_", ftag, ".csv")); if (nzchar(qtag)) addf(file.path(LG, paste0("test_", qtag, ".csv")), paste0("logs/test_", qtag, ".csv"))
+  addf(file.path(LG, "habitat_summary.csv"), "logs/habitat_test.csv")
+  MET <- if (length(ev)) rbindlist(ev, fill = TRUE) else data.table(metric = character(), est = numeric(), lo = numeric(), hi = numeric(), bar = character(), pass = logical(), source = character())
+  fwrite(MET, file.path(AD, "metrics.csv"))
+  ## trends
+  TD <- file.path(DATA, "trends"); tr <- list()
+  if (file.exists(file.path(TD, "cusum.csv"))) { cu <- fread(file.path(TD, "cusum.csv")); tr[[1]] <- cu[, .(species, test = paste0("CUSUM change point", fifelse(is.na(change_month), "", paste0(" from ", change_month))), stat, p, p_holm)] }
+  if (file.exists(file.path(TD, "mann_kendall.csv"))) { mk <- fread(file.path(TD, "mann_kendall.csv")); tr[[2]] <- mk[, .(species, test = "Mann-Kendall trend (Kendall tau)", stat = tau, p, p_holm)] }
+  if (length(tr)) fwrite(rbindlist(tr), file.path(AD, "trends.csv")); if (file.exists(file.path(TD, "monthly.csv"))) fwrite(fread(file.path(TD, "monthly.csv"))[, .(species, year, month, n)], file.path(AD, "monthly.csv"))
+  ## live models under fixed names, and the library files the live path sources
+  cp <- function(from, to) if (file.exists(from)) file.copy(from, file.path(AM, to), overwrite = TRUE) else FALSE
+  stag <- sub("^fused_(.+?)_(nophoto|photo_.+?)(_noplace)?_s[0-9]+$", "\\1", ftag)
+  got <- c(sound = cp(file.path(MD, paste0("live_", stag, ".rds")), "live_sound.rds"), fused = cp(file.path(MD, paste0("live_", ftag, ".rds")), "live_fused.rds"),
+           camera = if (nzchar(mtag)) cp(file.path(MD, paste0("live_", mtag, ".rds")), "live_camera.rds") else FALSE, habitat = cp(file.path(MD, "habitat_rf.rds"), "habitat_rf.rds"))
+  ph <- regmatches(ftag, regexpr("photo_[A-Za-z0-9_]+?_s[0-9]+(?=(_noplace)?_s[0-9]+$)", ftag, perl = TRUE)); if (length(ph)) got["photo"] <- cp(file.path(MD, paste0("live_", ph, ".rds")), "live_photo.rds")
+  file.copy(file.path(here, c("cs_lib.R", "cs_nn.R")), APP, overwrite = TRUE)
+  writeLines(c(sprintf("built %s from %s", stamp(), ftag), sprintf("queue %s; clusters %s; camera %s", qtag, ctag, mtag), sprintf("live %s: %s", names(got), got)), file.path(AD, "about.txt"))
+  say("BUILD %s: %d observations (%s); %d species; %d evidence rows; live models %s -> %s", ftag, nrow(O), paste(names(table(O$verdict)), table(O$verdict), sep = " ", collapse = ", "), nrow(SP), nrow(MET),
+      paste(names(got)[got], collapse = ", "), AD)
+}
+
+if (verb == "media") {
+  suppressPackageStartupMessages(library(torch)); source(file.path(here, "cs_lib.R")); torch_set_num_threads(1L)
+  O <- chr(fread(file.path(AD, "obs.csv")), c("s_item", "p_item", "top", "answer")); I <- fread(file.path(DATA, "items", "items.csv"), select = c("item_id", "file"))
+  n <- as.integer(kv("n", "500")); set.seed(as.integer(kv("seed", "2026")))
+  pick_n <- function(D, k) if (nrow(D) <= k) D else D[sample(.N, k)]
+  snd <- O[!is.na(s_item)]; cam <- O[source %in% c("ena24", "kruger")]
+  S <- unique(rbind(pick_n(snd[verdict == "unfamiliar" & source %in% c("xeno-canto", "inaturalist")], round(0.30 * n)),
+                    if ("queue" %in% names(snd)) snd[verdict != "noise" & !is.na(queue)][order(-queue)][seq_len(min(.N, round(0.20 * n)))] else NULL,
+                    snd[verdict == "known"][, .SD[sample(.N, min(.N, 2))], by = top], pick_n(snd[verdict == "noise"], 10), pick_n(snd[verdict == "ambiguous"], round(0.05 * n)), fill = TRUE), by = "obs_id")
+  Cm <- if (nrow(cam)) cam[, .SD[sample(.N, min(.N, ceiling(0.25 * n / uniqueN(cam$verdict))))], by = verdict] else cam
+  med <- list(); t0 <- Sys.time()
+  for (i in seq_len(nrow(S))) { o <- S[i]; f <- I$file[match(o$s_item, I$item_id)]; if (is.na(f) || !file.exists(f)) next
+    r <- tryCatch({ m <- cs_measure(f); st <- max(0, m$win_start_s[1] - 2.5); clip <- file.path(WM, paste0(safe(o$obs_id), ".mp3"))
+      av::av_audio_convert(f, clip, channels = 1, sample_rate = 32000L, start_time = st, total_time = 10, verbose = FALSE)
+      sp <- cs_spec_png(cs_measure(clip, max_sec = 10), file.path(WM, paste0(safe(o$obs_id), "_spec.png")), width = 900, height = 280)
+      data.table(obs_id = o$obs_id, clip = paste0("media/", basename(clip)), spec = paste0("media/", basename(sp))) }, error = function(e) NULL)
+    if (!is.null(r)) med[[length(med) + 1]] <- r; if (i %% 50 == 0) say("  sound %d of %d, %.1f min", i, nrow(S), as.numeric(difftime(Sys.time(), t0, units = "mins"))) }
+  thumb <- function(f, id) { im <- magick::image_read(f); im <- magick::image_scale(im, "480x"); out <- file.path(WM, paste0(safe(id), ".jpg")); magick::image_write(im, out, format = "jpeg", quality = 80)
+    a <- as.integer(magick::image_data(magick::image_scale(im, "64x"), channels = "rgb")); list(file = paste0("media/", basename(out)), colour = mean(abs(a[, , 1] - a[, , 2]) + abs(a[, , 2] - a[, , 3]))) }
+  ## camera frames: a thumbnail each; infrared night frames carry no colour, so colour tells night from day where the frame has no clock
+  for (i in seq_len(nrow(Cm))) { o <- Cm[i]; f <- I$file[match(o$p_item, I$item_id)]; if (is.na(f) || !file.exists(f)) next
+    r <- tryCatch(thumb(f, o$obs_id), error = function(e) NULL); if (!is.null(r)) med[[length(med) + 1]] <- data.table(obs_id = o$obs_id, thumb = r$file, colour = round(r$colour, 2)) }
+  ## field photos paired with a picked sound
+  P2 <- S[!is.na(p_item)]; for (i in seq_len(nrow(P2))) { o <- P2[i]; f <- I$file[match(o$p_item, I$item_id)]; if (is.na(f) || !file.exists(f)) next
+    r <- tryCatch(thumb(f, paste0(o$obs_id, "_ph")), error = function(e) NULL); if (!is.null(r)) med[[length(med) + 1]] <- data.table(obs_id = o$obs_id, thumb = r$file) }
+  MED <- rbindlist(med, fill = TRUE)[, lapply(.SD, function(v) v[!is.na(v)][1]), by = obs_id]
+  if ("colour" %in% names(MED)) MED[, day_night := fifelse(is.na(colour), NA_character_, fifelse(colour < 6, "night", "day"))]
+  fwrite(MED, file.path(AD, "media.csv"))
+  say("MEDIA: %d sound clips with spectrograms, %d thumbnails in %.1f min -> %s", sum(!is.na(MED$clip)), sum(!is.na(MED$thumb)), as.numeric(difftime(Sys.time(), t0, units = "mins")), WM)
+}
+
+if (verb == "serve") { Sys.setenv(CS_LAYERS = file.path(DATA, "layers")); shiny::runApp(APP, port = as.integer(kv("port", "8080")), launch.browser = FALSE, host = "127.0.0.1") }
+
+if (verb == "status") { for (f in list.files(AD, full.names = TRUE)) say("  %-22s %8.1f KB", basename(f), file.size(f) / 1024); say("  media files: %d", length(list.files(WM))); say("  live models: %s", paste(list.files(AM), collapse = ", ")) }

@@ -31,7 +31,10 @@ if (verb == "cluster") {
   cl <- fitf(X); stab <- cs_cluster_stability(X, fitf, B = B, seed = seed)
   U[, cluster := cl]; U[, cluster_size := fifelse(cluster > 0, .N, 0L), by = cluster]
   tag <- sprintf("clusters_%s_%s", ftag, gsub("[^A-Za-z0-9_]+", "_", enc))
-  fwrite(U[, .(obs_id, item, split, cluster, cluster_size)], file.path(PR, paste0(tag, ".csv")))
+  ## a 2-D layout of the same space for the app's picture; the clusters themselves come from the 10-D layout above
+  set.seed(seed); Y2 <- uwot::umap(X, n_neighbors = min(15, nrow(X) - 1), n_components = 2, metric = "cosine", n_threads = 2, n_sgd_threads = 1, verbose = FALSE)
+  U[, `:=`(ux = round(Y2[, 1], 4), uy = round(Y2[, 2], 4))]
+  fwrite(U[, .(obs_id, item, split, cluster, cluster_size, ux, uy)], file.path(PR, paste0(tag, ".csv")))
   lg <- data.table(time = stamp(), tag, fused = ftag, enc, observations = nrow(U), clusters = length(setdiff(unique(cl), 0)), unclustered = round(mean(cl == 0), 4),
                    stability = round(stab, 4), min_size = ms, B, minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
   fwrite(lg, file.path(LG, "clusters.csv"), append = file.exists(file.path(LG, "clusters.csv")))

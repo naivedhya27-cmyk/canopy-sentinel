@@ -241,6 +241,50 @@ cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
   mean(colMeans(J, na.rm = TRUE), na.rm = TRUE)
 }
 
+## ------------------------------------------------------------------ one recording, measured as the batch step measures it
+## the same steps in the same order as cs_feats.R one(): decode, band-pass, log-mel, CFAR events, the most active 5 s windows stored 80 dB deep as 8 bits,
+## MFCC and SNR on the (tiled when short) log-mel, eco-acoustic indices on the first 20 s; the app's live path calls this, and cs_live.R check holds it to the stored rows
+cs_measure <- function(path, max_win = 4L, top_db = 80, max_sec = 30) {
+  info <- tryCatch(av::av_media_info(path), error = function(e) NULL)
+  if (is.null(info) || is.null(info$audio) || !nrow(info$audio)) stop("no audio stream FFmpeg can read")
+  y <- cs_read_audio(path, max_sec = max_sec)
+  if (length(y) < CS$sr * 0.5) stop(sprintf("only %.2f s of audio", length(y) / CS$sr))
+  if (max(abs(y)) < 1e-5) stop("silent: the peak is below -100 dBFS")
+  yb <- cs_bandpass(y); LM <- cs_logmel(cs_melspec(yb)); sil <- cs_silent_share(LM); cf <- cs_cfar(LM)
+  wfr <- as.integer(CS$sr * CS$clip / CS$hop) + 1L; nfr <- LM$shape[2]; hits <- numeric(nfr)
+  for (i in seq_len(nrow(cf$events))) { a <- floor(cf$events$start_s[i] * CS$sr / CS$hop) + 1; b <- min(nfr, ceiling(cf$events$end_s[i] * CS$sr / CS$hop)); hits[a:b] <- 1 }
+  if (nfr < wfr) { LM <- torch::torch_cat(rep(list(LM), ceiling(wfr / nfr)), dim = 2)[, 1:wfr]; hits <- rep(hits, length.out = wfr); starts <- 1L
+  } else starts <- unique(c(seq(1L, nfr - wfr + 1L, by = wfr %/% 2L), nfr - wfr + 1L))
+  act <- vapply(starts, function(s) mean(hits[s:(s + wfr - 1L)]), 0)
+  pick <- integer(); for (s in starts[order(-act)]) { if (length(pick) >= max_win) break; if (all(abs(s - pick) >= wfr)) pick <- c(pick, s) }
+  W <- torch::torch_stack(lapply(pick, function(s) { w <- LM[, s:(s + wfr - 1L)]; w <- (w - w$max())$clamp(min = -top_db); ((w + top_db) / top_db * 255)$round()$to(dtype = torch::torch_uint8()) }))
+  mf <- cs_mfcc(LM); eco <- cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))])
+  list(W = W, LM = LM, events = cf$events, win_start_s = (pick - 1) * CS$hop / CS$sr, codec = info$audio$codec[1],
+       row = c(list(dur_s = length(y) / CS$sr, snr_db = cs_snr_db(LM), silent_share = sil, cfar_hit = cf$hit_rate, n_events = nrow(cf$events)), as.list(eco), as.list(mf)))
+}
+
+## ------------------------------------------------------------------ splits and pattern tests shared by the pipeline and the tests
+## the split: md5 of "canopy|2026|<group>" (recordist, observer, site), first 7 hex digits as a fraction; train below 0.5, validation below 0.6, calibration below 0.8, test the rest
+cs_group_u <- function(g, seed = 2026L) { k <- unique(g); u <- vapply(paste0("canopy|", seed, "|", k), function(s) strtoi(substr(digest::digest(s, algo = "md5", serialize = FALSE), 1, 7), 16L) / 16^7, 0, USE.NAMES = FALSE); u[match(g, k)] }
+cs_split4 <- function(u) data.table::fcase(u < 0.5, "train", u < 0.6, "val", u < 0.8, "cal", default = "test")
+## two-sided CUSUM on a standardised series (slack k): the largest excursion and its path
+cs_cusum <- function(z, k = 0.5) { sp <- 0; sm <- 0; path <- numeric(length(z))
+  for (t in seq_along(z)) { sp <- max(0, sp + z[t] - k); sm <- max(0, sm - z[t] - k); path[t] <- max(sp, sm) }
+  list(stat = max(path), path = path) }
+## Rayleigh test of times of day against a uniform day (hours 0-24): mean resultant length, p (Zar's correction) and the peak hour
+cs_rayleigh <- function(h) { th <- 2 * pi * h / 24; n <- length(th); C1 <- mean(cos(th)); S1 <- mean(sin(th)); Rb <- sqrt(C1^2 + S1^2); Z <- n * Rb^2
+  p <- exp(-Z) * (1 + (2 * Z - Z^2) / (4 * n) - (24 * Z - 132 * Z^2 + 76 * Z^3 - 9 * Z^4) / (288 * n^2))
+  list(n = n, R = Rb, p = min(1, max(p, 0)), peak = (atan2(S1, C1) %% (2 * pi)) * 24 / (2 * pi)) }
+
+## the log-mel picture of a measured recording with its call events boxed (Okabe-Ito orange on viridis), for the app and the bundle
+cs_spec_png <- function(m, file, width = 1000, height = 320) {
+  M <- as.matrix(m$LM$cpu()); tt <- seq(0, by = CS$hop / CS$sr, length.out = ncol(M))
+  grDevices::png(file, width = width, height = height, res = 110); op <- graphics::par(mar = c(3, 3.2, 0.6, 0.6), mgp = c(1.9, 0.6, 0))
+  graphics::image(tt, seq_len(nrow(M)), t(M), col = grDevices::hcl.colors(64, "viridis"), xlab = "Seconds", ylab = "Mel band (low to high)", useRaster = TRUE)
+  if (nrow(m$events)) graphics::rect(m$events$start_s, 1, m$events$end_s, nrow(M), border = "#E69F00", lwd = 1.6)
+  graphics::par(op); grDevices::dev.off(); file
+}
+
 ## ------------------------------------------------------------------ self test on the library's own maths (no data)
 if (sys.nframe() == 0L && length(commandArgs(TRUE)) && commandArgs(TRUE)[1] == "selftest") {
   set.seed(7)

@@ -67,7 +67,7 @@ if (verb == "fuse") {
   cg <- unique(O[split == "cal", group]); cg <- if (cal_frac < 1) sample(cg, max(1, round(cal_frac * length(cg)))) else cg
   ca <- O$split == "cal" & O$group %in% cg & known; yc <- match(lab[ca], cls)
   LB <- log(pmax(B, 1e-9)); Tf <- cs_temperature(LB[ca, , drop = FALSE], yc); Pf <- cs_softmax(LB / Tf)
-  CP <- cs_conformal_p(1 - Pf, cs_conformal_fit((1 - Pf)[ca, , drop = FALSE], yc, K))
+  cfit <- cs_conformal_fit((1 - Pf)[ca, , drop = FALSE], yc, K); CP <- cs_conformal_p(1 - Pf, cfit)
   snd_v <- S$D$verdict[match(O$s_item, S$D$item_id)]; noise <- !is.na(snd_v) & snd_v == "noise" & is.na(O$p_item)
   V <- cs_verdict(CP, alpha = ALPHA, noise_p = as.numeric(noise), noise_thr = 0.5, classes = cls)
   ## the answer is the most probable species; the gate's verdict comes from how many species stay plausible
@@ -84,6 +84,10 @@ if (verb == "fuse") {
                setnames(as.data.table(Pf), paste0("pf_", seq_len(K))), setnames(as.data.table(CP), paste0("cp_", seq_len(K))))
   tag <- sprintf("fused_%s_%s%s_s%d", stag, if (nzchar(ptag)) ptag else "nophoto", if (use_place) "" else "_noplace", seed)
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
+  ## the joined answer's own pieces for the app's live path (app/infer.R): reliabilities, the quality references, temperature and the gate's calibration
+  saveRDS(list(tag = tag, sound = stag, photo = ptag, place = use_place, classes = cls, w = w, snr_ref = AR[item_id %in% trs, snr_db], blur_ref = log1p(PB[item_id %in% trp, blur]),
+               temperature = Tf, conformal = cfit, alpha = ALPHA, label_key = if (use_place) km$label_key[match(cls, km$label)] else NULL, made = stamp()),
+          file.path(DATA, "models", paste0("live_", tag, ".rds")))
   ## validation numbers only (choices are made here; test is read by the test verb)
   vk <- which(va); pair <- !is.na(O$s_item) & !is.na(O$p_item); vp <- which(va & pair)
   mf <- function(t, r) if (length(r)) cs_macro_f1(t[r], lab[r], cls) else NA_real_
@@ -120,6 +124,10 @@ if (verb == "test") {
   ci <- cs_boot_ci(f1g(tk$top, tk), nrow(tk), B = 1000, seed = 2026, groups = tk$group); add("fused macro-F1", ci["est"], ci["lo"], ci["hi"], ">= 0.90", ci["est"] >= 0.90, nrow(tk))
   add("95% CI half-width, fused macro-F1", (ci["hi"] - ci["lo"]) / 2, bar = "<= 0.05", pass = (ci["hi"] - ci["lo"]) / 2 <= 0.05)
   rec <- sapply(cls, function(k) { r <- tk$label == k; if (!any(r)) NA_real_ else mean(tk$top[r] == k) }); add("worst known-species recall", min(rec, na.rm = TRUE), bar = ">= 0.50", pass = min(rec, na.rm = TRUE) >= 0.50, n = sum(!is.na(rec)))
+  ## the same read, species by species, for the species page and the model card (no second test read: the same rows and the same answers)
+  pc <- data.table(species = cls, n_test = vapply(cls, function(k) sum(tk$label == k), 1L), recall = round(rec, 4),
+                   precision = round(vapply(cls, function(k) { r <- tk$top == k; if (!any(r)) NA_real_ else mean(tk$label[r] == k) }, 0), 4))
+  pc[, f1 := round(fifelse(recall + precision > 0, 2 * recall * precision / (recall + precision), 0), 4)]; fwrite(pc, file.path(LG, paste0("test_", ftag, "_species.csv")))
   for (m in c("s_top", "p_top_mod", "h_top")) { r <- !is.na(tk[[m]]); if (any(r)) { v <- cs_macro_f1(tk[[m]][r], tk$label[r], cls); add(paste("alone macro-F1,", c(s_top = "sound", p_top_mod = "photo", h_top = "place")[m]), v, bar = if (m == "h_top") "" else ">= 0.80", pass = if (m == "h_top") NA else v >= 0.80, n = sum(r)) } }
   ## paired observations: fusion gain over the best single modality (picked on validation in the fusion log), one modality removed, settled conflicts
   pk <- tk[!is.na(s_item) & !is.na(p_item)]

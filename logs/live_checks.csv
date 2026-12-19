@@ -1,0 +1,2 @@
+time,check,recordings,sources,measures,max_abs_diff,pass
+2026-12-19 16:54:37,measure,21,3,50,1.99e-08,TRUE

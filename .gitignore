@@ -14,3 +14,7 @@ work/
 .RData
 .Renviron
 rsconnect/
+# clips, spectrograms and thumbnails are rebuilt from the archives by R/cs_bundle.R media; climate layers stay on the machine that runs the app
+app/www/media/
+*.tif
+*.bil

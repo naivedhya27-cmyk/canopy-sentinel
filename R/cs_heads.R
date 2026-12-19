@@ -21,7 +21,10 @@ source(file.path(here, "cs_reps.R"))
 probe <- function(E, tr_ids, ytr, K, all_ids, seed) {
   torch_manual_seed(seed)
   pr <- nn_probe(torch_tensor(E[tr_ids, , drop = FALSE], dtype = torch_float()), ytr, torch_tensor(E[all_ids, , drop = FALSE], dtype = torch_float()), K)
-  Z <- as.matrix(pr$va); rownames(Z) <- all_ids; Z
+  Z <- as.matrix(pr$va); rownames(Z) <- all_ids
+  ## the probe's own weights and standardisation ride along, so the app scores a new item with the very same head
+  attr(Z, "live") <- with_no_grad(list(W = as.matrix(pr$lin$weight$cpu()), b = as.numeric(pr$lin$bias$cpu()), mu = as.numeric(pr$mu$cpu()), sd = as.numeric(pr$sd$cpu())))
+  Z
 }
 ## the cosine distance to the k-th nearest training item of each class, on features standardised by the training rows
 knn_dist <- function(E, ids, tr_ids, tr_lab, cls, k = 5L) {
@@ -83,7 +86,7 @@ if (verb == "fit") {
     ## plan 3.8: encoder embeddings plus the eco-acoustic indices (the hand measures already hold them)
     En <- E; if (mod == "sound" && enc != "hand") { Hm <- rep_hand(); eco <- Hm[match(rownames(E), rownames(Hm)), c("aci", "ndsi", "entropy"), drop = FALSE]
       for (j in seq_len(ncol(eco))) eco[is.na(eco[, j]), j] <- median(eco[, j], na.rm = TRUE); En <- cbind(E, eco) }
-    pl <- exp(probe(En, ntr$item_id, yn + 1L, 2L, ids, seed)[, 2])
+    pz <- probe(En, ntr$item_id, yn + 1L, 2L, ids, seed); pl <- exp(pz[, 2])
     Xd <- En[ids, , drop = FALSE]; dtr <- xgboost::xgb.DMatrix(En[ntr$item_id, , drop = FALSE], label = yn)
     bst <- xgboost::xgb.train(params = list(objective = "binary:logistic", eta = 0.1, max_depth = 4, subsample = 0.8, colsample_bytree = 0.5,
                               scale_pos_weight = sum(yn == 0) / max(1, sum(yn == 1)), nthread = 2, seed = seed), data = dtr, nrounds = 200, verbose = 0)
@@ -105,6 +108,14 @@ if (verb == "fit") {
                           novelty = apply(S2, 1, min, na.rm = TRUE), noise_p = as.numeric(noise_p)),
                setnames(as.data.table(P), paste0("p_", seq_len(K))), setnames(as.data.table(CP), paste0("cp_", seq_len(K))))
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
+  ## everything needed to score one new item the same way: the app's live path (app/infer.R) reads this and nothing else from the fit
+  live <- list(mod = mod, enc = enc, seed = seed, classes = cls, feat_names = colnames(E), feat_median = apply(E, 2, median),
+               head = if (is.null(Zt)) attr(Z, "live") else NULL, temperature = Tm, score = pick, conformal = fitc[[pick]], alpha = ALPHA,
+               knn = list(E = E[tr$item_id, , drop = FALSE], lab = tr$label, k = 5L),
+               noise = if (length(noise_roles)) list(model = nz$model, thr = nz$thr, logistic = attr(pz, "live"), eco = mod == "sound" && enc != "hand", names = colnames(En),
+                                                     boosting = if (nz$model == "boosting") xgboost::xgb.save.raw(bst) else NULL) else NULL,
+               made = stamp())
+  saveRDS(live, file.path(MD, paste0("live_", tag, ".rds")))
   va_f1 <- macro_f1_rec(P, intersect(vk, ids), I, cls)
   lg <- data.table(time = stamp(), tag, mod, enc, seed, items = length(ids), classes = K, train = nrow(tr), cal = nrow(ca), temperature = round(Tm, 4),
                    val_macro_f1 = round(va_f1, 4), score = pick, val_auc_prob = round(va_auc["prob"], 4), val_auc_knn = round(va_auc["knn"], 4), val_known = length(vk), val_new = length(vn),

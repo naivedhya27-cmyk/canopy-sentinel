@@ -1,0 +1,3 @@
+backbone,val_macro_f1,train_windows,val_recordings,classes,minutes,device,time
+efficientnet_b0,0.0125,48,46,40,0.47,cpu,2026-12-19 16:15:11
+resnet18,0.0208,48,46,40,0.46,cpu,2026-12-19 16:15:39
