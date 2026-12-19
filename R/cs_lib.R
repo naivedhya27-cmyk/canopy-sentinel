@@ -67,8 +67,11 @@ cs_eco_indices <- function(y, sr = CS$sr) {
 }
 cs_snr_db <- function(LM) {
   ## a simple signal-to-noise figure: loudest 10% of frames against the quietest 20% in the 1 to 10 kHz band (log-mel in dB)
-  e <- as.numeric(LM$mean(dim = 1)$cpu()); q <- quantile(e, c(0.2, 0.9), names = FALSE); q[2] - q[1]
+  ## frames of digital silence (padding, dropouts) sit at the -100 dB floor and are left out
+  e <- as.numeric(LM$mean(dim = 1)$cpu()); e <- e[e > -99]; if (length(e) < 10) return(NA_real_)
+  q <- quantile(e, c(0.2, 0.9), names = FALSE); q[2] - q[1]
 }
+cs_silent_share <- function(LM) mean(as.numeric(LM$mean(dim = 1)$cpu()) <= -99)
 cs_cfar <- function(LM, guard = 3L, train = 25L, pfa = 0.01, alpha = NULL) {
   ## cell-averaging constant-false-alarm-rate detector on frame energy (linear power from the dB log-mel)
   e <- 10^(as.numeric(LM$mean(dim = 1)$cpu()) / 10); n <- length(e)

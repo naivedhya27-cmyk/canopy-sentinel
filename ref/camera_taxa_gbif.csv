@@ -1,0 +1,66 @@
+dataset,label,scientific,rank_asked,g_key,g_accepted_key,g_name,g_rank,g_status,g_match,g_conf,g_class,g_order,g_family
+ena24,American Black Bear,Ursus americanus,species,2433407,2433407,Ursus americanus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Ursidae
+ena24,American Crow,Corvus brachyrhynchos,species,2482507,2482507,Corvus brachyrhynchos,SPECIES,ACCEPTED,EXACT,100,Aves,Passeriformes,Corvidae
+ena24,Virginia Opossum,Didelphis virginiana,species,2439923,2439923,Didelphis virginiana,SPECIES,ACCEPTED,EXACT,100,Mammalia,Didelphimorphia,Didelphidae
+ena24,Dog,Canis familiaris,species,5219200,6164210,Canis familiaris,SPECIES,SYNONYM,EXACT,100,Mammalia,Carnivora,Canidae
+ena24,Chicken,Gallus gallus,species,9326020,9326020,Gallus gallus,SPECIES,ACCEPTED,EXACT,100,Aves,Galliformes,Phasianidae
+ena24,Domestic Cat,Felis catus,species,2435035,2435035,Felis catus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+ena24,Grey Fox,Urocyon cinereoargenteus,species,2434566,2434566,Urocyon cinereoargenteus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+ena24,Red Fox,Vulpes vulpes,species,5219243,5219243,Vulpes vulpes,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+ena24,White_Tailed_Deer,Odocoileus virginianus,species,2440965,2440965,Odocoileus virginianus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Cervidae
+ena24,Eastern Fox Squirrel,Sciurus niger,species,5219683,5219683,Sciurus niger,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Sciuridae
+ena24,Coyote,Canis latrans,species,5219153,5219153,Canis latrans,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+ena24,Bobcat,Lynx rufus,species,2435246,2435246,Lynx rufus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+ena24,Eastern Cottontail,Sylvilagus floridanus,species,2436886,2436886,Sylvilagus floridanus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Lagomorpha,Leporidae
+ena24,Eastern Chipmunk,Tamias striatus,species,2437438,2437438,Tamias striatus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Sciuridae
+ena24,Eastern Gray Squirrel,Sciurus carolinensis,species,5219681,5219681,Sciurus carolinensis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Sciuridae
+ena24,Striped Skunk,Mephitis mephitis,species,5219380,5219380,Mephitis mephitis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Mephitidae
+ena24,Northern Raccoon,Procyon lotor,species,5218786,5218786,Procyon lotor,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Procyonidae
+ena24,Wild Turkey,Meleagris gallopavo,species,9606290,9606290,Meleagris gallopavo,SPECIES,ACCEPTED,EXACT,100,Aves,Galliformes,Phasianidae
+ena24,Woodchuck,Marmota monax,species,2437368,2437368,Marmota monax,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Sciuridae
+ena24,Bird,Aves,class,212,212,Aves,CLASS,ACCEPTED,EXACT,98,Aves,,
+ena24,Horse,Equus caballus,species,2440886,2440886,Equus caballus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Perissodactyla,Equidae
+kruger,impala,Aepyceros melampus,species,2441144,2441144,Aepyceros melampus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,elephant,Loxodonta africana,species,2435350,2435350,Loxodonta africana,SPECIES,ACCEPTED,EXACT,100,Mammalia,Proboscidea,Elephantidae
+kruger,buffalo,Syncerus caffer,species,2441034,2441034,Syncerus caffer,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,zebraburchells,Equus quagga,species,2440892,2440892,Equus quagga,SPECIES,ACCEPTED,EXACT,99,Mammalia,Perissodactyla,Equidae
+kruger,giraffe,Giraffa camelopardalis,species,2441205,2441205,Giraffa camelopardalis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Giraffidae
+kruger,kudu,Tragelaphus strepsiceros,species,5220183,5220183,Tragelaphus strepsiceros,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,warthog,Phacochoerus africanus,species,2441212,2441212,Phacochoerus africanus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Suidae
+kruger,waterbuck,Kobus ellipsiprymnus,species,5220160,5220160,Kobus ellipsiprymnus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,baboon,Papio ursinus,species,7262029,7262029,Papio ursinus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Primates,Cercopithecidae
+kruger,hyenaspotted,Crocuta crocuta,species,5218781,5218781,Crocuta crocuta,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Hyaenidae
+kruger,birdother,Aves,class,212,212,Aves,CLASS,ACCEPTED,EXACT,98,Aves,,
+kruger,steenbok,Raphicerus campestris,species,2441141,2441141,Raphicerus campestris,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,hippopotamus,Hippopotamus amphibius,species,2441247,2441247,Hippopotamus amphibius,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Hippopotamidae
+kruger,hare,Lepus,genus,2436691,2436691,Lepus,GENUS,ACCEPTED,EXACT,98,Mammalia,Lagomorpha,Leporidae
+kruger,wildebeestblue,Connochaetes taurinus,species,2441105,2441105,Connochaetes taurinus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,nyala,Tragelaphus angasii,species,5220181,5220181,Tragelaphus angasii,SPECIES,ACCEPTED,EXACT,99,Mammalia,Artiodactyla,Bovidae
+kruger,dikdik,Madoqua,genus,2440999,2440999,Madoqua,GENUS,ACCEPTED,EXACT,98,Mammalia,Artiodactyla,Bovidae
+kruger,duikercommongrey,Sylvicapra grimmia,species,2441187,2441187,Sylvicapra grimmia,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,civet,Civettictis civetta,species,2434634,2434634,Civettictis civetta,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Viverridae
+kruger,leopard,Panthera pardus,species,5219436,5219436,Panthera pardus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,lionfemale,Panthera leo,species,5219404,5219404,Panthera leo,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,porcupine,Hystrix africaeaustralis,species,5219885,5219885,Hystrix africaeaustralis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Hystricidae
+kruger,wilddog,Lycaon pictus,species,5219317,5219317,Lycaon pictus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+kruger,jackalsidestriped,Canis adustus,species,5219146,5219146,Canis adustus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+kruger,harespring,Pedetes capensis,species,5219942,5219942,Pedetes capensis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Rodentia,Pedetidae
+kruger,rabbitredrock,Pronolagus,genus,2436923,2436923,Pronolagus,GENUS,ACCEPTED,EXACT,98,Mammalia,Lagomorpha,Leporidae
+kruger,jackalblackbacked,Canis mesomelas,species,5219216,5219216,Canis mesomelas,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+kruger,birdsofprey,Accipitriformes,order,7191147,7191147,Accipitriformes,ORDER,ACCEPTED,EXACT,98,Aves,Accipitriformes,
+kruger,genetcommonsmallspotted,Genetta genetta,species,5219362,5219362,Genetta genetta,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Viverridae
+kruger,serval,Leptailurus serval,species,2435172,2435172,Leptailurus serval,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,monkeyvervet,Chlorocebus pygerythrus,species,7262034,7262034,Chlorocebus pygerythrus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Primates,Cercopithecidae
+kruger,reedbuck,Redunca arundinum,species,2441037,2441037,Redunca arundinum,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,caracal,Caracal caracal,species,2435010,2435010,Caracal caracal,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,aardvarkantbear,Orycteropus afer,species,5218416,5218416,Orycteropus afer,SPECIES,ACCEPTED,EXACT,100,Mammalia,Tubulidentata,Orycteropodidae
+kruger,duikerrednatal,Cephalophus natalensis,species,2441168,2441168,Cephalophus natalensis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,foxbateared,Otocyon megalotis,species,2434349,2434349,Otocyon megalotis,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Canidae
+kruger,oribi,Ourebia ourebi,species,2441135,2441135,Ourebia ourebi,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,wildcat,Felis lybica,species,2435046,6164705,Felis lybica,SPECIES,SYNONYM,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,rhinoceros,Rhinocerotidae,family,9415,9415,Rhinocerotidae,FAMILY,ACCEPTED,EXACT,98,Mammalia,Perissodactyla,Rhinocerotidae
+kruger,klipspringer,Oreotragus oreotragus,species,2441044,2441044,Oreotragus oreotragus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Artiodactyla,Bovidae
+kruger,roan,Hippotragus equinus,species,2441030,2441030,Hippotragus equinus,SPECIES,ACCEPTED,EXACT,99,Mammalia,Artiodactyla,Bovidae
+kruger,cheetah,Acinonyx jubatus,species,2435270,2435270,Acinonyx jubatus,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Felidae
+kruger,crocodile,Crocodylus niloticus,species,2441341,2441341,Crocodylus niloticus,SPECIES,ACCEPTED,EXACT,100,Crocodylia,,Crocodylidae
+kruger,aardwolf,Proteles cristata,species,2433502,2433502,Proteles cristata,SPECIES,ACCEPTED,EXACT,100,Mammalia,Carnivora,Hyaenidae
