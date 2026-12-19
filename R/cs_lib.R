@@ -1,0 +1,241 @@
+## cs_lib.R - Canopy Sentinel core library: audio reading and band-pass, log-mel / PCEN / MFCC, eco-acoustic indices, CFAR call detection, picture loading and blur, calibration, the conformal open-set gate, Dempster-Shafer fusion with a conflict score, fraud-alert style triage with reason codes, clustering checks and the metrics with bootstrap intervals and permutation tests
+## Use: source("R/cs_lib.R") from the pipeline (R/cs_build.R) and the app; Rscript R/cs_lib.R selftest
+suppressPackageStartupMessages({ library(data.table) })
+
+## ------------------------------------------------------------------ constants
+CS <- list(sr = 32000L, clip = 5, n_fft = 1024L, hop = 320L, n_mels = 128L, fmin = 150, fmax = 15000,
+           img = 224L, mean = c(0.485, 0.456, 0.406), sd = c(0.229, 0.224, 0.225), alpha = 0.10)
+
+## ------------------------------------------------------------------ audio
+cs_read_audio <- function(path, sr = CS$sr, max_sec = 60) {
+  ## any format FFmpeg reads (mp3, wav, m4a, ogg, flac); mono at sr; int32 PCM to [-1, 1]
+  x <- av::read_audio_bin(path, channels = 1, sample_rate = sr, end_time = max_sec)
+  y <- as.numeric(x) / 2147483648
+  if (!length(y)) stop("no audio samples in ", basename(path))
+  y
+}
+cs_bandpass <- function(y, sr = CS$sr, lo = CS$fmin, hi = CS$fmax, order = 4) {
+  bf <- signal::butter(order, c(lo, hi) / (sr / 2), type = "pass")
+  as.numeric(signal::filtfilt(bf, y))
+}
+hz2mel <- function(f) 2595 * log10(1 + f / 700)
+mel2hz <- function(m) 700 * (10^(m / 2595) - 1)
+cs_mel_fb <- local({ cache <- NULL; function(sr = CS$sr, n_fft = CS$n_fft, n_mels = CS$n_mels, fmin = CS$fmin, fmax = CS$fmax) {
+  if (!is.null(cache)) return(cache)
+  nf <- n_fft %/% 2 + 1; fr <- seq(0, sr / 2, length.out = nf)
+  hp <- mel2hz(seq(hz2mel(fmin), hz2mel(fmax), length.out = n_mels + 2))
+  fb <- matrix(0, n_mels, nf)
+  for (m in seq_len(n_mels)) { l <- hp[m]; c0 <- hp[m + 1]; r <- hp[m + 2]
+    fb[m, ] <- pmax(0, pmin((fr - l) / (c0 - l), (r - fr) / (r - c0))) * 2 / (r - l) }   # Slaney area normalisation
+  cache <<- fb; fb } })
+cs_melspec <- function(y, device = "cpu") {
+  ## power mel spectrogram [n_mels, frames] as a torch tensor
+  w <- torch::torch_hann_window(CS$n_fft, device = device)
+  t <- torch::torch_tensor(y, dtype = torch::torch_float(), device = device)
+  S <- torch::torch_stft(t, n_fft = CS$n_fft, hop_length = CS$hop, win_length = CS$n_fft, window = w, center = TRUE, return_complex = TRUE)
+  P <- S$abs()$pow(2)
+  FB <- torch::torch_tensor(cs_mel_fb(), dtype = torch::torch_float(), device = device)
+  FB$matmul(P)
+}
+cs_logmel <- function(M) torch::torch_log10(M + 1e-10) * 10
+cs_pcen <- function(M, s = 0.025, alpha = 0.98, delta = 2, r = 0.5, eps = 1e-6, K = 200L) {
+  ## per-channel energy normalisation; the first-order smoother as a causal exponential kernel (K frames)
+  E <- M * 2^31
+  dims <- E$shape; Tn <- dims[length(dims)]
+  x <- E$reshape(c(-1, 1, Tn))
+  k <- s * (1 - s)^(rev(seq_len(K)) - 1)
+  kt <- torch::torch_tensor(k / sum(k), dtype = torch::torch_float(), device = E$device)$reshape(c(1, 1, K))
+  xp <- torch::nnf_pad(x, c(K - 1L, 0L), mode = "replicate")
+  Msm <- torch::nnf_conv1d(xp, kt)$reshape(dims)
+  (E / (eps + Msm)$pow(alpha) + delta)$pow(r) - delta^r
+}
+cs_mfcc <- function(LM, n = 20L) {
+  ## DCT-II of the log-mel [n_mels, frames]; returns the per-coefficient mean and sd over the clip
+  lm <- as.matrix(LM$cpu()); nm <- nrow(lm)
+  D <- outer(0:(n - 1), 0:(nm - 1), function(k, m) cos(pi * k * (m + 0.5) / nm)) * sqrt(2 / nm)
+  cc <- D %*% lm
+  c(setNames(rowMeans(cc), sprintf("mfcc%02d_m", 0:(n - 1))), setNames(apply(cc, 1, sd), sprintf("mfcc%02d_s", 0:(n - 1))))
+}
+cs_eco_indices <- function(y, sr = CS$sr) {
+  ## acoustic complexity, normalised difference soundscape index, spectral and temporal entropy (seewave)
+  w <- y[seq_len(min(length(y), sr * 30))]
+  aci <- tryCatch(seewave::ACI(w, f = sr, wl = 512), error = function(e) NA_real_)
+  ndsi <- tryCatch(seewave::NDSI(seewave::soundscapespec(w, f = sr, wl = 1024, plot = FALSE)), error = function(e) NA_real_)
+  H <- tryCatch(seewave::H(w, f = sr, wl = 512), error = function(e) NA_real_)
+  rms <- sqrt(mean(w^2)); peak <- max(abs(w)); clip <- mean(abs(w) > 0.999)
+  c(aci = aci, ndsi = ndsi, entropy = H, rms_db = 20 * log10(rms + 1e-12), crest_db = 20 * log10(peak / (rms + 1e-12)), clipped = clip)
+}
+cs_snr_db <- function(LM) {
+  ## a simple signal-to-noise figure: loudest 10% of frames against the quietest 20% in the 1 to 10 kHz band (log-mel in dB)
+  e <- as.numeric(LM$mean(dim = 1)$cpu()); q <- quantile(e, c(0.2, 0.9), names = FALSE); q[2] - q[1]
+}
+cs_cfar <- function(LM, guard = 3L, train = 25L, pfa = 0.01, alpha = NULL) {
+  ## cell-averaging constant-false-alarm-rate detector on frame energy (linear power from the dB log-mel)
+  e <- 10^(as.numeric(LM$mean(dim = 1)$cpu()) / 10); n <- length(e)
+  Nt <- 2 * train; if (is.null(alpha)) alpha <- Nt * (pfa^(-1 / Nt) - 1)
+  cs_e <- c(0, cumsum(e)); win <- function(a, b) { a <- max(1, a); b <- min(n, b); if (b < a) return(c(0, 0)); c(cs_e[b + 1] - cs_e[a], b - a + 1) }
+  hit <- logical(n); thr <- numeric(n)
+  for (t in seq_len(n)) { l <- win(t - guard - train, t - guard - 1); r <- win(t + guard + 1, t + guard + train)
+    nb <- (l[1] + r[1]) / max(1, l[2] + r[2]); thr[t] <- alpha * nb; hit[t] <- e[t] > thr[t] }
+  rl <- rle(hit); ends <- cumsum(rl$lengths); starts <- ends - rl$lengths + 1
+  ev <- data.table(start_s = (starts[rl$values] - 1) * CS$hop / CS$sr, end_s = ends[rl$values] * CS$hop / CS$sr)
+  list(events = ev, hit_rate = mean(hit), alpha = alpha)
+}
+cs_windows <- function(y, sr = CS$sr, clip = CS$clip, max_n = 6L, hop_s = NULL) {
+  ## fixed 5 s windows (the last one padded by repeating the signal); at most max_n of them, evenly spread
+  L <- as.integer(sr * clip); if (length(y) < L) y <- rep(y, length.out = L)
+  starts <- seq(1L, length(y) - L + 1L, by = if (is.null(hop_s)) L else as.integer(hop_s * sr))
+  if (length(starts) > max_n) starts <- starts[unique(round(seq(1, length(starts), length.out = max_n)))]
+  lapply(starts, function(s) y[s:(s + L - 1L)])
+}
+
+## ------------------------------------------------------------------ pictures
+cs_read_image <- function(path, size = CS$img) {
+  im <- magick::image_read(path); im <- magick::image_convert(im, colorspace = "sRGB")
+  magick::image_scale(im, sprintf("%dx%d!", size, size))
+}
+cs_image_tensor <- function(im) {
+  a <- as.integer(magick::image_data(im, channels = "rgb"))   # [h, w, 3]
+  x <- torch::torch_tensor(aperm(a, c(3, 1, 2)) / 255, dtype = torch::torch_float())
+  m <- torch::torch_tensor(CS$mean)$view(c(3, 1, 1)); s <- torch::torch_tensor(CS$sd)$view(c(3, 1, 1))
+  (x - m) / s
+}
+cs_blur <- function(path) {
+  ## variance of the Laplacian on a 512 px grey copy: low means blurred or obstructed
+  im <- magick::image_scale(magick::image_convert(magick::image_read(path), colorspace = "gray"), "512x512")
+  G <- as.integer(magick::image_data(im, channels = "gray"))[, , 1]   # [height, width]
+  h <- nrow(G); w <- ncol(G)
+  if (h < 3 || w < 3) return(NA_real_)
+  lap <- G[2:(h - 1), 2:(w - 1)] * -4 + G[1:(h - 2), 2:(w - 1)] + G[3:h, 2:(w - 1)] + G[2:(h - 1), 1:(w - 2)] + G[2:(h - 1), 3:w]
+  var(as.numeric(lap))
+}
+
+## ------------------------------------------------------------------ calibration and metrics
+cs_softmax <- function(Z) { Z <- Z - apply(Z, 1, max); E <- exp(Z); E / rowSums(E) }
+cs_temperature <- function(Z, y) {
+  ## the temperature that minimises the negative log-likelihood on held-back known-species data (y = 1..K)
+  nll <- function(lt) { P <- cs_softmax(Z / exp(lt)); -mean(log(pmax(P[cbind(seq_along(y), y)], 1e-12))) }
+  exp(optimize(nll, c(log(0.05), log(20)))$minimum)
+}
+cs_ece <- function(P, y, bins = 15) {
+  conf <- apply(P, 1, max); pred <- max.col(P, ties.method = "first"); acc <- pred == y
+  b <- cut(conf, seq(0, 1, length.out = bins + 1), include.lowest = TRUE)
+  d <- data.table(b, conf, acc)[, .(n = .N, conf = mean(conf), acc = mean(acc)), by = b]
+  sum(d$n / length(y) * abs(d$acc - d$conf))
+}
+cs_macro_f1 <- function(pred, truth, levels = NULL) {
+  if (is.null(levels)) levels <- sort(unique(truth))
+  f <- vapply(levels, function(k) { tp <- sum(pred == k & truth == k); fp <- sum(pred == k & truth != k); fn <- sum(pred != k & truth == k)
+    if (tp == 0) return(0); p <- tp / (tp + fp); r <- tp / (tp + fn); 2 * p * r / (p + r) }, 0)
+  mean(f)
+}
+cs_auroc <- function(score, pos) {
+  ## probability a positive outranks a negative (Mann-Whitney), ties half
+  r <- rank(score); n1 <- sum(pos); n0 <- sum(!pos)
+  (sum(r[pos]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+}
+cs_fpr_at_tpr <- function(score, pos, tpr = 0.95) {
+  thr <- quantile(score[pos], 1 - tpr, names = FALSE, type = 1); mean(score[!pos] >= thr)
+}
+cs_boot_ci <- function(f, n, B = 1000, seed = 1, groups = NULL) {
+  ## percentile bootstrap of a statistic f(idx); resampling whole groups when given (recordists, sites)
+  set.seed(seed)
+  v <- if (is.null(groups)) replicate(B, f(sample.int(n, n, replace = TRUE))) else {
+    ug <- unique(groups); ix <- split(seq_len(n), groups)
+    replicate(B, f(unlist(ix[sample(as.character(ug), length(ug), replace = TRUE)], use.names = FALSE))) }
+  c(est = f(seq_len(n)), lo = quantile(v, 0.025, names = FALSE, na.rm = TRUE), hi = quantile(v, 0.975, names = FALSE, na.rm = TRUE))
+}
+cs_perm_test <- function(a_correct, b_correct, metric = mean, B = 10000, seed = 1) {
+  ## paired permutation test of a gain of model b over model a: swap the two models' outputs item by item
+  set.seed(seed); d0 <- metric(b_correct) - metric(a_correct); n <- length(a_correct)
+  cnt <- 0
+  for (i in seq_len(B)) { s <- runif(n) < 0.5; A <- ifelse(s, b_correct, a_correct); Bv <- ifelse(s, a_correct, b_correct)
+    if (metric(Bv) - metric(A) >= d0) cnt <- cnt + 1 }
+  c(gain = d0, p = (cnt + 1) / (B + 1))
+}
+cs_perm_test_f1 <- function(pred_a, pred_b, truth, B = 2000, seed = 1) {
+  set.seed(seed); lv <- sort(unique(truth)); d0 <- cs_macro_f1(pred_b, truth, lv) - cs_macro_f1(pred_a, truth, lv)
+  n <- length(truth); cnt <- 0
+  for (i in seq_len(B)) { s <- runif(n) < 0.5; A <- ifelse(s, pred_b, pred_a); Bv <- ifelse(s, pred_a, pred_b)
+    if (cs_macro_f1(Bv, truth, lv) - cs_macro_f1(A, truth, lv) >= d0) cnt <- cnt + 1 }
+  c(gain = d0, p = (cnt + 1) / (B + 1))
+}
+
+## ------------------------------------------------------------------ the conformal open-set gate
+cs_conformal_fit <- function(S_cal, y_cal, K) {
+  ## class-wise (Mondrian) calibration scores: S_cal is a nonconformity matrix [n, K] (higher = stranger), y_cal in 1..K
+  lapply(seq_len(K), function(k) sort(S_cal[y_cal == k, k]))
+}
+cs_conformal_p <- function(S, cal) {
+  ## p-value of each test item for each known class: (1 + #cal scores >= its score) / (n_k + 1)
+  P <- matrix(NA_real_, nrow(S), length(cal))
+  for (k in seq_along(cal)) { s <- cal[[k]]; n <- length(s)
+    P[, k] <- if (n) (1 + n - findInterval(S[, k], s, left.open = TRUE)) / (n + 1) else 1 }
+  P
+}
+cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL) {
+  ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha),
+  ## ambiguous (two or more plausible), known (exactly one)
+  n_in <- rowSums(Pv > alpha); top <- max.col(Pv, ties.method = "first")
+  v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous"))
+  if (!is.null(noise_p)) v[noise_p >= noise_thr] <- "noise"
+  data.table(verdict = v, top = if (is.null(classes)) top else classes[top], n_plausible = n_in, p_top = Pv[cbind(seq_len(nrow(Pv)), top)])
+}
+
+## ------------------------------------------------------------------ evidence fusion (Dempster-Shafer, singletons plus the whole frame)
+cs_bba <- function(P, w) {
+  ## a calibrated probability row and a reliability w in [0,1] -> mass on each known class and on Theta (ignorance)
+  cbind(P * w, theta = 1 - w)
+}
+cs_ds_combine <- function(m1, m2) {
+  ## Dempster's rule on singleton + Theta masses, row by row; returns fused masses and the conflict K
+  K <- ncol(m1) - 1; a <- m1[, 1:K, drop = FALSE]; b <- m2[, 1:K, drop = FALSE]; ta <- m1[, K + 1]; tb <- m2[, K + 1]
+  agree <- a * b + a * tb + ta * b
+  conflict <- rowSums(a) * rowSums(b) - rowSums(a * b)
+  norm <- pmax(1 - conflict, 1e-9)
+  list(m = cbind(agree, theta = ta * tb) / norm, conflict = conflict)
+}
+
+## ------------------------------------------------------------------ triage with reason codes (the way banks rank fraud alerts)
+cs_reason_codes <- function(Z, w, labels, top = 3) {
+  ## Z: standardised features [n, j]; w: score weights; each item's top reasons are the features that raise its score most
+  C <- sweep(Z, 2, w, `*`)
+  t(apply(C, 1, function(r) { o <- order(-r)[seq_len(top)]; labels[o] }))
+}
+cs_queue_lift <- function(score, is_target, frac = 0.05) {
+  ## the share of true targets in the top frac of the queue, against their share in the whole pool
+  n <- max(1, floor(length(score) * frac)); top <- order(-score)[seq_len(n)]
+  c(top_rate = mean(is_target[top]), base_rate = mean(is_target), lift = mean(is_target[top]) / max(mean(is_target), 1e-12))
+}
+
+## ------------------------------------------------------------------ clusters
+cs_cluster_scores <- function(cl, truth) {
+  ok <- cl > 0
+  c(nmi = aricode::NMI(cl[ok], truth[ok]), ari = aricode::ARI(cl[ok], truth[ok]), covered = mean(ok))
+}
+cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
+  ## bootstrap Jaccard: each original cluster against its best match in a refit on a resample (Hennig's clusterboot idea)
+  set.seed(seed); c0 <- fit_fun(X); ids <- setdiff(unique(c0), 0)
+  if (!length(ids)) return(NA_real_)
+  J <- matrix(NA_real_, B, length(ids))
+  for (b in seq_len(B)) { ix <- sample(nrow(X), nrow(X), replace = TRUE); u <- unique(ix); cb <- fit_fun(X[u, , drop = FALSE])
+    for (j in seq_along(ids)) { a <- u[c0[u] == ids[j]]; if (!length(a)) next
+      best <- 0; for (k in setdiff(unique(cb), 0)) { bb <- u[cb == k]; jac <- length(intersect(a, bb)) / length(union(a, bb)); if (jac > best) best <- jac }
+      J[b, j] <- best } }
+  mean(colMeans(J, na.rm = TRUE), na.rm = TRUE)
+}
+
+## ------------------------------------------------------------------ self test on the library's own maths (no data)
+if (sys.nframe() == 0L && length(commandArgs(TRUE)) && commandArgs(TRUE)[1] == "selftest") {
+  set.seed(7)
+  stopifnot(abs(cs_auroc(c(1, 2, 3, 4), c(FALSE, FALSE, TRUE, TRUE)) - 1) < 1e-12)
+  stopifnot(abs(cs_macro_f1(c(1, 1, 2, 2), c(1, 1, 2, 2)) - 1) < 1e-12)
+  Z <- matrix(rnorm(3000), 1000, 3); y <- apply(cs_softmax(Z), 1, function(p) sample.int(3, 1, prob = p)); Tt <- cs_temperature(Z * 3, y); stopifnot(Tt > 2, Tt < 4.5)
+  f1 <- tempfile(fileext = ".png"); f2 <- tempfile(fileext = ".png"); lg <- magick::image_read("logo:")
+  magick::image_write(lg, f1); magick::image_write(magick::image_blur(lg, 0, 4), f2); b1 <- cs_blur(f1); b2 <- cs_blur(f2); stopifnot(b2 < b1 / 2)
+  cal <- cs_conformal_fit(matrix(runif(3000), 1000, 3), sample(1:3, 1000, TRUE), 3)
+  P <- cs_conformal_p(matrix(runif(300), 100, 3), cal); stopifnot(all(P > 0 & P <= 1))
+  m <- cs_ds_combine(cs_bba(matrix(c(0.9, 0.1), 1), 0.8), cs_bba(matrix(c(0.1, 0.9), 1), 0.8)); stopifnot(m$conflict > 0.5)
+  fb <- cs_mel_fb(); stopifnot(nrow(fb) == CS$n_mels, ncol(fb) == CS$n_fft / 2 + 1)
+  cat("SELFTEST cs_lib.R: auroc, macro-F1, temperature", round(Tt, 2), "(true 3), blur sharp", round(b1), "vs blurred", round(b2), ", conformal p, Dempster-Shafer conflict", round(m$conflict, 3), ", mel bank", paste(dim(fb), collapse = "x"), ": all pass\n")
+}

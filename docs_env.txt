@@ -1,0 +1,47 @@
+R 4.6.1 on x86_64-w64-mingw32
+torch          0.17.0
+torchvision    0.10.0
+luz            0.5.2
+av             0.9.6
+tuneR          1.4.7
+seewave        2.2.4
+soundecology   not installed
+signal         1.8.1
+magick         2.9.1
+shiny          1.13.0
+bslib          0.10.0
+leaflet        2.2.3
+plotly         4.12.0
+terra          1.9.11
+sf             1.1.0
+rgbif          3.9.0
+httr2          1.3.0
+ranger         0.18.0
+xgboost        3.2.1.1
+lightgbm       4.6.0
+data.table     1.18.6.1
+duckdb         1.5.2
+dbscan         1.2.4
+uwot           0.2.4
+mclust         6.1.2
+aricode        1.1.0
+pROC           1.19.0.1
+yardstick      1.4.0
+elevatr        0.99.1
+geodata        not installed
+warbleR        1.1.38
+monitoR        1.2
+bioacoustics   0.2.10
+testthat       3.3.2
+digest         0.6.39
+jsonlite       2.0.0
+DT             0.34.0
+rmarkdown      2.31
+pagedown       not installed
+torch cuda available: TRUE; threads 24
+torchvision models:
+model_alexnet model_convnext_base_1k model_convnext_base_22k model_convnext_base_detection model_convnext_base_fcn model_convnext_base_upernet model_convnext_large_1k model_convnext_large_22k model_convnext_small_22k model_convnext_small_22k1k model_convnext_small_detection model_convnext_small_fcn model_convnext_small_upernet model_convnext_tiny_1k model_convnext_tiny_22k model_convnext_tiny_detection model_convnext_tiny_fcn model_convnext_tiny_upernet model_deeplabv3_resnet101 model_deeplabv3_resnet50 model_efficientnet_b0 model_efficientnet_b1 model_efficientnet_b2 model_efficientnet_b3 model_efficientnet_b4 model_efficientnet_b5 model_efficientnet_b6 model_efficientnet_b7 model_efficientnet_v2_l model_efficientnet_v2_m model_efficientnet_v2_s model_facenet_inception_resnet_v1 model_facenet_onet model_facenet_pnet model_facenet_rnet model_fasterrcnn_mobilenet_v3_large_320_fpn model_fasterrcnn_mobilenet_v3_large_fpn model_fasterrcnn_resnet50_fpn model_fasterrcnn_resnet50_fpn_v2 model_fcn_resnet101 model_fcn_resnet50 model_inception_v3 model_lw_detr_large model_lw_detr_medium model_lw_detr_small model_lw_detr_tiny model_maskrcnn_resnet50_fpn model_maskrcnn_resnet50_fpn_v2 model_maxvit model_mobilenet_v2 model_mobilenet_v3_large model_mobilenet_v3_large_quantized model_mobilenet_v3_small model_mtcnn model_resnet101 model_resnet152 model_resnet18 model_resnet34 model_resnet50 model_resnext101_32x8d model_resnext50_32x4d model_rfdetr_base model_rfdetr_base_2 model_rfdetr_base_o365 model_rfdetr_large model_rfdetr_medium model_rfdetr_nano model_rfdetr_small model_vgg11 model_vgg11_bn model_vgg13 model_vgg13_bn model_vgg16 model_vgg16_bn model_vgg19 model_vgg19_bn model_vit_b_16 model_vit_b_32 model_vit_h_14 model_vit_l_16 model_vit_l_32 model_wide_resnet101_2 model_wide_resnet50_2
+seewave indices present:
+ACI NDSI H sh th soundscapespec ffilter bwfilter spectro meanspec
+av audio:
+av_audio_convert read_audio_bin read_audio_fft write_audio_bin
