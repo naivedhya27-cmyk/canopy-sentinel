@@ -18,9 +18,9 @@ torch_set_num_threads(as.integer(kv("threads", "2")))
 source(file.path(here, "cs_reps.R"))
 
 ## ---------------------------------------------------------------- the pieces
-probe <- function(E, tr_ids, ytr, K, all_ids, seed) {
+probe <- function(E, tr_ids, ytr, K, all_ids, seed, wd = 1e-3) {
   torch_manual_seed(seed)
-  pr <- nn_probe(torch_tensor(E[tr_ids, , drop = FALSE], dtype = torch_float()), ytr, torch_tensor(E[all_ids, , drop = FALSE], dtype = torch_float()), K)
+  pr <- nn_probe(torch_tensor(E[tr_ids, , drop = FALSE], dtype = torch_float()), ytr, torch_tensor(E[all_ids, , drop = FALSE], dtype = torch_float()), K, wd = wd)
   Z <- as.matrix(pr$va); rownames(Z) <- all_ids
   ## the probe's own weights and standardisation ride along, so the app scores a new item with the very same head
   attr(Z, "live") <- with_no_grad(list(W = as.matrix(pr$lin$weight$cpu()), b = as.numeric(pr$lin$bias$cpu()), mu = as.numeric(pr$mu$cpu()), sd = as.numeric(pr$sd$cpu())))
@@ -52,7 +52,7 @@ if (verb == "fit") {
   I <- I[!(role %in% c("excluded", "unused")) & split != "pending"]
   ## the representation, and for the fine-tuned sound head its own window scores
   Zt <- NULL
-  if (enc == "hand") E <- rep_hand() else if (enc == "pics") E <- rep_pics() else if (startsWith(enc, "emb:")) E <- rep_emb(sub("^emb:", "", enc)) else if (startsWith(enc, "tune:")) {
+  if (enc == "hand") E <- rep_hand() else if (enc == "pics") E <- rep_pics() else if (startsWith(enc, "crops")) E <- rep_get(enc) else if (startsWith(enc, "emb:")) E <- rep_emb(sub("^emb:", "", enc)) else if (startsWith(enc, "tune:")) {
     tag <- sub("^tune:", "", enc); E <- rep_emb(paste0(tag, "_emb.pt")); idx <- read_index(paste0(tag, "_emb"))
     LP <- nnf_log_softmax(torch_load(file.path(MD, paste0(tag, "_logits.pt")))$to(dtype = torch_float()), dim = 2); Zt <- nn_rec(LP, idx$item_id)
     colnames(Zt) <- readLines(file.path(MD, paste0(tag, "_classes.txt"))) } else stop("unknown enc ", enc)
@@ -65,7 +65,15 @@ if (verb == "fit") {
   cg <- unique(I[split == "cal", group]); cg <- if (cal_frac < 1) sample(cg, max(1, round(cal_frac * length(cg)))) else cg
   ca <- I[split == "cal" & group %in% cg & role %in% known_like & label %in% cls]
   ## head: the fine-tuned scores where given, else a class-weighted linear probe on the training items
-  Z <- if (!is.null(Zt)) { stopifnot(identical(colnames(Zt), cls)); Zt[ids, , drop = FALSE] } else probe(E, tr$item_id, match(tr$label, cls), K, ids, seed)
+  ## the probe's weight decay is picked on validation macro-F1 from a fixed grid (plan 3: every choice on validation); each grid point is logged
+  Z <- if (!is.null(Zt)) { stopifnot(identical(colnames(Zt), cls)); Zt[ids, , drop = FALSE] } else {
+    va_pick <- intersect(I[split == "val" & role %in% known_like & label %in% cls, item_id], ids); bf <- -1; Z <- NULL; grid <- list()
+    for (wd in c(1e-3, 1e-2, 0.1, 1)) { Zc <- probe(E, tr$item_id, match(tr$label, cls), K, ids, seed, wd = wd); f <- macro_f1_rec(Zc, va_pick, I, cls)
+      grid[[length(grid) + 1]] <- data.table(time = stamp(), mod, enc, seed, weight_decay = wd, val_macro_f1 = round(f, 4), val_items = length(va_pick))
+      if (is.finite(f) && f > bf) { bf <- f; Z <- Zc } }
+    G <- rbindlist(grid); G[, picked := val_macro_f1 == max(val_macro_f1)]; fwrite(G, file.path(LG, "probe_choice.csv"), append = file.exists(file.path(LG, "probe_choice.csv")))
+    say("  probe weight decay picked on validation: %s (macro-F1 %s)", paste(G$weight_decay, collapse = " / "), paste(sprintf("%.3f", G$val_macro_f1), collapse = " / "))
+    Z }
   Tm <- cs_temperature(Z[ca$item_id, , drop = FALSE], match(ca$label, cls)); P <- cs_softmax(Z / Tm); rownames(P) <- ids
   ## two nonconformity scores (plan 3.7): 1 - calibrated probability, and the k-nearest-neighbour distance
   S1 <- 1 - P; S2 <- knn_dist(E, ids, tr$item_id, tr$label, cls)

@@ -2,6 +2,12 @@
 ## Use: source("R/cs_lib.R") from the pipeline (R/cs_build.R) and the app; Rscript R/cs_lib.R selftest
 suppressPackageStartupMessages({ library(data.table) })
 
+## R torch on Windows finds cuDNN only when its own lib folder is on PATH ("Could not locate cudnn_graph64_9.dll", 19 Dec 2026):
+## it goes on PATH before any convolution runs, which loads cuDNN at its first call
+cs_cuda_path <- function() { lib <- system.file("lib", package = "torch"); if (!nzchar(lib)) return(invisible(""))
+  w <- normalizePath(lib, winslash = "\\"); p <- Sys.getenv("PATH"); if (!grepl(w, p, fixed = TRUE)) Sys.setenv(PATH = paste(w, p, sep = ";")); invisible(w) }
+if (.Platform$OS.type == "windows") cs_cuda_path()
+
 ## ------------------------------------------------------------------ constants
 CS <- list(sr = 32000L, clip = 5, n_fft = 1024L, hop = 320L, n_mels = 128L, fmin = 150, fmax = 15000,
            img = 224L, mean = c(0.485, 0.456, 0.406), sd = c(0.229, 0.224, 0.225), alpha = 0.10)
@@ -14,11 +20,12 @@ cs_read_audio <- function(path, sr = CS$sr, max_sec = 60) {
   rd <- function(t) av::read_audio_bin(path, channels = 1, sample_rate = sr, end_time = t)
   x <- tryCatch(rd(max_sec), error = function(e) e)
   if (inherits(x, "error")) { e0 <- x
-    for (t in c(20, 10, 5)[c(20, 10, 5) < max_sec]) { x2 <- tryCatch(rd(t), error = function(e) NULL); if (!is.null(x2) && length(x2)) { x <- x2; break } }
-    ## an MP3 that FFmpeg still refuses goes to libmad (tuneR), which skips a broken frame instead of stopping; then mono, the same scale and sr
-    if (inherits(x, "error") && grepl("\\.mp3$", tolower(path))) {
+    ## a high-rate WAV cut at 3 MB can hold under 5 s (192 kHz, 24-bit, stereo is 1.1 MB a second), so the ladder goes on down to 1 s
+    for (t in c(20, 10, 5, 3, 2, 1)[c(20, 10, 5, 3, 2, 1) < max_sec]) { x2 <- tryCatch(rd(t), error = function(e) NULL); if (!is.null(x2) && length(x2)) { x <- x2; break } }
+    ## an MP3 (also named .mpga) that FFmpeg still refuses goes to libmad (tuneR), which skips a broken frame instead of stopping; then mono, the same scale and sr
+    if (inherits(x, "error") && grepl("\\.(mp3|mpga)$", tolower(path))) {
       w <- tryCatch(suppressWarnings(tuneR::readMP3(path)), error = function(e) NULL)
-      if (!is.null(w) && length(w@left)) { m <- if (w@stereo) (w@left + w@right) / 2 else w@left
+      if (!is.null(w) && length(w@left) && isTRUE(is.finite(w@samp.rate) && w@samp.rate > 0) && isTRUE(is.finite(w@bit)) && !is.na(w@stereo)) { m <- if (w@stereo) (w@left + w@right) / 2 else w@left
         m <- m[seq_len(min(length(m), round(max_sec * w@samp.rate)))] / 2^(w@bit - 1)
         if (w@samp.rate != sr) { g <- gcd2(sr, w@samp.rate); m <- signal::resample(m, sr / g, w@samp.rate / g) }
         return(as.numeric(m)) } }
@@ -107,7 +114,7 @@ cs_windows <- function(y, sr = CS$sr, clip = CS$clip, max_n = 6L, hop_s = NULL) 
 
 ## ------------------------------------------------------------------ pictures
 cs_read_image <- function(path, size = CS$img) {
-  im <- magick::image_read(path); im <- magick::image_convert(im, colorspace = "sRGB")
+  im <- magick::image_read(path)[1]; im <- magick::image_convert(im, colorspace = "sRGB")   # the first frame of a multi-frame file
   magick::image_scale(im, sprintf("%dx%d!", size, size))
 }
 cs_image_tensor <- function(im) {
@@ -118,7 +125,7 @@ cs_image_tensor <- function(im) {
 }
 cs_blur <- function(path) {
   ## variance of the Laplacian on a 512 px grey copy: low means blurred or obstructed
-  im <- magick::image_scale(magick::image_convert(magick::image_read(path), colorspace = "gray"), "512x512")
+  im <- magick::image_scale(magick::image_convert(magick::image_read(path)[1], colorspace = "gray"), "512x512")
   G <- as.integer(magick::image_data(im, channels = "gray"))[, , 1]   # [height, width]
   h <- nrow(G); w <- ncol(G)
   if (h < 3 || w < 3) return(NA_real_)

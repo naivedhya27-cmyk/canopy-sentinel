@@ -1,0 +1,132 @@
+## cs_dets.R - Canopy Sentinel animal finder for camera-trap frames: RF-DETR with COCO weights (torchvision) boxes the animals, people and vehicles in every frame, the best box is cut out and embedded with the same picture network as the whole frame, the kept boxes give an animal count, and boxes and counts are checked against ENA24's own hand-drawn boxes
+## Use: Rscript R/cs_dets.R probe [n=4] [device=cpu] | run [device=auto] [threads=2] [side=1333] [max=<n>] | crops [model=convnext_tiny_22k] [pad=0.15] [batch=32] | eval [split=val] | status   [data=<dir>]
+## Not: cs_pics.R - that embeds the whole frame, where a far or small animal fills a few percent of it; this finds the animal first and embeds it at full size
+suppressPackageStartupMessages({ library(data.table); library(torch); library(torchvision) })
+here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
+source(file.path(here, "cs_lib.R"))
+args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "status"
+kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE); if (length(a)) sub("^[^=]+=", "", a[1]) else d }
+ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data"))); FE <- file.path(DATA, "feats"); LG <- file.path(ROOT, "logs")
+torch_set_num_threads(as.integer(kv("threads", "2")))
+dev <- kv("device", if (verb == "probe") "cpu" else "auto"); dev <- if (dev == "auto") (if (cuda_is_available()) "cuda" else "cpu") else dev
+if (dev == "cuda") { f <- get0("cuda_set_per_process_memory_fraction", envir = asNamespace("torch"), inherits = FALSE); if (is.function(f)) f(0.6) }   # the laptop GPU is shared: 60% at most
+MODEL <- kv("model", "convnext_tiny_22k")
+say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
+stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+DETS <- file.path(FE, "dets_rfdetr_base.csv")
+
+## COCO classes kept as a candidate animal, person or vehicle (ENA24 labels people and vehicles too); a box of any other class (bench, plant) is never used
+KEEP <- c("person", "bicycle", "car", "motorcycle", "truck", "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "teddy bear")
+
+## a frame read for the detector: libjpeg decodes a large frame at a reduced scale (a 20-megapixel Kruger frame reads in a fraction of the time), then it is fitted inside side x side
+load_frame <- function(p, side) {
+  im <- magick::image_read(p, defines = c("jpeg:size" = sprintf("%dx%d", 2L * side, 2L * side)))[1]
+  im <- magick::image_scale(magick::image_convert(im, colorspace = "sRGB"), sprintf("%dx%d", side, side))
+  a <- as.integer(magick::image_data(im, channels = "rgb"))   # [h, w, 3]
+  list(x = torch_tensor(aperm(a, c(3, 1, 2)) / 255, dtype = torch_float()), w = dim(a)[2], h = dim(a)[1])
+}
+iou <- function(a, B) { ix <- pmax(0, pmin(a[3], B[, 3]) - pmax(a[1], B[, 1])); iy <- pmax(0, pmin(a[4], B[, 4]) - pmax(a[2], B[, 2]))
+  inter <- ix * iy; inter / pmax((a[3] - a[1]) * (a[4] - a[2]) + (B[, 3] - B[, 1]) * (B[, 4] - B[, 2]) - inter, 1e-9) }
+detector <- function() { m <- model_rfdetr_base(pretrained = TRUE); m$eval(); m$to(device = dev); m }
+detect <- function(m, p, w0, h0, side) {
+  L <- load_frame(p, side); x <- L$x$unsqueeze(1)$to(device = dev)
+  mu <- torch_tensor(CS$mean, device = dev)$view(c(1, 3, 1, 1)); sdv <- torch_tensor(CS$sd, device = dev)$view(c(1, 3, 1, 1))
+  d <- with_no_grad(m((x - mu) / sdv))$detections[[1]]
+  sc <- as.numeric(d$scores$cpu()); keep <- head(which(sc >= 0.05), 30)
+  if (!length(keep)) return(NULL)
+  B <- as.matrix(d$boxes$cpu())[keep, , drop = FALSE]; B[, c(1, 3)] <- B[, c(1, 3)] * (w0 / L$w); B[, c(2, 4)] <- B[, c(2, 4)] * (h0 / L$h)   # back to the original pixels
+  data.table(k = seq_along(keep), x1 = B[, 1], y1 = B[, 2], x2 = B[, 3], y2 = B[, 4], score = sc[keep], cls = coco_classes(as.integer(d$labels$cpu())[keep]))
+}
+## the detector often gives one animal several class guesses on the same spot (cat, dog, bear); boxes overlapping at IoU 0.5 or more are one animal, the highest score kept
+nms_agn <- function(D, thr = 0.5) { D <- D[order(-score)]; if (nrow(D) < 2) return(D); B <- as.matrix(D[, .(x1, y1, x2, y2)]); keep <- integer()
+  for (i in seq_len(nrow(B))) if (!length(keep) || max(iou(B[i, ], B[keep, , drop = FALSE])) < thr) keep <- c(keep, i)
+  D[keep] }
+row0 <- function(id, k, why = NA_character_) data.table(item_id = id, k = k, x1 = NA_real_, y1 = NA_real_, x2 = NA_real_, y2 = NA_real_, score = NA_real_, cls = NA_character_, why = why)
+cams <- function() {
+  I <- fread(file.path(DATA, "items", "items.csv"))[source %in% c("ena24", "kruger") & modality == "picture" & on_disk == TRUE & !(role %in% c("excluded", "unused"))]
+  P <- fread(file.path(FE, sprintf("pics_%s_rows.csv", MODEL)))[ok == TRUE][!duplicated(item_id), .(item_id, w, h)]   # the original size, read whole by the picture step
+  merge(I, P, by = "item_id")
+}
+## ENA24's boxes are drawn on the 2048 x 1536 originals while LILA serves the frames at another size, so each box is scaled to the file's own size
+gt_boxes <- function(C) { G <- fread(file.path(DATA, "meta", "cam_ena24.csv"), select = c("image_id", "label", "bbox_s", "width", "height"), colClasses = list(character = "image_id"))[!is.na(bbox_s) & nzchar(bbox_s)]
+  v <- tstrsplit(G$bbox_s, " ", fixed = TRUE); G[, `:=`(item_id = paste0("ena:", image_id), x1 = as.numeric(v[[1]]), y1 = as.numeric(v[[2]]))]
+  G[, `:=`(x2 = x1 + as.numeric(v[[3]]), y2 = y1 + as.numeric(v[[4]]))]
+  G <- merge(G, C[, .(item_id, w, h)], by = "item_id"); G[, `:=`(x1 = x1 * w / width, x2 = x2 * w / width, y1 = y1 * h / height, y2 = y2 * h / height)]; G[] }
+
+if (verb == "probe") {
+  n <- as.integer(kv("n", "4")); C <- cams(); G <- gt_boxes(C); set.seed(2026)
+  pick <- C[item_id %in% G$item_id & split == "val"][sample(.N, min(n, .N))]
+  m <- detector(); say("RF-DETR base (COCO) loaded on %s", dev)
+  for (i in seq_len(nrow(pick))) { t1 <- Sys.time(); D <- detect(m, pick$file[i], pick$w[i], pick$h[i], as.integer(kv("side", "1333")))
+    g <- G[item_id == pick$item_id[i]]; say("%s  %s  %d x %d  %d hand box(es)  %.2f s", pick$item_id[i], g$label[1], pick$w[i], pick$h[i], nrow(g), as.numeric(difftime(Sys.time(), t1, units = "secs")))
+    if (is.null(D)) { say("   no box at 0.05 or more"); next }
+    gb <- as.matrix(g[, .(x1, y1, x2, y2)])
+    for (j in seq_len(min(4, nrow(D)))) say("   %-10s score %.3f  IoU with the best hand box %.2f", D$cls[j], D$score[j], max(vapply(seq_len(nrow(gb)), function(r) iou(gb[r, ], as.matrix(D[j, .(x1, y1, x2, y2)])), 0))) }
+}
+
+if (verb == "run") {
+  side <- as.integer(kv("side", "1333")); C <- cams()
+  done <- if (file.exists(DETS)) unique(fread(DETS, select = "item_id")$item_id) else character()
+  C <- C[!(item_id %in% done)]; if (!is.null(kv("max"))) C <- head(C, as.integer(kv("max")))
+  m <- detector(); t0 <- Sys.time(); buf <- list(); say("RUN %d frames on %s", nrow(C), dev)
+  for (i in seq_len(nrow(C))) {
+    r <- tryCatch({ D <- detect(m, C$file[i], C$w[i], C$h[i], side)
+      if (is.null(D)) row0(C$item_id[i], 0L) else cbind(data.table(item_id = C$item_id[i]), D, why = NA_character_) },   # a frame with no box still gets a row (k = 0), so a rerun never reads it again
+      error = function(e) row0(C$item_id[i], -1L, substr(conditionMessage(e), 1, 200)))
+    buf[[length(buf) + 1]] <- r
+    if (length(buf) >= 100 || i == nrow(C)) { fwrite(rbindlist(buf, use.names = TRUE), DETS, append = file.exists(DETS)); buf <- list()
+      say("  %d of %d frames, %.1f min", i, nrow(C), as.numeric(difftime(Sys.time(), t0, units = "mins"))) }
+  }
+  D <- fread(DETS); say("RUN done: %d frames, %d with a kept box at 0.30 or more, %d refused; %.1f min on %s", uniqueN(D$item_id),
+                        uniqueN(D[k >= 1 & score >= 0.3 & cls %in% KEEP, item_id]), uniqueN(D[k < 0, item_id]), as.numeric(difftime(Sys.time(), t0, units = "mins")), dev)
+}
+
+if (verb == "crops") {
+  pad <- as.numeric(kv("pad", "0.15")); bs <- as.integer(kv("batch", "32"))
+  D <- fread(DETS)[k >= 1 & cls %in% KEEP][order(item_id, -score)][!duplicated(item_id)]   # the best kept box of each frame
+  C <- merge(cams()[, .(item_id, file, w, h)], D[, .(item_id, x1, y1, x2, y2, score, cls)], by = "item_id")
+  rows_f <- file.path(FE, sprintf("crops_%s_rows.csv", MODEL)); done <- if (file.exists(rows_f)) fread(rows_f)$item_id else character()
+  C <- C[!(item_id %in% done)]
+  m <- switch(MODEL, convnext_tiny_22k = model_convnext_tiny_22k(pretrained = TRUE), stop("crops use the whole-frame network: model=convnext_tiny_22k")); m$eval(); m$head <- nn_identity(); m$to(device = dev)
+  sh <- length(list.files(FE, sprintf("^crops_%s_\\d+\\.pt$", MODEL))); t0 <- Sys.time()
+  for (b in split(seq_len(nrow(C)), ceiling(seq_len(nrow(C)) / bs))) {
+    xs <- list(); ok <- logical(length(b)); why <- character(length(b))
+    for (j in seq_along(b)) { q <- C[b[j]]
+      r <- tryCatch({ im <- magick::image_read(q$file, defines = c("jpeg:size" = "2048x2048"))[1]; im <- magick::image_convert(im, colorspace = "sRGB")
+        inf <- magick::image_info(im); s <- inf$width / q$w
+        ## a square around the box centre, the box's longer side plus pad on each side, kept inside the frame
+        cx <- (q$x1 + q$x2) / 2 * s; cy <- (q$y1 + q$y2) / 2 * s; sd_ <- min(max(q$x2 - q$x1, q$y2 - q$y1) * s * (1 + 2 * pad), inf$width, inf$height)
+        x0 <- min(max(0, cx - sd_ / 2), inf$width - sd_); y0 <- min(max(0, cy - sd_ / 2), inf$height - sd_)
+        cr <- magick::image_crop(im, sprintf("%dx%d+%d+%d", max(1L, as.integer(sd_)), max(1L, as.integer(sd_)), as.integer(x0), as.integer(y0)))
+        cs_image_tensor(magick::image_scale(cr, sprintf("%dx%d!", CS$img, CS$img))) }, error = function(e) e)
+      if (inherits(r, "error")) why[j] <- substr(conditionMessage(r), 1, 200) else { ok[j] <- TRUE; xs[[length(xs) + 1]] <- r } }
+    if (length(xs)) { with_no_grad({ E <- m(torch_stack(xs)$to(device = dev))$to(device = "cpu", dtype = torch_float16()) })
+      sh <- sh + 1; torch_save(E, file.path(FE, sprintf("crops_%s_%04d.pt", MODEL, sh))) }
+    rr <- data.table(item_id = C$item_id[b], ok, why, score = C$score[b], cls = C$cls[b], shard = fifelse(ok, sh, NA_integer_))
+    rr[ok == TRUE, row := seq_len(.N)]; fwrite(rr, rows_f, append = file.exists(rows_f))
+  }
+  R <- fread(rows_f); say("CROPS %s: %d frames with a kept box, %d embedded, %d refused; %.1f min on %s", MODEL, nrow(R), sum(R$ok), sum(!R$ok), as.numeric(difftime(Sys.time(), t0, units = "mins")), dev)
+}
+
+## boxes and counts against ENA24's hand-drawn boxes, and empty against animal frames in Kruger; the threshold is chosen on validation, a test read is logged by cs_eval.R
+if (verb == "eval") {
+  sp <- kv("split", "val"); C <- cams(); G <- gt_boxes(C); D <- fread(DETS)[k >= 1 & cls %in% KEEP]
+  ids <- C[item_id %in% G$item_id & split == sp, item_id]; G <- G[item_id %in% ids]; gn <- G[, .N, by = item_id]
+  K <- C[source == "kruger" & split == sp]; out <- list()
+  for (tau in c(0.1, 0.2, 0.3, 0.4, 0.5, 0.6)) { Dt <- D[score >= tau & item_id %in% ids]; Dt <- Dt[, nms_agn(.SD), by = item_id]
+    hit <- G[, { db <- as.matrix(Dt[item_id == .BY$item_id, .(x1, y1, x2, y2)])
+      .(hit = if (!nrow(db)) rep(FALSE, .N) else vapply(seq_len(.N), function(r) max(iou(c(x1[r], y1[r], x2[r], y2[r]), db)) >= 0.5, TRUE)) }, by = item_id]
+    tp <- Dt[, { gb <- as.matrix(G[item_id == .BY$item_id, .(x1, y1, x2, y2)])
+      .(tp = if (!nrow(gb)) rep(FALSE, .N) else vapply(seq_len(.N), function(r) max(iou(c(x1[r], y1[r], x2[r], y2[r]), gb)) >= 0.5, TRUE)) }, by = item_id]
+    pn <- Dt[, .(pred = .N), by = item_id]; cn <- merge(gn, pn, by = "item_id", all.x = TRUE); cn[is.na(pred), pred := 0L]
+    mx <- D[item_id %in% K$item_id, .(mx = max(score)), by = item_id]; K2 <- merge(K[, .(item_id, empty = role == "empty")], mx, by = "item_id", all.x = TRUE); K2[is.na(mx), mx := 0]
+    out[[length(out) + 1]] <- data.table(time = stamp(), split = sp, threshold = tau, frames = length(ids), hand_boxes = nrow(G),
+      box_recall = round(mean(hit$hit), 4), box_precision = round(if (nrow(tp)) mean(tp$tp) else NA_real_, 4),
+      count_exact = round(mean(cn$pred == cn$N), 4), count_mae = round(mean(abs(cn$pred - cn$N)), 4),
+      multi_frames = sum(cn$N >= 2), multi_count_exact = round(if (any(cn$N >= 2)) mean(cn[N >= 2, pred == N]) else NA_real_, 4),
+      frames_found = round(mean(cn$pred >= 1), 4), kruger_frames = nrow(K2), kruger_empty_auroc = round(cs_auroc(-K2$mx, K2$empty), 4)) }
+  E <- rbindlist(out); fwrite(E, file.path(LG, "dets_eval.csv"), append = file.exists(file.path(LG, "dets_eval.csv"))); print(E[, !"time"])
+}
+
+if (verb == "status") { if (file.exists(DETS)) { D <- fread(DETS); say("DETS %d frames; %d boxes kept at 0.30 or more", uniqueN(D$item_id), nrow(D[k >= 1 & score >= 0.3 & cls %in% KEEP])) } else say("no detections yet")
+  f <- file.path(FE, sprintf("crops_%s_rows.csv", MODEL)); if (file.exists(f)) { R <- fread(f); say("CROPS %d rows, %d embedded", nrow(R), sum(R$ok)) } }

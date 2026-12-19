@@ -1,5 +1,5 @@
 ## cs_pics.R - Canopy Sentinel picture step: pretrained picture embeddings (ConvNeXt-Tiny, ImageNet-22k) for every camera-trap frame and iNaturalist photo, a blur score per picture, and the ENA24 near-duplicate groups (embedding cosine 0.95 or more, connected components) that its splits are drawn on
-## Use: Rscript R/cs_pics.R probe | embed [model=convnext_tiny_22k] [threads=2] [batch=32] [device=auto] | dups [thr=0.95]   [data=<dir>]
+## Use: Rscript R/cs_pics.R probe | embed [model=convnext_tiny_22k] [threads=2] [batch=32] [device=auto] | dups [thr=0.95] | unfail   [data=<dir>]
 ## Not: cs_feats.R - that step reads sound; pictures need a different reader, a pretrained vision network and the duplicate grouping
 suppressPackageStartupMessages({ library(data.table); library(torch); library(torchvision) })
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
@@ -9,6 +9,7 @@ kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE)
 ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data"))); FE <- file.path(DATA, "feats"); dir.create(FE, showWarnings = FALSE)
 torch_set_num_threads(as.integer(kv("threads", "2")))
 dev <- kv("device", "auto"); dev <- if (dev == "auto") (if (cuda_is_available()) "cuda" else "cpu") else dev
+if (dev == "cuda") { f <- get0("cuda_set_per_process_memory_fraction", envir = asNamespace("torch"), inherits = FALSE); if (is.function(f)) f(0.6) }   # the laptop GPU is shared: 60% at most
 MODEL <- kv("model", "convnext_tiny_22k")
 say <- function(...) cat(sprintf(...), "\n", sep = "")
 
@@ -45,7 +46,7 @@ if (verb == "embed") {
   for (b in split(seq_len(nrow(I)), ceiling(seq_len(nrow(I)) / bs))) {
     xs <- list(); ok <- logical(length(b)); why <- character(length(b)); blur <- rep(NA_real_, length(b)); w0 <- h0 <- rep(NA_integer_, length(b))
     for (j in seq_along(b)) { p <- I$file[b[j]]
-      r <- tryCatch({ im <- magick::image_read(p); inf <- magick::image_info(im); w0[j] <- inf$width; h0[j] <- inf$height
+      r <- tryCatch({ im <- magick::image_read(p)[1]; inf <- magick::image_info(im); w0[j] <- inf$width; h0[j] <- inf$height   # the first frame of a multi-frame file
         if (inf$width < 32 || inf$height < 32) stop("picture smaller than 32 px")
         blur[j] <- cs_blur(p); cs_image_tensor(cs_read_image(p)) }, error = function(e) e)
       if (inherits(r, "error")) why[j] <- substr(conditionMessage(r), 1, 200) else { ok[j] <- TRUE; xs[[length(xs) + 1]] <- r } }
@@ -57,6 +58,11 @@ if (verb == "embed") {
   R <- fread(rows_f); say("EMBED %s: %d pictures, %d embedded, %d refused (%s); %.1f min on %s", MODEL, nrow(R), sum(R$ok), sum(!R$ok),
                          paste(head(unique(R$why[!R$ok]), 3), collapse = " | "), as.numeric(difftime(Sys.time(), t0, units = "mins")), dev)
 }
+
+## refusals set aside under a dated name, so the next embed run reads those pictures again after a reader fix; every refusal stays on file
+if (verb == "unfail") { rows_f <- file.path(FE, sprintf("pics_%s_rows.csv", MODEL)); R <- fread(rows_f); bad <- R[ok != TRUE | is.na(ok)]
+  if (nrow(bad)) { fwrite(bad, file.path(FE, sprintf("pics_%s_fail_%s.csv", MODEL, format(Sys.time(), "%Y%m%d_%H%M%S")))); fwrite(R[ok == TRUE], rows_f, quote = FALSE) }   # kept rows carry no reason text, so nothing is quoted
+  say("UNFAIL %d refused pictures set aside; the next embed run reads them again", nrow(bad)) }
 
 if (verb == "dups") {
   thr <- as.numeric(kv("thr", "0.95"))
