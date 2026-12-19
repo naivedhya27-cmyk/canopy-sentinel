@@ -66,10 +66,24 @@ if (verb == "fuse") {
   ## temperature and the conformal gate on a seeded draw of calibration groups
   cg <- unique(O[split == "cal", group]); cg <- if (cal_frac < 1) sample(cg, max(1, round(cal_frac * length(cg)))) else cg
   ca <- O$split == "cal" & O$group %in% cg & known; yc <- match(lab[ca], cls)
-  LB <- log(pmax(B, 1e-9)); Tf <- cs_temperature(LB[ca, , drop = FALSE], yc); Pf <- cs_softmax(LB / Tf)
-  cfit <- cs_conformal_fit((1 - Pf)[ca, , drop = FALSE], yc, K); CP <- cs_conformal_p(1 - Pf, cfit)
+  LB <- log(pmax(B, 1e-9)); Tf <- cs_temperature(LB[ca, , drop = FALSE], yc); Pds <- cs_softmax(LB / Tf)
+  ## a second joining rule (plan 3.5, version 6.0): reliability-weighted log-linear pooling, one exponent per modality fitted on the same calibration draw by log loss;
+  ## the rule with the higher validation macro-F1 over all validation observations is kept, and both are logged
+  lp <- function(P) { X <- log(pmax(P, 1e-6)); X[is.na(X)] <- 0; X }; Ls <- lp(Ps); Lq <- lp(Pp); Lh <- lp(H)
+  nll <- function(wv) { Z <- wv[1] * Ls[ca, , drop = FALSE] + wv[2] * Lq[ca, , drop = FALSE] + wv[3] * Lh[ca, , drop = FALSE]; Z <- Z - apply(Z, 1, max)
+    -mean(Z[cbind(seq_len(nrow(Z)), yc)] - log(rowSums(exp(Z)))) }
+  wl <- setNames(optim(c(1, 1, 1), nll, method = "L-BFGS-B", lower = rep(0, 3), upper = rep(5, 3))$par, c("sound", "photo", "place"))
+  Pwl <- cs_softmax(wl[1] * Ls + wl[2] * Lq + wl[3] * Lh)
+  vk <- which(va); mf <- function(t, r) if (length(r)) cs_macro_f1(t[r], lab[r], cls) else NA_real_
+  f_rule <- c(ds = mf(top_of(Pds, cls), vk), loglinear = mf(top_of(Pwl, cls), vk)); rule <- if (isTRUE(f_rule[["loglinear"]] > f_rule[["ds"]])) "loglinear" else "ds"
+  Pf <- if (rule == "ds") Pds else Pwl
+  if (rule == "loglinear") { B_nophoto <- cs_softmax(wl[1] * Ls + wl[3] * Lh); B_nosound <- cs_softmax(wl[2] * Lq + wl[3] * Lh); B_noplace <- cs_softmax(wl[1] * Ls + wl[2] * Lq) }
+  cfit <- cs_conformal_fit((1 - Pf)[ca, , drop = FALSE], yc, K); CP <- cs_conformal_p(1 - Pf, cfit, u = cs_unif_of(O$obs_id))
   snd_v <- S$D$verdict[match(O$s_item, S$D$item_id)]; noise <- !is.na(snd_v) & snd_v == "noise" & is.na(O$p_item)
-  V <- cs_verdict(CP, alpha = ALPHA, noise_p = as.numeric(noise), noise_thr = 0.5, classes = cls)
+  ## naming threshold (plan 3.7, version 6.0): the lowest calibrated top probability at which the names given on calibration are right 90% of the time or more
+  pc <- Pf[ca, , drop = FALSE]; tc <- max.col(pc, ties.method = "first"); ptc <- pc[cbind(seq_len(nrow(pc)), tc)]
+  nt <- cs_thr_at_precision(ptc, cls[tc] == lab[ca], 0.90); nt$named <- mean(ptc >= nt$thr)
+  V <- cs_verdict(CP, alpha = ALPHA, noise_p = as.numeric(noise), noise_thr = 0.5, classes = cls, P = Pf, name_thr = nt$thr)
   ## the answer is the most probable species; the gate's verdict comes from how many species stay plausible
   ti <- max.col(Pf, ties.method = "first"); ftop <- cls[ti]; cpt <- CP[cbind(seq_len(nrow(O)), ti)]
   ## triage inputs (plan 3.9): novelty as the percentile among calibration known items of each modality, implausibility against the species' 5th-percentile suitability
@@ -86,24 +100,31 @@ if (verb == "fuse") {
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
   ## the joined answer's own pieces for the app's live path (app/infer.R): reliabilities, the quality references, temperature and the gate's calibration
   saveRDS(list(tag = tag, sound = stag, photo = ptag, place = use_place, classes = cls, w = w, snr_ref = AR[item_id %in% trs, snr_db], blur_ref = log1p(PB[item_id %in% trp, blur]),
-               temperature = Tf, conformal = cfit, alpha = ALPHA, label_key = if (use_place) km$label_key[match(cls, km$label)] else NULL, made = stamp()),
+               temperature = Tf, conformal = cfit, alpha = ALPHA, name_thr = nt$thr, rule = rule, wl = wl, label_key = if (use_place) km$label_key[match(cls, km$label)] else NULL, made = stamp()),
           file.path(DATA, "models", paste0("live_", tag, ".rds")))
   ## validation numbers only (choices are made here; test is read by the test verb)
   vk <- which(va); pair <- !is.na(O$s_item) & !is.na(O$p_item); vp <- which(va & pair)
   mf <- function(t, r) if (length(r)) cs_macro_f1(t[r], lab[r], cls) else NA_real_
   cov <- if (length(vk)) mean(CP[cbind(vk, match(lab[vk], cls))] > ALPHA) else NA_real_
-  vh <- which(O$split == "val" & O$role == "heldout"); auh <- if (length(vh) && length(vk)) cs_auroc(1 - V$p_top[c(vh, vk)], c(rep(TRUE, length(vh)), rep(FALSE, length(vk)))) else NA_real_
+  ## on validation the unfamiliar items are the unlabelled pool's species outside the known classes (the held-out species are read on test only, plan 2.4), as in cs_heads.R
+  vh <- which(O$split == "val" & O$role == "unlabelled" & !is.na(O$label_hidden) & !(O$label_hidden %in% cls))
+  auh <- if (length(vh) && length(vk)) cs_auroc(1 - V$p_top[c(vh, vk)], c(rep(TRUE, length(vh)), rep(FALSE, length(vk)))) else NA_real_
   lg <- data.table(time = stamp(), tag, sound = stag, photo = ptag, place = use_place, seed, observations = nrow(O), paired = sum(pair), K,
                    w_sound = round(w["sound"], 4), w_photo = round(w["photo"], 4), w_place = round(w["place"], 4), temperature = round(Tf, 4),
                    val_f1_fused = round(mf(out$top, vk), 4), val_f1_paired_fused = round(mf(out$top, vp), 4), val_f1_paired_sound = round(mf(out$s_top, vp), 4),
                    val_f1_paired_photo = round(mf(out$p_top_mod, vp), 4), val_f1_paired_loglinear = round(mf(out$ll_top, vp), 4), val_f1_noplace = round(mf(out$noplace_top, vk), 4),
                    val_ece = round(if (length(vk)) cs_ece(Pf[vk, , drop = FALSE], match(lab[vk], cls)) else NA_real_, 4), val_coverage = round(cov, 4), val_heldout_auroc = round(auh, 4),
+                   rule, val_f1_ds = round(f_rule[["ds"]], 4), val_f1_loglinear_weighted = round(f_rule[["loglinear"]], 4), wl_sound = round(wl[["sound"]], 4), wl_photo = round(wl[["photo"]], 4), wl_place = round(wl[["place"]], 4),
+                   name_thr = signif(nt$thr, 4), name_cal_precision = round(nt$precision, 4), name_cal_named = round(nt$named, 4),
+                   val_named = round(if (length(vk)) mean(V$verdict[vk] == "known") else NA_real_, 4), val_named_right = round(if (any(V$verdict[vk] == "known")) mean(ftop[vk][V$verdict[vk] == "known"] == lab[vk][V$verdict[vk] == "known"]) else NA_real_, 4),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
-  fwrite(lg, file.path(LG, "fusion.csv"), append = file.exists(file.path(LG, "fusion.csv")))
+  cs_log_append(lg, file.path(LG, "fusion.csv"))
   say("FUSE %s: %d observations (%d with sound and photo), %d classes; reliability sound %.3f, photo %.3f, place %.3f; temperature %.3f",
       tag, nrow(O), sum(pair), K, w["sound"], w["photo"], w["place"], Tf)
   say("  validation macro-F1: fused %.3f (all %d), paired: fused %.3f, sound %.3f, photo %.3f, log-linear %.3f (%d); without place %.3f",
       lg$val_f1_fused, length(vk), lg$val_f1_paired_fused, lg$val_f1_paired_sound, lg$val_f1_paired_photo, lg$val_f1_paired_loglinear, length(vp), lg$val_f1_noplace)
+  say("  joining rule kept: %s (validation macro-F1: Dempster-Shafer %.3f, weighted log-linear %.3f with exponents sound %.2f, photo %.2f, place %.2f); naming threshold %.3f, validation named %.0f%%, right %.3f",
+      rule, f_rule[["ds"]], f_rule[["loglinear"]], wl[["sound"]], wl[["photo"]], wl[["place"]], nt$thr, 100 * lg$val_named, lg$val_named_right)
   say("  validation ECE %.3f, coverage %.3f (target 0.95), held-out AUROC %.3f (%d held-out); verdicts %s", lg$val_ece, cov, auh, length(vh),
       paste(names(table(V$verdict)), table(V$verdict), sep = ":", collapse = " "))
 }
@@ -117,7 +138,8 @@ if (verb == "test") {
   mh <- unname(digest::digest(file = ff, algo = "md5")); dh <- unname(digest::digest(file = ITEMS, algo = "md5")); tr_f <- file.path(LG, "test_reads.csv")
   if (file.exists(tr_f) && kv("again", "no") != "yes") { R0 <- fread(tr_f); if (any(R0$model_md5 == mh)) stop("this frozen output was already scored on test (", ftag, "); a frozen model is scored on test once (plan 5)") }
   I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); F[, label := I$label[match(fcoalesce(s_item, p_item), I$item_id)]]
-  te <- F[split == "test"]; tk <- te[role == "known" & label %in% cls]; y <- match(tk$label, cls)
+  ## test observations and the held-out species (their own split, never used before this read, plan 2.4)
+  te <- F[split %in% c("test", "heldout")]; tk <- te[split == "test" & role == "known" & label %in% cls]; y <- match(tk$label, cls)
   res <- list(); add <- function(metric, est, lo = NA_real_, hi = NA_real_, bar = "", pass = NA, n = NA_integer_) res[[length(res) + 1]] <<- data.table(metric, est = round(est, 4), lo = round(lo, 4), hi = round(hi, 4), bar, pass, n)
   f1g <- function(t, d) function(ix) cs_macro_f1(t[ix], d$label[ix], cls)
   ## headline: fused known-species macro-F1 with a group bootstrap CI (recordists, observers, sites)
@@ -145,7 +167,7 @@ if (verb == "test") {
   e <- cs_ece(Pf, y); add("expected calibration error", e, bar = "<= 0.05", pass = e <= 0.05, n = nrow(tk))
   cv <- mean(CPk[cbind(seq_len(nrow(tk)), y)] > ALPHA); add("conformal coverage", cv, bar = "0.93 to 0.97", pass = abs(cv - 0.95) <= 0.02, n = nrow(tk))
   amb <- tk$verdict == "ambiguous"; if (any(amb) && any(!amb)) add("ambiguous error rate / rest", mean(tk$top[amb] != tk$label[amb]) / max(mean(tk$top[!amb] != tk$label[!amb]), 1e-9), bar = ">= 2", pass = mean(tk$top[amb] != tk$label[amb]) / max(mean(tk$top[!amb] != tk$label[!amb]), 1e-9) >= 2, n = sum(amb))
-  th <- te[role == "heldout"]
+  th <- te[split == "heldout"]
   if (nrow(th)) { sc <- c(1 - th$cp_max, 1 - tk$cp_max); pos <- c(rep(TRUE, nrow(th)), rep(FALSE, nrow(tk)))
     a <- cs_auroc(sc, pos); fp <- cs_fpr_at_tpr(sc, pos, 0.95); kl <- mean(th$verdict == "known")
     add("held-out species flagged, AUROC", a, bar = ">= 0.90", pass = a >= 0.90, n = nrow(th)); add("held-out species, FPR at 95% TPR", fp, bar = "<= 0.35", pass = fp <= 0.35, n = nrow(th))

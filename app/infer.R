@@ -64,19 +64,20 @@ place_H <- function(lat, lon, month, keys) {
 spec_png <- function(m) cs_spec_png(m, tempfile(fileext = ".png"))
 
 ## ------------------------------------------------------------ the answer
-answer_of <- function(P, CP, cls, np, thr) {
-  V <- cs_verdict(matrix(CP, 1), alpha = ALPHA_LIVE, noise_p = np, noise_thr = thr, classes = cls); o <- order(-P)
+answer_of <- function(P, CP, cls, np, thr, nt = NULL) {
+  V <- cs_verdict(matrix(CP, 1), alpha = ALPHA_LIVE, noise_p = np, noise_thr = thr, classes = cls, P = if (is.null(nt)) NULL else matrix(P, 1), name_thr = nt); o <- order(-P)
   list(verdict = V$verdict, top = cls[o[1]], p_top = P[o[1]], plausible = cls[o][CP[o] > ALPHA_LIVE], n_plausible = V$n_plausible)
 }
 pct <- function(x) sprintf("%.0f%%", 100 * x)
 
 cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") {
   t0 <- Sys.time(); ext <- tolower(ext); lat <- suppressWarnings(as.numeric(lat)); lon <- suppressWarnings(as.numeric(lon)); month <- suppressWarnings(as.numeric(month))
+  u1 <- cs_unif_of(digest::digest(file = path, algo = "md5"))   # the smoothed gate's number for this file: the same file always gets the same answer
   if (ext %in% c("jpg", "jpeg", "png")) {
     L <- if (kind == "camera") L_CAM else L_PHO; if (is.null(L)) stop("The picture model is not in this build yet.")
     x <- with_no_grad(as.numeric(pic_net()(torch_stack(list(cs_image_tensor(cs_read_image(path)))))$to(dtype = torch_float())))
-    P <- lin_p(L$head, x, L$temperature); S <- if (L$score == "prob") 1 - P else knn_d(L, x); CP <- as.numeric(cs_conformal_p(matrix(S, 1), L$conformal))
-    nz <- noise_of(L, x); a <- answer_of(P, CP, L$classes, nz$p, nz$thr)
+    P <- lin_p(L$head, x, L$temperature); S <- if (L$score == "prob") 1 - P else knn_d(L, x); CP <- as.numeric(cs_conformal_p(matrix(S, 1), L$conformal, u = u1))
+    nz <- noise_of(L, x); a <- answer_of(P, CP, L$classes, nz$p, nz$thr, L$name_thr)
     if (kind == "camera" && a$verdict %in% c("known", "ambiguous") && a$top == "empty") a$verdict <- "noise"
     bl <- cs_blur(path)
     a$reasons <- c(sprintf("Picture: the closest known species is %s, with probability %.2f after calibration.", a$top, a$p_top),
@@ -93,16 +94,18 @@ cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") 
     with_no_grad({ e <- nn$net(nn_img(nn_db(m$W))); x <- colMeans(as.matrix(e$to(dtype = torch_float())))
       if (sp$kind == "tune") { z <- colMeans(as.matrix(nnf_log_softmax(nn$head(e), dim = 2)$to(dtype = torch_float()))); l <- z / L_SND$temperature; Ps <- exp(l - max(l)); Ps <- Ps / sum(Ps) }
       else Ps <- lin_p(L_SND$head, x, L_SND$temperature) }) }
-  D <- knn_d(L_SND, x); CPs <- as.numeric(cs_conformal_p(matrix(if (L_SND$score == "prob") 1 - Ps else D, 1), L_SND$conformal)); nz <- noise_of(L_SND, x, eco)
+  D <- knn_d(L_SND, x); CPs <- as.numeric(cs_conformal_p(matrix(if (L_SND$score == "prob") 1 - Ps else D, 1), L_SND$conformal, u = u1)); nz <- noise_of(L_SND, x, eco)
   q_s <- if (!is.null(L_FUS)) qfac1(m$row$snr_db, L_FUS$snr_ref) else NA_real_
   pl <- place_H(lat, lon, month, if (is.null(L_FUS)) NULL else L_FUS$label_key)
   if (!is.null(pl$H) && !is.null(L_FUS) && identical(L_FUS$classes, L_SND$classes)) {
     K <- length(L_FUS$classes); b1 <- function(P, wv) matrix(c(P * wv, 1 - wv), 1)
     c1 <- cs_ds_combine(b1(Ps, L_FUS$w[["sound"]] * q_s), matrix(c(rep(0, K), 1), 1)); c2 <- cs_ds_combine(c1$m, b1(pl$H, L_FUS$w[["place"]]))
-    B <- c2$m[1, 1:K] + c2$m[1, K + 1] / K; B <- B / sum(B); l <- log(pmax(B, 1e-9)) / L_FUS$temperature; P <- exp(l - max(l)); P <- P / sum(P)
-    CP <- as.numeric(cs_conformal_p(matrix(1 - P, 1), L_FUS$conformal)); joined <- TRUE; conflict <- c2$conflict
+    ## the joining rule the fusion step kept on validation: weighted log-linear pooling or Dempster's rule; the conflict is Dempster's either way
+    if (identical(L_FUS$rule, "loglinear")) { z <- L_FUS$wl[["sound"]] * log(pmax(Ps, 1e-6)) + L_FUS$wl[["place"]] * log(pmax(pl$H, 1e-6)); P <- exp(z - max(z)); P <- P / sum(P) }
+    else { B <- c2$m[1, 1:K] + c2$m[1, K + 1] / K; B <- B / sum(B); l <- log(pmax(B, 1e-9)) / L_FUS$temperature; P <- exp(l - max(l)); P <- P / sum(P) }
+    CP <- as.numeric(cs_conformal_p(matrix(1 - P, 1), L_FUS$conformal, u = u1)); joined <- TRUE; conflict <- c2$conflict
   } else { P <- Ps; CP <- CPs; joined <- FALSE; conflict <- NA_real_ }
-  a <- answer_of(P, CP, L_SND$classes, nz$p, nz$thr); s_top <- L_SND$classes[which.max(Ps)]
+  a <- answer_of(P, CP, L_SND$classes, nz$p, nz$thr, if (joined) L_FUS$name_thr else L_SND$name_thr); s_top <- L_SND$classes[which.max(Ps)]
   a$reasons <- c(sprintf("Sound: the closest known species is %s, with probability %.2f after calibration.", s_top, max(Ps)),
                  if (joined) sprintf("Place and month: %s ranks %d of %d known species here; joined with the sound, %s leads with %.2f (disagreement between the two: %.2f).",
                                      s_top, match(s_top, L_SND$classes[order(-pl$H)]), length(pl$H), a$top, a$p_top, conflict) else paste0("Place: ", pl$why, "."),

@@ -61,6 +61,22 @@ tst("Conformal gate keeps the true class at least 95% of the time on exchangeabl
 tst("Four-way verdict: none plausible is unfamiliar, one known, two ambiguous, the noise model overrides", "maths", function() {
   Pv <- rbind(c(0.01, 0.02, 0.03), c(0.5, 0.01, 0.02), c(0.5, 0.4, 0.01), c(0.9, 0.01, 0.01)); v <- cs_verdict(Pv, 0.05, noise_p = c(0, 0, 0, 0.9), classes = c("a", "b", "c"))
   ok(identical(v$verdict, c("unfamiliar", "known", "ambiguous", "noise")) && v$top[2] == "a" && identical(v$n_plausible, c(0, 1, 2, 1)), paste(v$verdict, collapse = ", ")) })
+tst("Naming threshold: a plausible top species at or above it is known, below it ambiguous, none plausible unfamiliar", "maths", function() {
+  Pv <- rbind(c(0.5, 0.4, 0.01), c(0.5, 0.4, 0.01), c(0.01, 0.02, 0.03)); P <- rbind(c(0.8, 0.15, 0.05), c(0.5, 0.45, 0.05), c(0.6, 0.3, 0.1))
+  v <- cs_verdict(Pv, 0.05, classes = c("a", "b", "c"), P = P, name_thr = 0.7)
+  ok(identical(v$verdict, c("known", "ambiguous", "unfamiliar")), paste(v$verdict, collapse = ", ")) })
+tst("Threshold at 90% precision: the lowest score whose names at or above it are right 90% of the time", "maths", function() {
+  r <- cs_thr_at_precision(seq(1, 0.1, by = -0.1), c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE), 0.90)
+  ok(abs(r$thr - 0.1) < 1e-12 && abs(r$precision - 0.9) < 1e-12 && abs(r$recall - 1) < 1e-12, sprintf("thr %.2f, precision %.3f, recall %.3f", r$thr, r$precision, r$recall)) })
+tst("Smoothed conformal p-value: coverage 0.95 with 10 calibration items, where the plain one never rules the class out", "maths", function() {
+  ## coverage is a promise over fresh calibration draws, so each of 6,000 rounds draws its own 10 calibration scores and one new item
+  r <- vapply(seq_len(6000), function(i) { cal <- cs_conformal_fit(matrix(rnorm(10), 10, 1), rep(1L, 10), 1L); s <- matrix(rnorm(1), 1, 1)
+    c(cs_conformal_p(s, cal, u = runif(1))[1, 1] > 0.05, cs_conformal_p(s, cal)[1, 1] > 0.05) }, c(0, 0))
+  c_s <- mean(r[1, ]); c_p <- mean(r[2, ]); ok(abs(c_s - 0.95) < 0.012 && c_p == 1, sprintf("smoothed %.3f, plain %.3f", c_s, c_p)) })
+tst("Smoothed conformal p-value at u = 1 equals the plain one, and the fixed uniform numbers are in [0, 1) and repeat", "maths", function() {
+  cal <- cs_conformal_fit(matrix(c(0.1, 0.2, 0.2, 0.4, 0.9), 5, 1), rep(1L, 5), 1L); s <- matrix(c(0, 0.2, 0.5, 1), 4, 1)
+  a <- cs_conformal_p(s, cal, u = rep(1, 4)); b <- cs_conformal_p(s, cal); uu <- cs_unif_of(c("a", "b", "a"))
+  ok(max(abs(a - b)) < 1e-12 && all(uu >= 0 & uu < 1) && uu[1] == uu[3] && uu[1] != uu[2], sprintf("%s | %s", paste(round(a, 3), collapse = " "), paste(round(uu, 3), collapse = " "))) })
 tst("Evidence masses sum to 1 for any reliability", "maths", function() {
   P <- cs_softmax(matrix(rnorm(30), 10, 3)); m <- cs_bba(P, 0.7); ok(max(abs(rowSums(m) - 1)) < 1e-12) })
 tst("Dempster's rule: a silent second source leaves the first unchanged", "maths", function() {

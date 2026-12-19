@@ -189,20 +189,40 @@ cs_conformal_fit <- function(S_cal, y_cal, K) {
   ## class-wise (Mondrian) calibration scores: S_cal is a nonconformity matrix [n, K] (higher = stranger), y_cal in 1..K
   lapply(seq_len(K), function(k) sort(S_cal[y_cal == k, k]))
 }
-cs_conformal_p <- function(S, cal) {
+cs_conformal_p <- function(S, cal, u = NULL) {
   ## p-value of each test item for each known class: (1 + #cal scores >= its score) / (n_k + 1)
+  ## with u (one uniform number per item, plan 3.7, version 6.0) the smoothed p-value (#cal > score + u * (#cal = score + 1)) / (n_k + 1), whose coverage is 1 - alpha for every class size;
+  ## the plain one never falls below 1 / (n_k + 1), so at alpha 0.05 a class with fewer than 19 calibration items is never ruled out
   P <- matrix(NA_real_, nrow(S), length(cal))
   for (k in seq_along(cal)) { s <- cal[[k]]; n <- length(s)
-    P[, k] <- if (n) (1 + n - findInterval(S[, k], s, left.open = TRUE)) / (n + 1) else 1 }
+    if (!n) { P[, k] <- 1; next }
+    le <- findInterval(S[, k], s); lt <- findInterval(S[, k], s, left.open = TRUE)
+    P[, k] <- if (is.null(u)) (1 + n - lt) / (n + 1) else (n - le + u * (le - lt + 1)) / (n + 1) }
   P
 }
-cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL) {
-  ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha),
-  ## ambiguous (two or more plausible), known (exactly one)
+## a fixed uniform number in [0, 1) for each key (an item id, or a file's md5 in the app), so the smoothed gate gives the same answer every time it sees the same item
+cs_unif_of <- function(keys) vapply(as.character(keys), function(k) strtoi(substr(digest::digest(k, algo = "md5", serialize = FALSE), 1, 7), 16L) / 16^7, 0, USE.NAMES = FALSE)
+cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL, P = NULL, name_thr = NULL) {
+  ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha), and for the rest known or ambiguous:
+  ## with no naming threshold, known means exactly one species plausible; with one (set on calibration so the names given are right 90% of the time),
+  ## known means the most probable species is plausible and its calibrated probability reaches the threshold (plan 3.7, version 6.0)
   n_in <- rowSums(Pv > alpha); top <- max.col(Pv, ties.method = "first")
-  v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous"))
+  if (is.null(P) || is.null(name_thr)) v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous")) else {
+    tp <- max.col(P, ties.method = "first"); ok <- Pv[cbind(seq_len(nrow(Pv)), tp)] > alpha & P[cbind(seq_len(nrow(P)), tp)] >= name_thr
+    v <- ifelse(n_in == 0, "unfamiliar", ifelse(ok, "known", "ambiguous")) }
   if (!is.null(noise_p)) v[noise_p >= noise_thr] <- "noise"
   data.table(verdict = v, top = if (is.null(classes)) top else classes[top], n_plausible = n_in, p_top = Pv[cbind(seq_len(nrow(Pv)), top)])
+}
+## the lowest threshold whose precision on calibration is target or more (the most recall at that precision); Inf when none reaches it
+cs_thr_at_precision <- function(score, pos, target = 0.90) {
+  o <- order(-score); tp <- cumsum(pos[o]); prec <- tp / seq_along(o); ok <- which(prec >= target)
+  if (!length(ok)) return(list(thr = Inf, precision = NA_real_, recall = 0))
+  i <- max(ok); list(thr = score[o][i], precision = prec[i], recall = tp[i] / sum(pos))
+}
+## a log row appended; when the columns changed, the old rows are kept and the new columns left empty for them
+cs_log_append <- function(lg, f) {
+  if (file.exists(f)) { old <- fread(f); if (!identical(names(old), names(lg))) { fwrite(rbind(old, lg, fill = TRUE), f); return(invisible(f)) } }
+  fwrite(lg, f, append = file.exists(f)); invisible(f)
 }
 
 ## ------------------------------------------------------------------ evidence fusion (Dempster-Shafer, singletons plus the whole frame)

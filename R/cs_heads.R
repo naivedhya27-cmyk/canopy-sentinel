@@ -37,11 +37,7 @@ knn_dist <- function(E, ids, tr_ids, tr_lab, cls, k = 5L) {
   rownames(D) <- ids; D
 }
 ## the lowest threshold whose precision on calibration is 0.90 or more (the most recall at that precision)
-thr_at_precision <- function(score, pos, target = 0.90) {
-  o <- order(-score); tp <- cumsum(pos[o]); prec <- tp / seq_along(o); ok <- which(prec >= target)
-  if (!length(ok)) return(list(thr = Inf, precision = NA_real_, recall = 0))
-  i <- max(ok); list(thr = score[o][i], precision = prec[i], recall = tp[i] / sum(pos))
-}
+thr_at_precision <- cs_thr_at_precision
 macro_f1_rec <- function(P, ids, I, cls) { lab <- I[match(ids, item_id), label]; cs_macro_f1(cls[max.col(P[ids, , drop = FALSE], ties.method = "first")], lab, levels = cls) }
 
 if (verb == "fit") {
@@ -82,9 +78,9 @@ if (verb == "fit") {
   vk <- I[split == "val" & role == "known" & label %in% cls, item_id]; vn <- I[split == "val" & role == "unlabelled" & !is.na(label_hidden) & !(label_hidden %in% cls), item_id]
   va_auc <- c(prob = NA_real_, knn = NA_real_)
   if (length(vk) >= 10 && length(vn) >= 10) for (s in names(fitc)) { Sm <- if (s == "prob") S1 else S2
-    va_auc[s] <- cs_auroc(apply(cs_conformal_p(Sm[c(vk, vn), , drop = FALSE], fitc[[s]]), 1, max), c(rep(TRUE, length(vk)), rep(FALSE, length(vn)))) }
+    va_auc[s] <- cs_auroc(apply(cs_conformal_p(Sm[c(vk, vn), , drop = FALSE], fitc[[s]], u = cs_unif_of(c(vk, vn))), 1, max), c(rep(TRUE, length(vk)), rep(FALSE, length(vn)))) }
   pick <- if (all(is.na(va_auc))) "prob" else names(which.max(va_auc))
-  CP <- cs_conformal_p((if (pick == "prob") S1 else S2)[ids, , drop = FALSE], fitc[[pick]]); rownames(CP) <- ids
+  CP <- cs_conformal_p((if (pick == "prob") S1 else S2)[ids, , drop = FALSE], fitc[[pick]], u = cs_unif_of(ids)); rownames(CP) <- ids
   ## noise and false triggers (plan 3.8): logistic or gradient boosting, picked on validation; threshold for 0.90 precision on calibration
   noise_roles <- switch(mod, sound = "noise", camera = c("empty", "false_trigger"), photo = character())
   call_roles <- switch(mod, sound = c("known", "unfamiliar_bio", "possibly_known"), camera = "known", photo = character())
@@ -107,7 +103,10 @@ if (verb == "fit") {
     ne <- nva[source == "esc50"]; au_same <- if (nrow(ne) && length(unique(ne$role %in% noise_roles)) == 2) cs_auroc(noise_p[ne$item_id], ne$role %in% noise_roles) else NA_real_
     nz <- list(model = nm, va_auc = max(au), thr = th$thr, precision = th$precision, recall = th$recall, va_auc_other = min(au), va_auc_same_archive = au_same)
   }
-  V <- cs_verdict(CP, alpha = ALPHA, noise_p = noise_p, noise_thr = nz$thr, classes = cls)
+  ## naming threshold (plan 3.7, version 6.0): the lowest calibrated top probability at which the names given on calibration are right 90% of the time or more
+  pc <- P[ca$item_id, , drop = FALSE]; tc <- max.col(pc, ties.method = "first"); ptc <- pc[cbind(seq_len(nrow(pc)), tc)]
+  nt <- thr_at_precision(ptc, cls[tc] == ca$label, 0.90); nt$named <- mean(ptc >= nt$thr)
+  V <- cs_verdict(CP, alpha = ALPHA, noise_p = noise_p, noise_thr = nz$thr, classes = cls, P = P, name_thr = nt$thr)
   ## the answer is the most probable class; the gate's verdict comes from how many classes stay plausible
   ti <- max.col(P, ties.method = "first")
   if (mod == "camera") V[verdict %in% c("known", "ambiguous") & cls[ti] == "empty", verdict := "noise"]
@@ -118,7 +117,7 @@ if (verb == "fit") {
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
   ## everything needed to score one new item the same way: the app's live path (app/infer.R) reads this and nothing else from the fit
   live <- list(mod = mod, enc = enc, seed = seed, classes = cls, feat_names = colnames(E), feat_median = apply(E, 2, median),
-               head = if (is.null(Zt)) attr(Z, "live") else NULL, temperature = Tm, score = pick, conformal = fitc[[pick]], alpha = ALPHA,
+               head = if (is.null(Zt)) attr(Z, "live") else NULL, temperature = Tm, score = pick, conformal = fitc[[pick]], alpha = ALPHA, name_thr = nt$thr,
                knn = list(E = E[tr$item_id, , drop = FALSE], lab = tr$label, k = 5L),
                noise = if (length(noise_roles)) list(model = nz$model, thr = nz$thr, logistic = attr(pz, "live"), eco = mod == "sound" && enc != "hand", names = colnames(En),
                                                      boosting = if (nz$model == "boosting") xgboost::xgb.save.raw(bst) else NULL) else NULL,
@@ -128,11 +127,14 @@ if (verb == "fit") {
   lg <- data.table(time = stamp(), tag, mod, enc, seed, items = length(ids), classes = K, train = nrow(tr), cal = nrow(ca), temperature = round(Tm, 4),
                    val_macro_f1 = round(va_f1, 4), score = pick, val_auc_prob = round(va_auc["prob"], 4), val_auc_knn = round(va_auc["knn"], 4), val_known = length(vk), val_new = length(vn),
                    noise_model = nz$model, noise_val_auc = round(nz$va_auc, 4), noise_val_auc_esc = round(if (is.null(nz$va_auc_same_archive)) NA_real_ else nz$va_auc_same_archive, 4), noise_thr = signif(nz$thr, 4), noise_cal_precision = round(nz$precision, 4), noise_cal_recall = round(nz$recall, 4),
+                   name_thr = signif(nt$thr, 4), name_cal_precision = round(nt$precision, 4), name_cal_named = round(nt$named, 4),
+                   val_named = round(mean(V$verdict[match(vk, ids)] == "known"), 4), val_named_right = round(mean((cls[ti] == I$label[match(ids, I$item_id)])[match(vk, ids)][V$verdict[match(vk, ids)] == "known"]), 4),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
-  fwrite(lg, file.path(LG, "heads.csv"), append = file.exists(file.path(LG, "heads.csv")))
+  cs_log_append(lg, file.path(LG, "heads.csv"))
   say("FIT %s: %d items, %d classes, %d training, %d calibration; temperature %.3f; validation macro-F1 %.3f; open-set score %s (validation AUROC prob %.3f, knn %.3f; %d known, %d stand-ins)",
       tag, length(ids), K, nrow(tr), nrow(ca), Tm, va_f1, pick, va_auc["prob"], va_auc["knn"], length(vk), length(vn))
   say("  noise: %s, validation AUROC %.3f (inside ESC-50 alone %.3f); threshold %.4g gives calibration precision %.3f, recall %.3f", nz$model, nz$va_auc, if (is.null(nz$va_auc_same_archive)) NA_real_ else nz$va_auc_same_archive, nz$thr, nz$precision, nz$recall)
+  say("  naming threshold %.4g (calibration: %.0f%% named, %.3f right); validation known items named %.0f%%, of them right %.3f", nt$thr, 100 * nt$named, nt$precision, 100 * lg$val_named, lg$val_named_right)
   say("  verdicts (all splits, no label read): %s -> %s", paste(names(table(V$verdict)), table(V$verdict), sep = ":", collapse = " "), file.path(PR, paste0(tag, ".csv")))
 }
 

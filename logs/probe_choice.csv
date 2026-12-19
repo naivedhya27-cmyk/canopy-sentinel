@@ -1,0 +1,25 @@
+time,mod,enc,seed,weight_decay,val_macro_f1,val_items,picked
+2026-12-19 17:55:28,photo,pics,2026,0.001,0.4397,168,FALSE
+2026-12-19 17:55:31,photo,pics,2026,0.01,0.4397,168,FALSE
+2026-12-19 17:55:34,photo,pics,2026,0.1,0.4413,168,FALSE
+2026-12-19 17:55:37,photo,pics,2026,1,0.4506,168,TRUE
+2026-12-19 17:56:04,camera,pics,2026,0.001,0.3426,312,FALSE
+2026-12-19 17:56:11,camera,pics,2026,0.01,0.3426,312,FALSE
+2026-12-19 17:56:17,camera,pics,2026,0.1,0.3434,312,FALSE
+2026-12-19 17:56:24,camera,pics,2026,1,0.3445,312,TRUE
+2026-12-19 18:15:01,sound,emb:emb_ssl_resnet18_s2026.pt,2026,0.001,0.4683,433,FALSE
+2026-12-19 18:15:03,sound,emb:emb_ssl_resnet18_s2026.pt,2026,0.01,0.4679,433,FALSE
+2026-12-19 18:15:05,sound,emb:emb_ssl_resnet18_s2026.pt,2026,0.1,0.4751,433,FALSE
+2026-12-19 18:15:07,sound,emb:emb_ssl_resnet18_s2026.pt,2026,1,0.4777,433,TRUE
+2026-12-19 18:15:46,sound,emb:emb_imagenet_resnet18_s2026.pt,2026,0.001,0.318,433,FALSE
+2026-12-19 18:15:48,sound,emb:emb_imagenet_resnet18_s2026.pt,2026,0.01,0.3182,433,FALSE
+2026-12-19 18:15:50,sound,emb:emb_imagenet_resnet18_s2026.pt,2026,0.1,0.3204,433,FALSE
+2026-12-19 18:15:52,sound,emb:emb_imagenet_resnet18_s2026.pt,2026,1,0.3248,433,TRUE
+2026-12-19 18:16:30,sound,emb:emb_random_resnet18_s2026.pt,2026,0.001,0.2176,433,FALSE
+2026-12-19 18:16:32,sound,emb:emb_random_resnet18_s2026.pt,2026,0.01,0.2176,433,FALSE
+2026-12-19 18:16:34,sound,emb:emb_random_resnet18_s2026.pt,2026,0.1,0.2228,433,TRUE
+2026-12-19 18:16:36,sound,emb:emb_random_resnet18_s2026.pt,2026,1,0.2138,433,FALSE
+2026-12-19 18:27:10,photo,pics,2026,0.001,0.4397,168,FALSE
+2026-12-19 18:27:12,photo,pics,2026,0.01,0.4397,168,FALSE
+2026-12-19 18:27:13,photo,pics,2026,0.1,0.4413,168,FALSE
+2026-12-19 18:27:15,photo,pics,2026,1,0.4506,168,TRUE
