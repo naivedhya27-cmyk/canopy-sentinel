@@ -1,0 +1,8 @@
+Loading required package: shiny
+warm-up: one recording answered in 2.6 s
+
+Listening on http://127.0.0.1:8081
+Model weights for <rfdetr_base> (~123 MB) will be downloaded and processed if
+not already available.
+Loaded pretrained weights for <rfdetr_base> (487/487 keys, 0 skipped).
+warm-up: one camera frame answered in 4.8 s
