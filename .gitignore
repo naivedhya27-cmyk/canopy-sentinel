@@ -1,0 +1,16 @@
+# data never goes in the repository: it is pulled from the public archives by the pipeline
+data/
+raw/
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.zip
+cache/
+work/
+*.Rhistory
+.Rproj.user/
+.RData
+.Renviron
+rsconnect/
