@@ -67,10 +67,10 @@ The answers go to batch_out/answers.csv. When the folder carries species names (
 | Biodiversity trends and ecological correlations | alone macro-F1, place | 0.387 |  |  | species test |
 |  | before-2022 head against the random-split head | 0.665 | 0.90 to 1.10 (within 10%) | no | time test |
 |  | habitat model, test AUC over 40 species: median (lowest) | 0.960 (0.804) | 0.80 or more | yes | habitat test |
-| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 15 of 15; maths 43 of 43; app 3 of 3 | all pass | yes | test suite |
-|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.991 (1.830) | 2 s or less each | yes | speed log |
-|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.614 (1.861) | 2 s or less each | yes | speed log |
-|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.466 (1.575) | 2 s or less each | yes | speed log |
+| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 17 of 17; maths 43 of 43; app 5 of 5 | all pass | yes | test suite |
+|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.877 (1.529) | 2 s or less each | yes | speed log |
+|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.570 (1.915) | 2 s or less each | yes | speed log |
+|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.438 (1.642) | 2 s or less each | yes | speed log |
 | Prediction confidence and investigation priorities | expected calibration error | 0.040 | <= 0.05 | yes | species test |
 |  | conformal coverage | 0.959 | 0.93 to 0.97 | yes | species test |
 |  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | >= 3 | no | queue test |
@@ -231,7 +231,7 @@ Every entry is a potential discovery, not a confirmed new species.
 
 ## Data and credits
 
-Every item is a real public record: Xeno-canto and iNaturalist sounds and photos, ESC-50 environmental sounds, and LILA's ENA24 and Snapshot Kruger camera-trap frames. Nothing is simulated. docs/DATA_CARD.md gives the counts, roles, splits and species, and what was left out and why. CREDITS.md names every source, licence, pretrained network and R package. Each record keeps its own licence, rights holder and link, and the app shows them.
+Every item is a real public record: Xeno-canto and iNaturalist sounds and photos, ESC-50 environmental sounds, and LILA's ENA24 and Snapshot Kruger camera-trap frames. Nothing is simulated. docs/DATA_CARD.md gives the counts, roles, splits and species, and what was left out and why. CREDITS.md names every source, licence, pretrained network and R package. Each record keeps its own licence, rights holder and link, and the app shows them beside every recording, photo and frame, with a link to the licence and a note of what was changed. docs/LICENCES.md lists each licence in use, how many items carry it and how its terms are met; the whole text of each one is kept in licences/.
 
 Made with Scholar Scribe AI system.
 
@@ -245,4 +245,4 @@ It runs the steps in order (env, items, feats, pics, items2, pool, sound, sound_
 
 ## Licence
 
-The code is under the MIT licence (LICENSE). The data keep their own licences (CREDITS.md), and the pretrained weights the terms their publishers set.
+The code is under the MIT licence (LICENSE). The data keep their own licences (docs/LICENCES.md, with each whole text in licences/), and the pretrained weights the terms their publishers set.

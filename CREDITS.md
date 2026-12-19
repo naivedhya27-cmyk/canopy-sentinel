@@ -10,7 +10,9 @@ Canopy Sentinel stands on open data, open models and open software. Thank you to
 - LILA ENA24-detection camera-trap images (https://lila.science/datasets/ena24detection): 3,597 items from rights holder Yousif, Kays and He, University of Missouri (ENA24-detection, LILA). Licences: CDLA-Permissive-1.0 (3,597).
 - LILA Snapshot Kruger, season 1 (https://lila.science/datasets/snapshot-kruger): 940 items from rights holder Snapshot Safari, Snapshot Kruger season 1 (LILA). Licences: CDLA-Permissive-1.0 (940).
 - WorldClim 2.1 climate and elevation layers (https://www.worldclim.org): free for academic and other non-commercial use; redistribution or commercial use is not allowed without prior permission. The rasters stay out of this repository and the app, which carry only values derived from them.
-- GBIF (https://www.gbif.org): the GBIF Backbone Taxonomy for species keys, the Xeno-canto records and the occurrence counts behind the trend view.
+- GBIF (https://www.gbif.org): the GBIF Backbone Taxonomy for species keys, the Xeno-canto records and the occurrence counts behind the trend view. Cited as GBIF asks:
+  - Vellinga W P, Planqué B, Vellinga W (2026). Xeno-canto - Bird sounds from around the world. Xeno-canto Foundation for Nature Sounds. Occurrence dataset https://doi.org/10.15468/qv0ksn accessed via GBIF.org on 2026-12-19.
+  - GBIF Secretariat (2023). GBIF Backbone Taxonomy. Checklist dataset https://doi.org/10.15468/39omei accessed via GBIF.org on 2026-12-19.
 
 ## Pretrained networks
 
@@ -41,6 +43,7 @@ R 4.6.1, with these packages:
 | magick | 2.9.1 |
 | plotly | 4.12.0 |
 | ranger | 0.18.0 |
+| rvest | 1.0.5 |
 | seewave | 2.2.4 |
 | sf | 1.1.0 |
 | shiny | 1.13.0 |
@@ -51,6 +54,7 @@ R 4.6.1, with these packages:
 | tuneR | 1.4.7 |
 | uwot | 0.2.4 |
 | xgboost | 3.2.1.1 |
+| xml2 | 1.6.0 |
 
 ## Licence
 

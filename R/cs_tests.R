@@ -187,6 +187,23 @@ tst("Unlabelled field recordings and photos carry no label the models could read
 tst("Licences: every item has one and none forbids derivative works", "data", function() {
   if (!have_items) return(skip("no items table")); x <- use(); nd <- sum(grepl("(^|[-/])nd([-/]|$)", tolower(x$licence))); miss <- sum(is.na(x$licence) | !nzchar(x$licence))
   ok(nd == 0 && miss == 0, sprintf("%s items, %d no-derivatives, %d without", format(nrow(x), big.mark = ","), nd, miss)) })
+tst("Credit: every observation in the app carries its rights holder, the link to its own licence and its source page, and every licence in use has its whole text kept in licences/ with the hash on record", "data", function() {
+  ob <- file.path(APP, "data", "obs.csv"); ix <- file.path(ROOT, "licences", "index.csv"); if (!file.exists(ob) || !file.exists(ix)) return(skip("no app bundle or no licences/index.csv"))
+  B <- fread(ob, select = c("licence", "licence_url", "rightsholder", "page_url"), colClasses = "character"); X <- fread(ix, colClasses = "character")
+  bad <- B[is.na(rightsholder) | !nzchar(rightsholder) | is.na(licence_url) | !grepl("^https://", licence_url) | is.na(page_url) | !grepl("^https?://", page_url), .N]
+  off <- sum(B$licence_url != cs_lic_url(B$licence), na.rm = TRUE)
+  lic <- c(B$licence, if (have_items) use()$licence); need <- unique(na.omit(c(cs_lic_url(lic), cs_lic_src_url(lic)))); gone <- setdiff(need, X$url)
+  f <- file.path(ROOT, X$file); h <- vapply(f, function(p) if (file.exists(p)) digest::digest(paste(readLines(p, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), algo = "md5", serialize = FALSE) else NA_character_, "")
+  drift <- sum(is.na(h) | h != X$md5)
+  ok(bad == 0 && off == 0 && !length(gone) && drift == 0, sprintf("%s observations, %d without full credit, %d licence links not their item's own; %d licences in use, %d without a kept text%s; %d kept texts missing or changed",
+     format(nrow(B), big.mark = ","), bad, off, length(need), length(gone), if (length(gone)) paste0(" (", paste(head(gone, 3), collapse = ", "), ")") else "", drift)) })
+tst("Other terms: GBIF's data user agreement, WorldClim's licence and each pretrained network's licence are kept whole in licences/, and the sound network shipped in app/models carries torchvision's BSD-3 notice", "data", function() {
+  f <- file.path(ROOT, "licences", c("gbif_data_user_agreement.txt", "worldclim_licence.txt", "model_torchvision_bsd3.txt", "model_convnext_mit.txt", "model_rfdetr_apache2.txt"))
+  nets <- list.files(file.path(APP, "models"), pattern = "resnet18.*\\.pt$"); nf <- file.path(APP, "models", "NOTICE.txt")
+  n <- if (file.exists(nf)) paste(readLines(nf, warn = FALSE, encoding = "UTF-8"), collapse = " ") else ""
+  has <- grepl("Copyright (c) Soumith Chintala 2016", n, fixed = TRUE) && grepl("POSSIBILITY OF SUCH DAMAGE", n, fixed = TRUE) && all(vapply(nets, grepl, TRUE, x = n, fixed = TRUE))
+  ok(all(file.exists(f)) && (has || !length(nets)), sprintf("%d of %d texts kept%s; %d network file(s) shipped, %s torchvision's notice", sum(file.exists(f)), length(f),
+     if (!all(file.exists(f))) paste0(" (missing ", paste(basename(f[!file.exists(f)]), collapse = ", "), ")") else "", length(nets), if (has) "with" else "WITHOUT")) })
 tst("Provenance: every item file traces to a manifest row with its URL, licence, fetch time and md5", "data", function() {
   mf <- file.path(DATA, "manifest.csv"); if (!have_items || !file.exists(mf)) return(skip("no manifest"))
   M <- fread(mf, sep = ",", fill = TRUE); M <- M[as.character(ok) == "TRUE" & nzchar(url) & nzchar(md5) & nzchar(as.character(fetched)) & nzchar(licence)]
@@ -286,6 +303,26 @@ tst("Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, 
   fl <- file.path(LG, "bad_inputs.csv"); fwrite(R, fl, append = file.exists(fl))
   ok(all(R$pass), sprintf("%d cases, %d pass, %d crashes%s", nrow(R), sum(R$pass), sum(nzchar(R$crash)), if (any(!R$pass)) paste0("; not passed: ", paste(R$file[!R$pass], collapse = ", ")) else "")) })
 
+tst("Audit trail: the app's own answer path (app/app.R under shiny::testServer) keeps each live answer with its time, the input file's MD5 and the model version, for a real test-split recording and a real camera frame", "app", function() {
+  if (!app_ok || !have_items) return(skip("no live models or items")); if (!requireNamespace("shiny", quietly = TRUE)) return(skip("shiny is not installed"))
+  rv <- tempfile("reviews_"); dir.create(rv); old <- Sys.getenv("CS_REVIEW_DIR", NA_character_); Sys.setenv(CS_REVIEW_DIR = rv)
+  on.exit(if (is.na(old)) Sys.unsetenv("CS_REVIEW_DIR") else Sys.setenv(CS_REVIEW_DIR = old), add = TRUE)
+  if (dir.exists(file.path(DATA, "layers"))) Sys.setenv(CS_LAYERS = file.path(DATA, "layers"))
+  ## the app names its files from its own folder, so each input is hashed inside the app's session
+  want <- character(); shiny::testServer(APP, { want["snd"] <<- digest::digest(file = job()$f, algo = "md5"); res(); session$setInputs(demo_cam = 1); want["cam"] <<- digest::digest(file = job()$f, algo = "md5"); res() })
+  pf <- file.path(rv, "predictions.csv"); if (!file.exists(pf)) return(ok(FALSE, "no predictions.csv was written"))
+  P <- fread(pf, colClasses = "character")
+  tm <- !is.na(as.POSIXct(P$time, format = "%Y-%m-%d %H:%M:%S"))
+  ok(nrow(P) == 2 && all(tm) && identical(unname(P$md5), unname(want)) && all(nzchar(P$model)),
+     sprintf("%d rows (%s); MD5 matches the input file %d of %d; model %s", nrow(P), paste(P$kind, P$verdict, collapse = ", "), sum(P$md5 == want[seq_len(nrow(P))]), length(want), paste(unique(P$model), collapse = " | "))) })
+tst("Credit on screen: the app's own answer (app/app.R under shiny::testServer) shows, for a real test-split recording and a real camera frame, the rights holder, a link to that item's licence, what was changed and the source page", "app", function() {
+  if (!app_ok || !have_items) return(skip("no live models or items")); if (!requireNamespace("shiny", quietly = TRUE)) return(skip("shiny is not installed"))
+  rv <- tempfile("reviews_"); dir.create(rv); old <- Sys.getenv("CS_REVIEW_DIR", NA_character_); Sys.setenv(CS_REVIEW_DIR = rv)
+  on.exit(if (is.na(old)) Sys.unsetenv("CS_REVIEW_DIR") else Sys.setenv(CS_REVIEW_DIR = old), add = TRUE)
+  h <- character(); e <- list(); shiny::testServer(APP, { e$snd <<- res()$ex; h["snd"] <<- as.character(output$answer$html); session$setInputs(demo_cam = 1); e$cam <<- res()$ex; h["cam"] <<- as.character(output$answer$html) })
+  seen <- function(k, change) { o <- e[[k]]; !is.null(o) && !is.na(o$licence_url) && all(vapply(c(sprintf('href="%s"', o$licence_url), htmltools::htmlEscape(o$rightsholder), change, "Source page"), grepl, TRUE, x = h[[k]], fixed = TRUE)) }
+  s <- c(snd = seen("snd", "cut from the original recording"), cam = seen("cam", "resized from the original")); nm <- function(o) if (is.null(o)) "no example" else o$licence_name
+  ok(all(s), sprintf("recording %s (%s), camera frame %s (%s)", if (s[["snd"]]) "credited" else "NOT credited", nm(e$snd), if (s[["cam"]]) "credited" else "NOT credited", nm(e$cam))) })
 tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset; the free host has two), after one warm-up per kind", "app", function() {
   if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
   th <- max(1L, as.integer(Sys.getenv("CS_SPEED_THREADS", "1"))); torch_set_num_threads(th); n <- as.integer(Sys.getenv("CS_SPEED_N", "10"))

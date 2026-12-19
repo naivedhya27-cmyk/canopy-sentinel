@@ -1,5 +1,5 @@
 ## cs_docs.R - Canopy Sentinel documents from the records: the data card (sources, licences, counts by role and split, the species and camera-trap classes, what was left out and why) from the item table and the species plan; the results page (test readings, five-seed spread, time and place checks, validation choices, speed, tests, every bar not met) from the logs the steps wrote; the README's two marked blocks (the brief's eleven criteria against the test readings, and every bar not met) from the same logs; and the credits (datasets with their licences, the pretrained networks, every R package the code loads, with its version) from the item table and the code itself, so no count or number in them is typed by hand
-## Use: Rscript R/cs_docs.R data | results | readme | fill | credits | all   [data=<dir>]   (fill: every docs/templates/*.md written to docs/ with each {{key}} replaced by its number from the logs)
+## Use: Rscript R/cs_docs.R data | results | readme | fill | credits | licences | all   [data=<dir>]   (fill: every docs/templates/*.md written to docs/ with each {{key}} replaced by its number from the logs; licences: each licence's whole text into licences/ from its own site, needs the network once, and docs/LICENCES.md)
 ## Not: the words of the README, the model cards and the judge questions - those are written by hand; only their numbers come from here
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages(library(data.table))
@@ -347,6 +347,96 @@ if (verb %in% c("fill", "all")) {
     writeLines(x, file.path(DOC, basename(f)), useBytes = TRUE); say("%s: %d lines, %d numbers filled from the logs", basename(f), length(x), length(k)) }
 }
 
+## ================================================================== the licences in use: each one's whole text kept in licences/ (fetched from its own site), counts by source, and how the app meets the terms
+if (verb %in% c("licences", "all")) {
+  source(file.path(here, "cs_lib.R")); suppressPackageStartupMessages({ library(httr2); library(xml2) })
+  LD <- file.path(ROOT, "licences"); dir.create(LD, showWarnings = FALSE); UA <- "canopy-sentinel/1.0 (research use)"
+  U0 <- fread(file.path(DATA, "items", "items.csv"))[role != "unused"]; U0[, `:=`(url = cs_lic_url(licence), src_url = cs_lic_src_url(licence))]
+  if (U0[is.na(url), .N]) stop("no licence link for: ", paste(head(U0[is.na(url), unique(licence)], 5), collapse = " | "))
+  ob <- file.path(ROOT, "app", "data", "obs.csv"); B0 <- if (file.exists(ob)) fread(ob, select = c("source", "licence", "rightsholder", "page_url"), colClasses = "character") else NULL
+  if (!is.null(B0)) B0[, url := cs_lic_url(licence)]
+  N0 <- rbind(U0[, .(items = .N), by = .(url, source)], U0[!is.na(src_url), .(items = .N), by = .(url = src_url)][, source := "esc50 source clip"], use.names = TRUE)
+  ## the plain-text legal code where Creative Commons publishes one (the 4.0 licences, CC0 1.0), else the words of the legal code page; CDLA-Permissive 1.0 from cdla.dev
+  get <- function(u) tryCatch(request(u) |> req_user_agent(UA) |> req_timeout(60) |> req_perform(), error = function(e) NULL)
+  words <- function(r) { h <- read_html(resp_body_string(r)); n <- xml_find_first(h, "//*[@id='legal-code-body' or @id='legalcode']"); if (inherits(n, "xml_missing")) n <- xml_find_first(h, "//main")
+    if (inherits(n, "xml_missing")) n <- xml_find_first(h, "//body"); t <- if (requireNamespace("rvest", quietly = TRUE)) rvest::html_text2(n) else xml_text(n); gsub("\n{3,}", "\n\n", t) }
+  ## whole means the text runs to the licence's own last clause
+  whole <- function(u, t) { if (is.na(t) || nchar(t) < 2000) return(FALSE); t <- gsub("\\s+", " ", t)
+    grepl(if (grepl("cdla.dev", u)) "any subsequent version published by the Steward" else if (grepl("publicdomain/zero", u)) "no duty or obligation with respect to this CC0"
+          else if (grepl("sampling", u)) "may not be modified without the mutual written agreement of the Licensor and You" else "may be contacted at", t, ignore.case = TRUE) }
+  IX <- rbindlist(lapply(sort(unique(N0$url)), function(u) { f <- file.path(LD, paste0(gsub("[^a-z0-9.+-]+", "_", sub("/$", "", sub("^https://[^/]+/", "", u))), ".txt"))
+    if (!file.exists(f)) { txt <- NA_character_; from <- u
+      if (grepl("creativecommons.org", u)) { from <- paste0(u, "legalcode.txt"); r <- get(from)
+        if (!is.null(r) && grepl("text/plain", resp_content_type(r))) txt <- resp_body_string(r) else { from <- paste0(u, "legalcode"); r <- get(from); if (!is.null(r)) txt <- words(r) } }
+      else { r <- get(u); if (!is.null(r)) txt <- words(r) }
+      if (!whole(u, txt)) stop("the legal text of ", u, " did not come back whole from ", from)
+      writeLines(enc2utf8(c(sprintf("%s, read whole from %s on %s", cs_lic_label(u), from, format(Sys.time(), "%Y-%m-%d %H:%M %Z")), "", txt)), f, useBytes = TRUE) }
+    ## the hash is of the lines joined by a newline, so a checkout that changes the line endings does not change it
+    tx <- readLines(f, warn = FALSE, encoding = "UTF-8")
+    data.table(url = u, name = cs_lic_label(u), file = file.path("licences", basename(f)), chars = sum(nchar(tx)), md5 = digest::digest(paste(tx, collapse = "\n"), algo = "md5", serialize = FALSE)) }))
+  fwrite(IX, file.path(LD, "index.csv"))
+  ## GBIF's data user agreement: its page turns scripted reads away, so the text read whole in a browser (data/gbif_data_user_agreement.txt) is kept from its title to the MOU's last paragraph
+  ga <- file.path(LD, "gbif_data_user_agreement.txt"); gs <- file.path(DATA, "gbif_data_user_agreement.txt")
+  if (!file.exists(ga)) { if (!file.exists(gs)) stop("GBIF's data user agreement is not saved: read https://www.gbif.org/terms/data-user whole into ", gs)
+    tx <- readLines(gs, warn = FALSE, encoding = "UTF-8"); a <- which(tx == "Data user agreement")[1]; b <- grep("^9\\. Technology Transfer", tx)[1] + 1L
+    if (is.na(a) || is.na(b) || b > length(tx) || !grepl("informatics technology", tx[b])) stop("the saved GBIF agreement does not run from its title to the MOU's last paragraph")
+    writeLines(enc2utf8(c(sprintf("GBIF data user agreement, read whole from https://www.gbif.org/terms/data-user on %s", format(file.mtime(gs), "%Y-%m-%d")), "", tx[a:b])), ga, useBytes = TRUE) }
+  ## the GBIF datasets used, each cited as GBIF asks (provision 3), with the dates this project read them
+  GD <- c(`The Xeno-canto records and the trend counts` = "b1047888-ae52-4179-9dd5-5448ea342a24", `The species keys` = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c")
+  gf <- file.path(LD, "gbif_datasets.csv")
+  if (!file.exists(gf)) fwrite(rbindlist(lapply(names(GD), function(k) { r <- get(paste0("https://api.gbif.org/v1/dataset/", GD[[k]])); if (is.null(r)) stop("GBIF's API did not answer for dataset ", GD[[k]]); j <- resp_body_json(r)
+    data.table(use = k, dataset_key = GD[[k]], title = j$title, doi = paste0("https://doi.org/", j$doi), citation = j$citation$text, licence = if (is.null(j$license)) NA_character_ else j$license) })), gf)
+  G <- fread(gf)
+  if (!"cite" %in% names(G)) { rng <- function(f) { d <- as.Date(file.mtime(f[file.exists(f)])); if (!length(d)) NA_character_ else if (min(d) == max(d)) sprintf("on %s", min(d)) else sprintf("from %s to %s", min(d), max(d)) }
+    when <- c(rng(c(list.files(file.path(DATA, "trends", "gbif_cache"), full.names = TRUE), file.path(DATA, "meta", "xc_meta.csv"))), rng(list.files(file.path(ROOT, "ref"), pattern = "_gbif\\.csv$", full.names = TRUE)))
+    G[, cite := mapply(function(t, w) if (is.na(w)) t else sub("accessed via GBIF\\.org on [0-9-]+\\.?$", paste0("accessed via GBIF.org ", w, "."), t), citation, when[match(dataset_key, GD)])]; fwrite(G, gf) }
+  ## the climate layers' and the pretrained networks' own terms, read whole from their own pages; the sound network in app/models is trained on from torchvision's ImageNet ResNet-18, so BSD-3 asks that its notice go with it
+  OT <- data.table(what = c("WorldClim 2.1 climate and elevation layers", "ResNet-18 ImageNet weights (torchvision)", "ConvNeXt-Tiny ImageNet-22k weights", "RF-DETR base COCO weights"),
+                   url = c("https://www.worldclim.org/about.html", "https://raw.githubusercontent.com/pytorch/vision/main/LICENSE", "https://raw.githubusercontent.com/facebookresearch/ConvNeXt/main/LICENSE", "https://raw.githubusercontent.com/roboflow/rf-detr/develop/LICENSE"),
+                   name = c("WorldClim licence", "BSD-3-Clause", "MIT", "Apache-2.0"), file = c("worldclim_licence.txt", "model_torchvision_bsd3.txt", "model_convnext_mit.txt", "model_rfdetr_apache2.txt"),
+                   end = c("Redistribution or commercial use is not allowed without prior permission", "EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE", "OTHER DEALINGS IN THE SOFTWARE", "limitations under the License"))
+  for (i in seq_len(nrow(OT))) { f <- file.path(LD, OT$file[i]); if (file.exists(f)) next; r <- get(OT$url[i]); if (is.null(r)) stop("no answer from ", OT$url[i])
+    txt <- if (grepl("text/plain", resp_content_type(r))) resp_body_string(r) else words(r)
+    if (!grepl(OT$end[i], gsub("\\s+", " ", txt), fixed = TRUE)) stop("the text of ", OT$url[i], " did not come back whole")
+    writeLines(enc2utf8(c(sprintf("%s, %s, read whole from %s on %s", OT$what[i], OT$name[i], OT$url[i], format(Sys.Date())), "", txt)), f, useBytes = TRUE) }
+  AMD <- file.path(ROOT, "app", "models"); nets <- list.files(AMD, pattern = "resnet18.*\\.pt$")
+  if (dir.exists(AMD)) writeLines(enc2utf8(c("Canopy Sentinel models", "",
+    sprintf("%s: this project's sound network, trained on its own recordings from torchvision's ResNet-18 ImageNet weights. torchvision's licence, whose notice goes with it:", paste(nets, collapse = " and ")), "",
+    readLines(file.path(LD, "model_torchvision_bsd3.txt"), warn = FALSE, encoding = "UTF-8")[-(1:2)], "",
+    "habitat_rf.rds and the two habitat lookups: this project's habitat forest, trained on values from the WorldClim 2.1 layers, and its output on a land grid. They hold no climate value. WorldClim's licence is in licences/worldclim_licence.txt in the repository.",
+    "live_photo.rds and live_camera.rds: this project's heads, calibration and reference features. The ConvNeXt-Tiny and RF-DETR weights under them are fetched by the torchvision package when the app starts (licences/model_convnext_mit.txt, licences/model_rfdetr_apache2.txt).")),
+    file.path(AMD, "NOTICE.txt"), useBytes = TRUE)
+  shown <- if (!is.null(B0)) B0[, .N, by = url] else data.table(url = character(), N = integer())
+  T1 <- N0[, .(by_source = paste(sprintf("%s %s", fifelse(source == "esc50 source clip", "ESC-50 source clips", SHORT[source]), fmt(items)), collapse = ", "), items = sum(items)), by = url][IX, on = "url"]
+  T1[, shown := fmt(fcoalesce(shown$N[match(url, shown$url)], 0L))]; setorder(T1, -items)
+  full <- if (!is.null(B0)) B0[!is.na(rightsholder) & nzchar(rightsholder) & !is.na(url) & !is.na(page_url) & nzchar(page_url), .N] else NA_integer_
+  L <- c("# Licences", "", "Every item keeps its own licence, rights holder and source page. This page lists each licence in use, how many items carry it, where its whole text is kept in this repository and how the app meets its terms. It is written by R/cs_docs.R licences from the item table and the app bundle.", "",
+         "## The licences in use", "", md_table(T1[, .(Licence = sprintf("[%s](%s)", name, url), `Items, by source` = by_source, `Shown in the app` = shown, `Whole text` = file)]), "",
+         "## How the terms are met", "",
+         sprintf("- Credit: beside every recording, photo and camera-trap frame the app shows the rights holder, a link to the licence and a link to the source record. %s of the %s observations in the app bundle carry all three.", fmt(full), fmt(nrow(B0))),
+         "- Changes marked: the app says beside each one that a clip is cut from the original recording, a spectrogram drawn from the clip, or a picture resized from the original (CC 4.0 section 3(a)(1)(B)), and the media folder carries a NOTICE.txt that says the same (CDLA-Permissive 1.0 section 3.1(b)).",
+         "- Non-commercial: Canopy Sentinel is non-commercial research; the app sells nothing and carries no advertising, as the NC licences ask. A paid service would first be retrained without the NC items, or their rights holders asked.",
+         "- ShareAlike: the clips and pictures the app shares are offered under their own licence, named and linked beside them. The MIT licence in LICENSE covers the code alone.",
+         "- No derivatives: no item carries a no-derivatives term, and the item test refuses one.",
+         "- CDLA-Permissive 1.0 (the LILA camera traps): its text is kept here and linked beside every frame, and the data provider's credit is kept (section 3.1(a) and (c)).",
+         "- iNaturalist's short codes (cc-by-nc and the others) are the 4.0 licences: iNaturalist's own records on GBIF link each photo to the 4.0 licence (https://api.gbif.org/v1/occurrence/search?datasetKey=50c9509d-22c7-4a22-a47d-8c48425ef4a7&mediaType=StillImage&limit=3).",
+         "- ESC-50 (2015) is CC BY-NC 3.0 as a whole and names each clip's Freesound licence without a version (CC-BY, CC-BY-NC, CC0, CC-Sampling+). Freesound offered the 3.0 licences until 4 April 2022, when uploaders could first move their sounds to 4.0 (https://blog.freesound.org/?p=1418), so each clip's licence is read as CC BY 3.0, CC BY-NC 3.0, CC0 1.0 or Sampling+ 1.0, as Freesound's own pages show (sound 110389 CC BY 3.0, 40730 Sampling+ 1.0, 100032 CC0 1.0). Sound 16568, CC BY-NC when ESC-50 cut it, now shows CC BY-NC 4.0: a licence once given is not withdrawn, and the use here meets the terms of both versions. Each clip's own licence is named beside it, and its text is kept here too.", "",
+         "## GBIF", "",
+         "GBIF's data user agreement (last updated 15 September 2026) is kept whole in licences/gbif_data_user_agreement.txt. What it asks, and how it is met:", "",
+         "- The owner's identifier stays with every record shared onward (provision 2): each observation keeps its rights holder and its source page, in the app and in app/data/obs.csv.",
+         "- The data publishers are cited, with each dataset's DOI (provision 3):", sprintf("  - %s: %s", G$use, G$cite),
+         "- Each publisher's licence is followed (provision 4): the sections above.",
+         "- The API is used within GBIF's technical rules and never so as to disrupt it (provision 7): the trend view asks for counts only (facets, no record pulled), keeps every answer so no question is asked twice, waits 0.15 s between calls and backs off before a retry.",
+         "- The Xeno-canto records and the trend counts were read through the occurrence search API, which gives no download DOI. GBIF's citation guide asks that each data publisher be acknowledged, and Xeno-canto is the only one, cited above; a derived dataset with a DOI of its own needs a GBIF.org account and has not been made.",
+         "- Provisions 5 (digital sequence information) and 6 (registration) do not apply: no sequence data is used and no account was made.", "",
+         "## Climate layers and pretrained networks", "",
+         "- WorldClim 2.1, the climate and elevation layers behind the habitat model (licences/worldclim_licence.txt): free for academic and other non-commercial use; redistribution or commercial use needs prior permission. The rasters stay on the machine that runs the pipeline. The repository and the app carry only the habitat forest and its output on a land grid, which hold no climate value, and nothing is sold.",
+         "- ResNet-18 with ImageNet weights, through torchvision (BSD-3-Clause, licences/model_torchvision_bsd3.txt): the sound network in app/models is trained on from it, so app/models/NOTICE.txt carries torchvision's copyright notice, conditions and disclaimer, as clause 2 asks of a redistribution in binary form. The name of the copyright holder is used for no endorsement (clause 3).",
+         "- ConvNeXt-Tiny with ImageNet-22k weights (MIT, licences/model_convnext_mit.txt) and RF-DETR base with COCO weights (Apache-2.0, licences/model_rfdetr_apache2.txt): used as published and fetched by the torchvision package when the app starts. The repository carries only this project's heads on top of them, and CREDITS.md names both.", "")
+  writeLines(L, file.path(DOC, "LICENCES.md"), useBytes = TRUE)
+  say("LICENCES.md: %d licences, %d texts kept in %s (%s characters); %s of %s app observations carry a rights holder, a licence link and a source page", nrow(IX), nrow(IX), LD, fmt(sum(IX$chars)), fmt(full), fmt(nrow(B0)))
+}
+
 if (verb %in% c("credits", "all")) {
   lic <- U[, .N, by = .(source, lic)][order(source, -N)]
   holders <- function(s) { r <- U[source == s & !is.na(rightsholder) & nzchar(rightsholder), unique(rightsholder)]; if (length(r) == 1) sprintf("rights holder %s", r) else sprintf("%s rights holders", fmt(length(r))) }
@@ -364,7 +454,8 @@ if (verb %in% c("credits", "all")) {
     L <- c(L, sprintf("- %s (%s): %s items from %s. Licences: %s%s.", SRC[source == s, name], SRC[source == s, where], fmt(sum(q$N)), holders(s),
                       if (s == "esc50") "the set itself CC BY-NC 3.0, its source clips " else "", and_list(sprintf("%s (%s)", q$lic, fmt(q$N))))) }
   L <- c(L, "- WorldClim 2.1 climate and elevation layers (https://www.worldclim.org): free for academic and other non-commercial use; redistribution or commercial use is not allowed without prior permission. The rasters stay out of this repository and the app, which carry only values derived from them.",
-         "- GBIF (https://www.gbif.org): the GBIF Backbone Taxonomy for species keys, the Xeno-canto records and the occurrence counts behind the trend view.", "",
+         "- GBIF (https://www.gbif.org): the GBIF Backbone Taxonomy for species keys, the Xeno-canto records and the occurrence counts behind the trend view. Cited as GBIF asks:",
+         if (file.exists(file.path(ROOT, "licences", "gbif_datasets.csv"))) paste0("  - ", fread(file.path(ROOT, "licences", "gbif_datasets.csv"))$cite), "",
          "## Pretrained networks", "",
          "Loaded through the torchvision package for R:", "",
          "- ResNet-18 with ImageNet weights (model_resnet18): the start of the sound network, which this project trains further on its own recordings, first without labels and then with them.",

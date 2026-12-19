@@ -8,6 +8,10 @@ kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE)
 ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data"))); M <- file.path(DATA, "meta"); PR <- file.path(DATA, "preds"); MD <- file.path(DATA, "models")
 LG <- file.path(ROOT, "logs"); APP <- file.path(ROOT, "app"); AD <- file.path(APP, "data"); AM <- file.path(APP, "models"); WM <- file.path(APP, "www", "media")
 for (d in c(AD, AM, WM)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+## the clips, spectrograms and pictures are changed from the originals (CC 4.0 section 3(a)(1)(B), CDLA-Permissive 1.0 section 3.1(b)), so the media folder says so wherever it goes
+notice <- function() writeLines(c("Canopy Sentinel media", "", "The sound clips here are cut from the original recordings, each spectrogram is drawn from its clip, and the pictures and camera-trap frames are resized from the originals.",
+  "Each item's rights holder, licence and source page are in app/data/obs.csv (columns rightsholder, licence_name, licence_url and page_url) and are shown beside the item in the app.",
+  "Each licence's whole text is kept in the repository's licences folder, and docs/LICENCES.md lists them."), file.path(WM, "NOTICE.txt"))
 say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
 stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
 safe <- function(x) gsub("[^A-Za-z0-9_-]+", "_", x)
@@ -19,6 +23,7 @@ page_of <- function(source, s_item, p_item, obs_id) fcase(source == "xeno-canto"
 
 if (verb == "build") {
   ftag <- kv("fused"); if (is.null(ftag)) stop("give fused=<fused tag>"); qtag <- kv("queue", ""); ctag <- kv("clusters", ""); mtag <- kv("camera", "")
+  source(file.path(here, "cs_lib.R"))   # cs_lic_name and cs_lic_url for the credit beside every observation
   I <- fread(file.path(DATA, "items", "items.csv"))
   F <- chr(fread(file.path(PR, paste0(ftag, ".csv"))), c("s_item", "p_item", "top"))
   ## audit trail: each answer carries the frozen output it came from and when that output was written
@@ -28,7 +33,8 @@ if (verb == "build") {
     O <- rbind(O, data.table(obs_id = Cm$item_id, s_item = NA_character_, p_item = Cm$item_id, source = ci$source, split = ci$split, role = ci$role, verdict = Cm$verdict,
                              top = Cm$top, p_top = round(Cm$p_top, 4), n_plausible = Cm$n_plausible, model = mtag, scored = when(mtag))) }
   it <- I[match(fcoalesce(O$s_item, O$p_item), item_id)]
-  O[, `:=`(date = it$date, country = it$country, rightsholder = it$rightsholder, licence = it$licence, lat = it$lat, lon = it$lon, page_url = page_of(source, s_item, p_item, obs_id),
+  O[, `:=`(date = it$date, country = it$country, rightsholder = it$rightsholder, licence = it$licence, licence_name = cs_lic_name(it$licence), licence_url = cs_lic_url(it$licence),
+           lat = it$lat, lon = it$lon, page_url = page_of(source, s_item, p_item, obs_id),
            label = it$label)]
   ## the input hash: the recording's stored MD5, else the picture's; an item with none stored (clips unpacked from one archive) gets its own file's MD5 here, so every answer names the exact bytes it came from
   ip <- I[match(O$p_item, item_id)]; hs <- function(m) { m <- as.character(m); m[!is.na(m) & !nzchar(m)] <- NA_character_; m }
@@ -52,6 +58,7 @@ if (verb == "build") {
       say("  obs.csv against the last build (kept in %s): %d rows; changed cells by column: %s", bk, nrow(P1), if (length(ch)) paste(sprintf("%s %d", names(ch), ch), collapse = ", ") else "none")
     } else say("  obs.csv against the last build (kept in %s): %d rows before, %d now", bk, nrow(P0), nrow(P1))
   } else fwrite(O, of)
+  notice()
   ## species: common name from the archive, test recall and F1 from the single logged test read when it exists
   cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt")))
   SP <- data.table(species = cls, common = X$vernacular[match(cls, X$species)])
@@ -141,7 +148,7 @@ if (verb == "media") {
     r <- tryCatch(thumb(f, paste0(o$obs_id, "_ph")), error = function(e) NULL); if (!is.null(r)) med[[length(med) + 1]] <- data.table(obs_id = o$obs_id, thumb = r$file) }
   MED <- rbindlist(med, fill = TRUE)[, lapply(.SD, function(v) v[!is.na(v)][1]), by = obs_id]
   if ("colour" %in% names(MED)) MED[, day_night := fifelse(is.na(colour), NA_character_, fifelse(colour < 6, "night", "day"))]
-  fwrite(MED, file.path(AD, "media.csv"))
+  fwrite(MED, file.path(AD, "media.csv")); notice()
   say("MEDIA: %d sound clips with spectrograms, %d thumbnails in %.1f min -> %s", sum(!is.na(MED$clip)), sum(!is.na(MED$thumb)), as.numeric(difftime(Sys.time(), t0, units = "mins")), WM)
 }
 

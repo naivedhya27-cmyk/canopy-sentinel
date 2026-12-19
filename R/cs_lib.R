@@ -158,6 +158,28 @@ cs_ece <- function(P, y, bins = 15) {
 }
 ## an observation's first item: its recording, else its photo; an empty id read from a CSV is no id (fread reads an empty character cell as "", and fcoalesce keeps "")
 cs_first_item <- function(s, p) { nz <- function(v) { v <- as.character(v); v[!is.na(v) & !nzchar(v)] <- NA_character_; v }; fcoalesce(nz(s), nz(p)) }
+## an item's licence as a link to the licence itself and as a person reads it (CC 4.0 section 3(a)(1)(C) asks for the licence's URI beside the credit;
+## CDLA-Permissive 1.0 section 3.1(a) for its name and text or a link to it). The raw values: Creative Commons links (Xeno-canto); short codes such as
+## cc-by-nc (iNaturalist, whose records on GBIF link the 4.0 licences); ESC-50's own licence with its Freesound source clip's code (clips of 2015,
+## under the 3.0 licences); CDLA-Permissive-1.0 (LILA)
+CS_ESC0 <- "CC BY-NC 3.0 (ESC-50); source clip "
+cs_lic_parts <- function(x) { x <- as.character(x); esc <- !is.na(x) & startsWith(x, CS_ESC0); list(esc = esc, y = trimws(ifelse(esc, substring(x, nchar(CS_ESC0) + 1L), x))) }
+cs_lic_link <- function(y, esc) { lo <- tolower(y); u <- rep(NA_character_, length(y))
+  cc <- !is.na(lo) & grepl("creativecommons\\.org/(licenses|publicdomain)/", lo)
+  u[cc] <- sub("^(https?:)?//(www\\.)?", "https://", sub("(/legalcode(\\.txt)?)?/?$", "/", lo[cc]))
+  k <- !cc & !is.na(lo) & grepl("^cc[- ]?(0|by|sampling)", lo); kk <- sub("^cc[- ]?", "", lo[k])
+  u[k] <- ifelse(kk == "0", "https://creativecommons.org/publicdomain/zero/1.0/", ifelse(kk == "sampling+", "https://creativecommons.org/licenses/sampling+/1.0/",
+                 sprintf("https://creativecommons.org/licenses/%s/%s/", kk, ifelse(esc[k], "3.0", "4.0"))))
+  u[!is.na(lo) & lo == "cdla-permissive-1.0"] <- "https://cdla.dev/permissive-1-0/"; u }
+## the licence the item came to us under: ESC-50's own for its clips, else the item's own
+cs_lic_url <- function(x) { p <- cs_lic_parts(x); u <- cs_lic_link(p$y, p$esc); u[p$esc] <- "https://creativecommons.org/licenses/by-nc/3.0/"; u }
+## an ESC-50 clip's own Freesound licence (missing for every other item)
+cs_lic_src_url <- function(x) { p <- cs_lic_parts(x); u <- cs_lic_link(p$y, p$esc); u[!p$esc] <- NA_character_; u }
+## a licence link's name: https://creativecommons.org/licenses/by-nc-sa/4.0/ is CC BY-NC-SA 4.0
+cs_lic_label <- function(u) { y <- u; cc <- !is.na(u) & grepl("/licenses/", u); y[cc] <- sub("^.*/licenses/([a-z+-]+)/([0-9.]+)/$", "CC \\U\\1\\E \\2", u[cc], perl = TRUE)
+  y[!is.na(u) & grepl("/publicdomain/zero/", u)] <- "CC0 1.0"; y[!is.na(u) & grepl("cdla.dev/permissive-1-0", u)] <- "CDLA-Permissive-1.0"; sub("SAMPLING+", "Sampling+", y, fixed = TRUE) }
+## the credit's licence words: ESC-50's licence named first over its clips, the clip's own after it
+cs_lic_name <- function(x) { p <- cs_lic_parts(x); n <- cs_lic_label(cs_lic_link(p$y, p$esc)); n[is.na(n)] <- p$y[is.na(n)]; ifelse(p$esc, paste0("CC BY-NC 3.0 (ESC-50); source clip ", n), n) }
 cs_macro_f1 <- function(pred, truth, levels = NULL) {
   if (is.null(levels)) levels <- sort(unique(truth))
   f <- vapply(levels, function(k) { tp <- sum(pred == k & truth == k); fp <- sum(pred == k & truth != k); fn <- sum(pred != k & truth == k)

@@ -12,14 +12,14 @@ REG <- rd("registry.csv"); DIS <- rd("discover.csv"); DMET <- rd("discover_metri
 if (!is.null(DIS)) DIS[!is.na(reg) & !nzchar(reg), reg := NA_character_]   # a blank cell is no entry
 DMET1 <- rd("discover_metrics_v1.csv"); if (!is.null(DMET1) && !is.null(DMET) && isTRUE(all.equal(DMET1$est, DMET$est))) DMET1 <- NULL   # version 1, shown beside a later version only
 src_ok <- function(x) length(x) == 1 && !is.na(x) && nzchar(x) && file.exists(file.path(APP, "www", x))   # never a broken picture or an empty player
-media_pic <- function(o, id) if (src_ok(o$thumb)) tags$img(src = o$thumb, class = "thumb", alt = sprintf("Picture of observation %s", id)) else
-  if (src_ok(o$spec)) tags$img(src = o$spec, class = "thumb", alt = sprintf("Spectrogram of recording %s", id))
+media_pic <- function(o, id) if (src_ok(o$thumb)) tagList(tags$img(src = o$thumb, class = "thumb", alt = sprintf("Picture of observation %s", id)), credit(o, "pic")) else
+  if (src_ok(o$spec)) tagList(tags$img(src = o$spec, class = "thumb", alt = sprintf("Spectrogram of recording %s", id)), credit(o, "spec"))
 cross_line <- function(e) { o <- if (e$modality == "sound") "photo" else "sound"
   if (e$cross_n == 1) sprintf("Across the senses: 1 member also has a %s entry.", o) else
     sprintf("Across the senses: %d members also have a %s entry, and %.0f%% of them point to the same one.", e$cross_n, o, 100 * e$cross_agree) }
 if (!is.null(OBS)) {
   if (!is.null(MED)) OBS <- merge(OBS, MED[, intersect(c("obs_id", "clip", "spec", "thumb", "day_night"), names(MED)), with = FALSE], by = "obs_id", all.x = TRUE)
-  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "label", "role", "split", "s_item", "model", "md5"))
+  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "licence_name", "licence_url", "label", "role", "split", "s_item", "model", "md5"))
     if (!c %in% names(OBS)) OBS[, (c) := NA_character_] else set(OBS, j = c, value = as.character(OBS[[c]]))
   for (c in c("queue", "ux", "uy", "lat", "lon", "p_top")) if (!c %in% names(OBS)) OBS[, (c) := NA_real_]
   if (!"cluster" %in% names(OBS)) OBS[, cluster := NA_integer_]
@@ -36,6 +36,12 @@ VERDICT_TXT <- c(known = "Known species", ambiguous = "Ambiguous: more than one 
 theme <- bs_theme(version = 5, bg = "#FFFFFF", fg = "#1A1A1A", primary = "#0072B2", secondary = "#555555", base_font = font_collection("system-ui", "Segoe UI", "Roboto", "Arial"), "font-size-base" = "1rem")
 badge <- function(v) span(class = "badge", style = sprintf("background:%s;color:#fff;font-size:0.95rem", VERDICT_COL[[v]]), VERDICT_TXT[[v]])
 src_note <- function(...) div(class = "text-muted small mt-2", ...)
+## the credit beside every recording, photo and frame shown: the rights holder, a link to the licence, what was changed and the source page
+## (CC 4.0 section 3(a)(1): credit, the licence's link, changes marked; CDLA-Permissive 1.0 section 3.1: the licence named and linked, the provider's credit kept)
+CHANGED <- c(clip = "Clip cut from the original recording; spectrogram drawn from the clip.", pic = "Picture resized from the original.", spec = "Spectrogram drawn from a clip cut from the original recording.")
+credit <- function(o, what) { if (is.null(o) || !NROW(o)) return(NULL); nm <- fifelse(is.na(o$licence_name), o$licence, o$licence_name)
+  lic <- if (!is.na(o$licence_url)) tags$a(href = o$licence_url, target = "_blank", nm) else nm
+  src_note(o$rightsholder, " (", lic, "). ", CHANGED[[what]], " ", if (!is.na(o$page_url)) tags$a(href = o$page_url, target = "_blank", "Source page")) }
 have <- function(x) !is.null(x) && nrow(x) > 0
 ## readable names for the camera archives' run-together codes (display only: scoring, saved answers and the batch file keep the archives' own labels)
 NICE <- c(zebraburchells = "Burchell's zebra", hyenaspotted = "Spotted hyena", birdother = "Other bird", wildebeestblue = "Blue wildebeest", dikdik = "Dik-dik",
@@ -201,7 +207,7 @@ server <- function(input, output, session) {
       if (length(r$plausible)) p("Species still plausible, most probable first: ", plaus_line(r$plausible)),
       tags$ul(lapply(nice_txt(r$reasons), tags$li)),
       if (!is.null(r$ex)) div(class = "alert alert-light mt-2", sprintf("This example is %s from the test split, which no model learned from. The archive names it %s. ", r$ex$obs_id, fifelse(is.na(r$ex$label), "nothing", r$ex$label)),
-                              if (!is.na(r$ex$page_url)) tags$a(href = r$ex$page_url, target = "_blank", "Source page"), sprintf(" (%s, %s)", r$ex$rightsholder, r$ex$licence)),
+                              credit(r$ex, if (r$ex$source %in% c("ena24", "kruger")) "pic" else "clip")),
       src_note(sprintf("Answered in %.1f s on this server. Model: %s. File MD5 %s.", r$secs, r$model, r$md5)))
   })
   output$live_note <- renderUI(if (live_ok) src_note(sprintf("Live models in this build: %s.", paste(LIVE_NAME[names(live_have)[live_have]], collapse = ", "))) else src_note("The live models are not in this build yet; the results in the other tabs come from the full pipeline."))
@@ -209,7 +215,7 @@ server <- function(input, output, session) {
   ## ------------------------------------------------ species table
   sp_sel <- reactive({ if (!have(OBS)) return(NULL); x <- OBS
     if (nzchar(input$sp_src)) x <- x[source == input$sp_src]; if (nzchar(input$sp_ver)) x <- x[verdict == input$sp_ver]; x[is.na(p_top) | p_top >= input$sp_conf] })
-  sel_cols <- function(x) x[, intersect(c("obs_id", "source", "split", "verdict", "top", "p_top", "n_plausible", "lat", "lon", "date", "country", "queue", "reason1", "reason2", "reason3", "rightsholder", "licence", "page_url"), names(x)), with = FALSE]
+  sel_cols <- function(x) x[, intersect(c("obs_id", "source", "split", "verdict", "top", "p_top", "n_plausible", "lat", "lon", "date", "country", "queue", "reason1", "reason2", "reason3", "rightsholder", "licence", "licence_url", "page_url"), names(x)), with = FALSE]
   output$sp_csv <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.csv", format(Sys.Date())), content = function(f) fwrite(sel_cols(sp_sel()), f))
   output$sp_pdf <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.pdf", format(Sys.Date())), content = function(f) {
     x <- sp_sel(); grDevices::pdf(f, width = 8.27, height = 11.69); op <- par(mar = c(1, 1, 3, 1)); on.exit({ par(op); grDevices::dev.off() })
@@ -248,25 +254,29 @@ server <- function(input, output, session) {
   observe({ if (have(OBS)) { s <- OBS[!is.na(clip) & nzchar(clip)]; updateSelectizeInput(session, "snd", choices = setNames(s$obs_id, sprintf("%s | %s | %s", s$obs_id, fifelse(is.na(s$top), "", s$top), s$verdict)), server = TRUE) } })
   output$snd_meta <- renderUI({ req(input$snd); o <- OBS[obs_id == input$snd]
     tagList(badge(o$verdict), p(class = "mt-2", if (!is.na(o$top)) o$top), p(sprintf("%s, %s", fifelse(is.na(o$date), "date not given", o$date), fifelse(is.na(o$country), "", o$country))),
-            src_note(sprintf("Recording: %s (%s). ", o$rightsholder, o$licence), if (!is.na(o$page_url)) tags$a(href = o$page_url, target = "_blank", "Source page"))) })
+            credit(o, "clip")) })
   output$snd_view <- renderUI({ req(input$snd); o <- OBS[obs_id == input$snd]
     tagList(if (!is.na(o$spec)) tags$img(src = o$spec, class = "thumb", alt = "Spectrogram with call-event boxes"), tags$audio(src = o$clip, controls = NA, style = "width:100%"),
             src_note("Boxes mark call events found by the CFAR detector on frame energy.")) })
 
   ## ------------------------------------------------ camera traps
   observe({ if (have(OBS)) { x <- OBS[source %in% c("ena24", "kruger") & !is.na(thumb)]
-    if (nzchar(input$cam_dn)) x <- x[day_night == input$cam_dn]; if (nzchar(input$cam_ver)) x <- x[verdict == input$cam_ver]
+    if (isTruthy(input$cam_dn)) x <- x[day_night == input$cam_dn]; if (isTruthy(input$cam_ver)) x <- x[verdict == input$cam_ver]
     updateSelectizeInput(session, "cam", choices = setNames(x$obs_id, sprintf("%s | %s | %s", x$obs_id, fifelse(is.na(x$top), "", x$top), x$verdict)), server = TRUE) } })
   output$cam_view <- renderUI({ req(input$cam); o <- OBS[obs_id == input$cam]
     tagList(layout_columns(col_widths = c(6, 6), fill = FALSE, tags$img(src = o$thumb, class = "thumb", alt = "Camera-trap frame"),
               if (!is.na(o$cam_heat)) tags$img(src = o$cam_heat, class = "thumb", alt = "Region the model relied on")),
-            badge(o$verdict), p(class = "mt-2", if (!is.na(o$top)) sprintf("%s (confidence %.2f)", o$top, o$p_top)), src_note(sprintf("%s, %s.", o$rightsholder, o$licence))) })
+            badge(o$verdict), p(class = "mt-2", if (!is.na(o$top)) sprintf("%s (confidence %.2f)", o$top, o$p_top)), credit(o, "pic")) })
 
   ## ------------------------------------------------ unfamiliar clusters and the expert loop
   observe({ if (have(CLU)) updateSelectInput(session, "clu", choices = setNames(CLU$cluster, sprintf("Cluster %s (%s observations)", CLU$cluster, CLU$size))) })
+  ## too many clusters for a colour each: the chosen cluster against the others and the unclustered, as on the discoveries map
   output$clu_plot <- renderPlotly({ if (!have(OBS) || !"ux" %in% names(OBS)) return(NULL); x <- OBS[!is.na(ux)]
-    plot_ly(x, x = ~ux, y = ~uy, color = ~factor(cluster), text = ~obs_id, type = "scatter", mode = "markers", marker = list(size = 7)) |>
-      layout(xaxis = list(title = ""), yaxis = list(title = ""), showlegend = FALSE) })
+    sel <- if (isTruthy(input$clu)) suppressWarnings(as.integer(input$clu)) else NA_integer_; lv <- c("Not in a cluster", "Other clusters", "Chosen cluster")
+    x[, grp := factor(fifelse(is.na(cluster) | cluster <= 0, lv[1], fifelse(!is.na(sel) & cluster == sel, lv[3], lv[2])), levels = lv)]
+    plot_ly(x, x = ~ux, y = ~uy, color = ~grp, colors = setNames(c("#BBBBBB", "#0072B2", "#D55E00"), lv), text = ~sprintf("%s, cluster %s", obs_id, fifelse(is.na(cluster) | cluster <= 0, "none", as.character(cluster))),
+            hoverinfo = "text", type = "scatter", mode = "markers", marker = list(size = 7)) |>
+      layout(xaxis = list(title = ""), yaxis = list(title = ""), showlegend = TRUE, legend = list(orientation = "h", y = 1.08)) })
   output$clu_view <- renderUI({ req(input$clu); c0 <- CLU[cluster == as.integer(input$clu)]
     ex <- OBS[cluster == as.integer(input$clu)][order(-queue)][seq_len(min(.N, 3))]
     tagList(p(sprintf("%s observations; nearest known species %s.", c0$size, c0$nearest_known)),
@@ -285,7 +295,7 @@ server <- function(input, output, session) {
   ## ------------------------------------------------ discoveries (the 12th-hour registry): focus on one entry, the rest as context
   KIND_WORD <- c(sound = "sounds", photo = "field photos", camera = "camera frames")
   dis_cut <- function(m) { if (!have(DMET)) return(NA_real_); v <- DMET[grepl(sprintf("^%s: variant cut", m), metric), est]; if (length(v)) v[1] else NA_real_ }
-  reg_of <- reactive({ if (!have(REG)) return(NULL); REG[modality == input$dis_mod][order(rank)] })
+  reg_of <- reactive({ if (!have(REG)) return(NULL); req(input$dis_mod); REG[modality == input$dis_mod][order(rank)] })
   observe({ r <- reg_of(); updateSelectInput(session, "dis_id", choices = if (is.null(r) || !nrow(r)) character(0) else setNames(r$id, sprintf("%s, priority rank %d (%d members)", r$id, r$rank, r$members))) })
   observeEvent(event_data("plotly_click", source = "dis"), { ev <- event_data("plotly_click", source = "dis"); id <- ev$customdata
     if (length(id) && !is.na(id[1]) && nzchar(id[1])) updateSelectInput(session, "dis_id", selected = id[1]) })
