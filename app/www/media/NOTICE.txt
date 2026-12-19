@@ -1,0 +1,5 @@
+Canopy Sentinel media
+
+The sound clips here are cut from the original recordings, each spectrogram is drawn from its clip, and the pictures and camera-trap frames are resized from the originals.
+Each item's rights holder, licence and source page are in app/data/obs.csv (columns rightsholder, licence_name, licence_url and page_url) and are shown beside the item in the app.
+Each licence's whole text is kept in the repository's licences folder, and docs/LICENCES.md lists them.

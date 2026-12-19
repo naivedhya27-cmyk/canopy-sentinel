@@ -1,0 +1,2 @@
+# the live branch ships bytes exactly as built: no line-ending change on any machine, so app/manifest.json's checksums match what the host clones
+* -text

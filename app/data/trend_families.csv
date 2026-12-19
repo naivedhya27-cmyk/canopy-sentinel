@@ -1,0 +1,6 @@
+family,tests,alarm rule (false alarms when nothing is there),alarms,corrected
+"CUSUM change point in monthly activity, per species",36,above the 95th percentile of its own permuted series: 5% per series,8,1 below 0.05 after Holm
+"Mann-Kendall trend in yearly activity, per species",39,p below 0.05: 5% per test,8,0 below 0.05 after Holm
+Unusual richness in a 1-degree cell and month,3072,outside the 95% band of month-shuffled records: 5% per cell-month,126,0 below 0.05 after Benjamini-Hochberg
+Rarefied richness against elevation and climate,3,permutation p below 0.05: 5% per test,2,2 below 0.05 after Holm
+"Day-night activity (Rayleigh), per camera-trap species",19,p below 0.05: 5% per test,16,13 below 0.05 after Holm

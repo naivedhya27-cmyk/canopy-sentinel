@@ -1,0 +1,1135 @@
+obs_id,modality,batch,verdict,near,ratio,variant,how,reg,memb,ux,uy
+esc:1-15689-A-4,sound,1,unfamiliar,Mimus polyglottos,0.919,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.1716,2.1009,-1.7424
+esc:1-15689-B-4,sound,1,unfamiliar,Mimus polyglottos,0.9595,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.233,2.0941,-1.7319
+esc:1-18074-A-6,sound,1,unfamiliar,Laniarius ferrugineus,0.5935,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.1342,-1.0569
+esc:1-18074-B-6,sound,1,unfamiliar,Laniarius ferrugineus,0.6165,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.0771,-0.8893
+esc:1-18755-A-4,sound,1,unfamiliar,Sturnus vulgaris,0.8647,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.5952,1.8954,-0.8173
+esc:1-18757-A-4,sound,1,unfamiliar,Dendrocitta vagabunda,0.7407,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.5539,1.8601,-0.8437
+esc:1-196660-A-8,sound,1,unfamiliar,Halcyon smyrnensis,0.8673,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.3626,0.2193,-3.6431
+esc:1-196660-B-8,sound,1,unfamiliar,Dendrocitta vagabunda,0.8352,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4354,0.21,-3.6488
+esc:1-260640-A-2,sound,1,unfamiliar,Spilornis cheela,0.7848,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.4586,-0.2259,-1.625
+esc:1-30344-A-0,sound,1,unfamiliar,Corvus corax,0.7509,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.1676,0.1853,-1.8621
+esc:1-31836-A-4,sound,1,unfamiliar,Sturnus vulgaris,0.74,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.3927,1.9082,-1.0224
+esc:1-38560-A-14,sound,1,unfamiliar,Cracticus torquatus,0.6053,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.892,0.7791
+esc:1-46938-A-7,sound,1,unfamiliar,Halcyon smyrnensis,0.8815,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2748,-0.1656,-3.1348
+esc:1-46938-B-7,sound,1,unfamiliar,Halcyon smyrnensis,0.8191,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2296,-0.2511,-2.9737
+esc:1-47819-A-5,sound,1,unfamiliar,Corvus brachyrhynchos,0.7337,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.3213,1.1995,-2.4541
+esc:1-47819-C-5,sound,1,unfamiliar,Eudynamys scolopaceus,0.6409,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0,1.0949,-2.4391
+esc:1-49409-B-8,sound,1,unfamiliar,Melospiza melodia,0.9342,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2887,0.4202,-3.3998
+esc:1-59102-A-13,sound,1,unfamiliar,Cardinalis cardinalis,0.898,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.291,0.0373,2.6624
+esc:1-5996-A-6,sound,1,unfamiliar,Corvus brachyrhynchos,0.5622,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.3028,1.2459,-2.0191
+esc:1-65483-A-13,sound,1,unfamiliar,Sturnus vulgaris,0.7645,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.0773,-1.0254
+esc:1-7456-A-13,sound,1,unfamiliar,Mimus polyglottos,0.9077,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.4521,0.0127,2.4878
+esc:1-7973-A-7,sound,1,unfamiliar,Spilornis cheela,0.8405,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.0543,-2.5015
+esc:1-80841-A-13,sound,1,unfamiliar,Halcyon smyrnensis,0.9576,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0,1.753,2.3586
+esc:1-81269-A-3,sound,1,unfamiliar,Eudynamys scolopaceus,0.7946,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.3324,0.2664,-3.0333
+esc:1-9841-A-13,sound,1,unfamiliar,Corvus brachyrhynchos,0.7912,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.9933,2.5563
+esc:2-106019-A-13,sound,1,unfamiliar,Sturnus vulgaris,0.8001,FALSE,"unknown candidate, not grouped",,,0.0368,0.6917
+esc:2-109231-B-9,sound,1,unfamiliar,Corvus brachyrhynchos,0.5916,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.4819,1.8782,-0.9393
+esc:2-110613-A-13,sound,1,unfamiliar,Tyrannus melancholicus,0.9256,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.3361,0.0453,2.6273
+esc:2-117795-A-3,sound,1,unfamiliar,Corvus brachyrhynchos,1.079,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2375,-0.223,-3.2388
+esc:2-117795-B-3,sound,1,unfamiliar,Hypsipetes leucocephalus,0.8997,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4312,-0.0135,-3.3816
+esc:2-119161-A-8,sound,1,unfamiliar,Hypsipetes leucocephalus,1.0859,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.0805,0.5352,-3.3286
+esc:2-122616-A-14,sound,1,unfamiliar,Hypothymis azurea,0.6686,FALSE,"unknown candidate, not grouped",,,-1.9404,0.762
+esc:2-125875-A-13,sound,1,unfamiliar,Tyrannus melancholicus,0.8453,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.7785,2.0686
+esc:2-158746-A-2,sound,1,unfamiliar,Sturnus vulgaris,0.8106,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.3561,-0.5936,-1.6158
+esc:2-158746-B-2,sound,1,unfamiliar,Myiopsitta monachus,0.759,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.5295,-0.1967,-1.6998
+esc:2-160128-A-7,sound,1,unfamiliar,Corvus brachyrhynchos,0.847,FALSE,"unknown candidate, not grouped",,,-0.3211,-2.3754
+esc:2-166644-B-2,sound,1,unfamiliar,Pycnonotus sinensis,0.833,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.4413,-0.4999,-1.7673
+esc:2-196688-A-8,sound,1,unfamiliar,Dendrocitta vagabunda,0.7576,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2928,0.1132,-3.651
+esc:2-32515-A-4,sound,1,unfamiliar,Mimus polyglottos,0.7985,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.2834,2.4164,-1.3619
+esc:2-32834-A-4,sound,1,unfamiliar,Mimus polyglottos,0.7973,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.1881,2.4514,-1.4042
+esc:2-52085-A-4,sound,1,unfamiliar,Mimus polyglottos,0.7565,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.427,2.4404,-1.4224
+esc:2-52085-B-4,sound,1,unfamiliar,Mimus polyglottos,0.7222,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.2925,2.4451,-1.4097
+esc:2-52789-A-4,sound,1,unfamiliar,Cracticus torquatus,0.7777,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.3804,2.094,-1.1653
+esc:2-72268-A-6,sound,1,unfamiliar,Corvus brachyrhynchos,0.7478,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0,0.311,-2.6839
+esc:2-81970-C-7,sound,1,unfamiliar,Orthotomus sutorius,1.1477,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2761,0.0215,-2.8387
+esc:2-83270-A-13,sound,1,unfamiliar,Tyrannus melancholicus,0.8902,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.1334,1.6409,2.5507
+esc:2-85139-A-13,sound,1,unfamiliar,Tyrannus melancholicus,0.9136,FALSE,"unknown candidate, not grouped",,,0.9849,2.1747
+esc:3-104761-A-7,sound,1,unfamiliar,Sturnus vulgaris,0.827,FALSE,"unknown candidate, not grouped",,,-0.4369,-2.2034
+esc:3-104761-B-7,sound,1,unfamiliar,Spilornis cheela,0.6942,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.3566,-2.3484
+esc:3-105236-A-7,sound,1,unfamiliar,Sturnus vulgaris,0.7469,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.1318,-2.6297
+esc:3-110913-D-7,sound,1,unfamiliar,Cracticus torquatus,0.942,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4137,-0.182,-3.084
+esc:3-115387-B-47,sound,1,unfamiliar,Sturnus vulgaris,0.8328,FALSE,"unknown candidate, not grouped",,,-0.5783,-1.2445
+esc:3-126358-B-3,sound,1,unfamiliar,Halcyon smyrnensis,1.0052,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.1916,-0.193,-3.26
+esc:3-127890-B-9,sound,1,unfamiliar,Corvus brachyrhynchos,0.6034,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.0261,0.4836,-0.8342
+esc:3-128160-A-44,sound,1,unfamiliar,Sturnus vulgaris,1.0166,FALSE,"unknown candidate, not grouped",,,-0.3486,1.3884
+esc:3-129338-A-13,sound,1,unfamiliar,Cracticus torquatus,0.9291,FALSE,"unknown candidate, not grouped",,,0.9716,2.5269
+esc:3-134802-A-13,sound,1,unfamiliar,Cinnyris asiaticus,0.9113,FALSE,"unknown candidate, not grouped",,,0.0906,1.7459
+esc:3-140199-A-8,sound,1,unfamiliar,Halcyon smyrnensis,0.9547,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2515,0.1306,-3.6405
+esc:3-140199-B-8,sound,1,unfamiliar,Halcyon smyrnensis,0.7179,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.2897,0.1656,-3.6626
+esc:3-140199-D-8,sound,1,unfamiliar,Halcyon smyrnensis,0.9051,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.3468,0.2081,-3.5693
+esc:3-141240-B-44,sound,1,unfamiliar,Sturnus vulgaris,0.7346,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.6859,-1.0335
+esc:3-146033-A-13,sound,1,unfamiliar,Corvus brachyrhynchos,0.9018,FALSE,"unknown candidate, not grouped",,,1.0247,2.5314
+esc:3-146964-A-5,sound,1,unfamiliar,Eudynamys scolopaceus,0.8076,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.164,0.3158,-3.0724
+esc:3-146965-A-5,sound,1,unfamiliar,Corvus brachyrhynchos,0.8304,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.0416,0.2769,-2.9701
+esc:3-146972-A-5,sound,1,unfamiliar,Dicrurus paradiseus,0.7097,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.2047,-1.4537
+esc:3-155130-A-43,sound,1,unfamiliar,Corvus brachyrhynchos,0.7964,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.2229,1.0186,-2.5085
+esc:3-155577-A-14,sound,1,unfamiliar,Sturnus vulgaris,0.6657,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.6333,1.1015
+esc:3-157695-A-0,sound,1,unfamiliar,Laniarius ferrugineus,0.9571,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.4829,-1.903
+esc:3-162786-A-13,sound,1,unfamiliar,Mimus polyglottos,0.7605,FALSE,"unknown candidate, not grouped",,,-1.8209,0.051
+esc:3-164216-B-6,sound,1,unfamiliar,Corvus brachyrhynchos,0.6135,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.6313,-2.0074
+esc:3-165856-A-41,sound,1,unfamiliar,Halcyon smyrnensis,1.0367,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4437,0.0208,-3.3876
+esc:3-166125-A-23,sound,1,unfamiliar,Laniarius ferrugineus,0.7825,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.3315,-1.709
+esc:3-166125-B-23,sound,1,unfamiliar,Dendrocitta vagabunda,0.8062,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.4862,-1.6907
+esc:3-178096-A-6,sound,1,unfamiliar,Sturnus vulgaris,0.6808,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.0307,-0.8732
+esc:3-20861-A-8,sound,1,unfamiliar,Eudynamys scolopaceus,0.8808,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.3183,0.06,-3.5743
+esc:3-253081-A-2,sound,1,unfamiliar,Corvus corax,0.7635,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.4111,-0.381,-1.6719
+esc:3-253084-C-2,sound,1,unfamiliar,Sturnus vulgaris,0.6974,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.3747,-0.1855,-1.7042
+esc:3-70962-A-4,sound,1,unfamiliar,Dendrocitta vagabunda,0.6873,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.4819,1.8315,-0.6364
+esc:3-71964-A-4,sound,1,unfamiliar,Mimus polyglottos,0.765,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.2259,2.4048,-1.3772
+esc:3-71964-B-4,sound,1,unfamiliar,Mimus polyglottos,0.9497,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.3055,2.4351,-1.4174
+esc:3-83527-A-4,sound,1,unfamiliar,Laniarius ferrugineus,0.7858,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.2059,0.4636,-0.8176
+esc:3-95694-A-5,sound,1,unfamiliar,Corvus brachyrhynchos,0.958,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.2373,1.6389,-2.2884
+esc:3-95695-B-5,sound,1,unfamiliar,Cracticus torquatus,0.6336,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.5117,1.3303,-2.3455
+esc:4-111671-B-42,sound,1,unfamiliar,Corvus brachyrhynchos,0.7064,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.624,-1.4418
+esc:4-132383-B-2,sound,1,unfamiliar,Myiopsitta monachus,0.7317,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.2983,-0.066,-1.5698
+esc:4-133047-A-5,sound,1,unfamiliar,Hypsipetes leucocephalus,0.8893,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.2824,1.575,-2.3266
+esc:4-133047-B-5,sound,1,unfamiliar,Dendrocitta vagabunda,0.6604,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.1841,1.3231,-1.9452
+esc:4-133047-C-5,sound,1,unfamiliar,Cracticus torquatus,0.9051,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.26,1.5683,-2.3273
+esc:4-149940-B-5,sound,1,unfamiliar,Dendrocitta vagabunda,0.9286,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.3842,1.5769,-2.3
+esc:4-154793-A-4,sound,1,unfamiliar,Cracticus torquatus,0.8863,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.0091,-0.2444,1.3951
+esc:4-157611-A-41,sound,1,unfamiliar,Sturnus vulgaris,0.8534,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.5544,-1.4525
+esc:4-157611-B-41,sound,1,unfamiliar,Sturnus vulgaris,0.8541,FALSE,"unknown candidate, not grouped",,,-0.5761,-1.3925
+esc:4-161105-B-47,sound,1,unfamiliar,Sturnus vulgaris,0.8408,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.5638,-1.2577
+esc:4-161303-A-5,sound,1,unfamiliar,Corvus brachyrhynchos,0.8253,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.4651,1.4226,-2.371
+esc:4-165823-A-41,sound,1,unfamiliar,Halcyon smyrnensis,1.0641,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4137,0.0563,-3.4086
+esc:4-168155-A-15,sound,1,unfamiliar,Cardinalis cardinalis,0.7843,FALSE,"unknown candidate, not grouped",,,-0.0421,0.8388
+esc:4-168868-A-17,sound,1,unfamiliar,Psilopogon haemacephalus,0.7315,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.2976,0.281,0.7669
+esc:4-169127-B-41,sound,1,unfamiliar,Halcyon smyrnensis,0.9693,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4382,0.0341,-3.4292
+esc:4-172143-A-13,sound,1,unfamiliar,Spilornis cheela,0.7639,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.291,0.2147,2.3655
+esc:4-175000-B-40,sound,1,unfamiliar,Pycnonotus sinensis,0.9104,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.3172,-0.6787,-1.0338
+esc:4-178402-A-43,sound,1,unfamiliar,Corvus brachyrhynchos,0.6505,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.3842,1.1203,-2.4447
+esc:4-181286-A-10,sound,1,unfamiliar,Turdus migratorius,0.8882,FALSE,"unknown candidate, not grouped",,,-2.1353,-0.0777
+esc:4-181955-B-3,sound,1,unfamiliar,Halcyon smyrnensis,0.9948,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.254,-0.2723,-3.2507
+esc:4-181955-C-3,sound,1,unfamiliar,Corvus brachyrhynchos,0.939,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.3178,-0.2192,-3.2031
+esc:4-188293-A-15,sound,1,unfamiliar,Cracticus torquatus,1.0056,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.3203,-1.2101
+esc:4-188293-B-15,sound,1,unfamiliar,Cracticus torquatus,0.9228,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.3117,-1.3057
+esc:4-188703-B-8,sound,1,unfamiliar,Halcyon smyrnensis,0.7878,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.4473,0.3994,-3.3381
+esc:4-188703-C-8,sound,1,unfamiliar,Halcyon smyrnensis,0.7908,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.5405,0.233,-3.3342
+esc:4-188703-D-8,sound,1,unfamiliar,Sturnus vulgaris,0.7426,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.5166,0.3816,-3.3883
+esc:4-191246-A-7,sound,1,unfamiliar,Sturnus vulgaris,0.7718,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.0469,-0.512,-1.7176
+esc:4-195707-A-13,sound,1,unfamiliar,Cardinalis cardinalis,0.7263,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.2205,0.062,2.6598
+esc:4-195805-A-13,sound,1,unfamiliar,Cardinalis cardinalis,0.9029,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.3155,-0.0052,2.6582
+esc:4-196671-A-8,sound,1,unfamiliar,Dendrocitta vagabunda,0.7629,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.4034,1.8827,-0.9157
+esc:4-196672-A-8,sound,1,unfamiliar,Cracticus torquatus,0.8155,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.3094,-3.1702
+esc:4-200330-A-6,sound,1,unfamiliar,Cracticus torquatus,0.7938,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.1299,-2.7747
+esc:4-202749-A-13,sound,1,unfamiliar,Cracticus torquatus,0.7728,FALSE,"unknown candidate, not grouped",,,1.0286,2.4649
+esc:4-204830-A-6,sound,1,unfamiliar,Prosthemadera novaeseelandiae,0.7253,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.0331,-1.1989
+esc:4-207116-A-23,sound,1,unfamiliar,Sturnus vulgaris,0.7379,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.018,0.1434,-1.1318
+esc:4-207124-A-0,sound,1,unfamiliar,Corvus corax,0.9769,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.2897,-2.0186
+esc:4-216211-A-14,sound,1,unfamiliar,Cinnyris asiaticus,0.8545,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.2129,-2.1707,1.5563
+esc:4-234644-A-2,sound,1,unfamiliar,Myiopsitta monachus,0.7034,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.4156,-0.1616,-1.6929
+esc:4-99193-A-4,sound,1,unfamiliar,Corvus brachyrhynchos,0.789,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.6168,1.8521,-0.8607
+esc:5-117122-A-42,sound,2,unfamiliar,Psilopogon haemacephalus,1.1876,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,-0.0479,-3.0735
+esc:5-157204-A-16,sound,2,unfamiliar,Spilornis cheela,0.7826,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.102,1.7821,1.7511
+esc:5-157204-B-16,sound,2,unfamiliar,Spilornis cheela,0.7855,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.1348,1.8179,1.7395
+esc:5-160614-A-48,sound,2,unfamiliar,Halcyon smyrnensis,0.9371,FALSE,"unknown candidate, not grouped",,,1.4952,2.7018
+esc:5-169983-A-5,sound,2,unfamiliar,Cracticus torquatus,0.6239,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.5404,-1.7389
+esc:5-172639-A-5,sound,2,unfamiliar,Corvus brachyrhynchos,0.7025,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.2231,-2.2444
+esc:5-177957-B-40,sound,2,unfamiliar,Sturnus vulgaris,0.8612,FALSE,"unknown candidate, not grouped",,,0.0923,2.5336
+esc:5-177957-C-40,sound,2,unfamiliar,Sturnus vulgaris,0.7082,FALSE,matched to a registry entry (recurring),UNKNOWN-010,,0.0172,2.4934
+esc:5-184323-A-42,sound,2,unfamiliar,Cracticus torquatus,0.8019,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.0884,-3.1823
+esc:5-185579-A-41,sound,2,unfamiliar,Halcyon smyrnensis,0.9482,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,-0.042,-3.4698
+esc:5-187201-A-4,sound,2,unfamiliar,Halcyon smyrnensis,0.8528,FALSE,"unknown candidate, not grouped",,,2.1442,-0.3844
+esc:5-187201-B-4,sound,2,unfamiliar,Halcyon smyrnensis,0.8309,FALSE,"unknown candidate, not grouped",,,2.1466,-0.406
+esc:5-189795-A-4,sound,2,unfamiliar,Mimus polyglottos,0.815,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,2.4214,-1.406
+esc:5-195517-A-7,sound,2,unfamiliar,Corvus brachyrhynchos,0.8644,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.084,-2.8267
+esc:5-198278-B-7,sound,2,unfamiliar,Cracticus torquatus,0.9185,FALSE,"unknown candidate, not grouped",,,-0.2864,-2.8715
+esc:5-198891-B-8,sound,2,unfamiliar,Halcyon smyrnensis,0.7467,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.5095,-3.3488
+esc:5-198891-C-8,sound,2,unfamiliar,Sturnus vulgaris,0.8813,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.4668,-3.3707
+esc:5-200329-A-8,sound,2,unfamiliar,Sturnus vulgaris,0.8533,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.4502,-3.32
+esc:5-200329-C-8,sound,2,unfamiliar,Corvus brachyrhynchos,0.9131,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.422,-3.3782
+esc:5-202795-A-3,sound,2,unfamiliar,Sturnus vulgaris,0.7809,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.326,-3.0997
+esc:5-202898-A-10,sound,2,unfamiliar,Melospiza melodia,1.019,FALSE,"unknown candidate, not grouped",,,-2.2754,0.8868
+esc:5-204352-A-13,sound,2,unfamiliar,Tyrannus melancholicus,0.8361,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.593,2.5589
+esc:5-204352-B-13,sound,2,unfamiliar,Halcyon smyrnensis,0.8178,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.6211,2.59
+esc:5-205898-A-40,sound,2,unfamiliar,Eudynamys scolopaceus,0.6278,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.7624,-0.4157
+esc:5-209992-A-44,sound,2,unfamiliar,Psilopogon haemacephalus,1.0055,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0244,0.7832,0.1052
+esc:5-210540-A-13,sound,2,unfamiliar,Hypothymis azurea,0.9437,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0672,1.7045,2.1683
+esc:5-212454-A-0,sound,2,unfamiliar,Corvus brachyrhynchos,0.6734,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.4558,-1.8773
+esc:5-213802-A-12,sound,2,unfamiliar,Sturnus vulgaris,0.8194,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.048,1.6714
+esc:5-214759-B-5,sound,2,unfamiliar,Corvus brachyrhynchos,0.6922,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.3937,-2.3781
+esc:5-215172-A-13,sound,2,unfamiliar,Spilornis cheela,0.9875,FALSE,"unknown candidate, not grouped",,,1.2901,2.0949
+esc:5-215179-A-13,sound,2,unfamiliar,Sturnus vulgaris,0.8317,FALSE,"unknown candidate, not grouped",,,-0.8997,-0.3503
+esc:5-215447-A-47,sound,2,unfamiliar,Sturnus vulgaris,0.9276,FALSE,"unknown candidate, not grouped",,,-0.8645,-0.8079
+esc:5-235593-A-23,sound,2,unfamiliar,Corvus brachyrhynchos,0.8213,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.0144,-1.6053
+esc:5-242491-A-14,sound,2,unfamiliar,Melospiza melodia,0.5387,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.4582,1.1353
+esc:5-243773-A-44,sound,2,unfamiliar,Cardinalis cardinalis,1.0493,FALSE,"unknown candidate, not grouped",,,-0.0607,2.4703
+esc:5-243773-B-44,sound,2,unfamiliar,Halcyon smyrnensis,0.6561,FALSE,"unknown candidate, not grouped",,,-0.1189,2.4418
+esc:5-244315-B-6,sound,2,unfamiliar,Cracticus torquatus,0.7771,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.536,-1.6659
+esc:5-248341-A-6,sound,2,unfamiliar,Corvus brachyrhynchos,0.7356,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.2492,-2.675
+esc:5-250258-A-49,sound,2,unfamiliar,Laniarius ferrugineus,0.7408,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.3664,-1.7446
+esc:5-253085-B-3,sound,2,unfamiliar,Corvus brachyrhynchos,0.7439,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.373,-3.1604
+esc:5-254832-A-15,sound,2,unfamiliar,Laniarius ferrugineus,0.84,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0,1.3139,-1.2378
+esc:5-263831-A-6,sound,2,unfamiliar,Corvus brachyrhynchos,0.6175,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.3299,-2.3687
+esc:5-263831-B-6,sound,2,unfamiliar,Corvus brachyrhynchos,0.5144,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.1571,-2.0205
+esc:5-61635-A-8,sound,2,unfamiliar,Sturnus vulgaris,0.88,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,0.3889,-3.3301
+in:100635370,sound,2,unfamiliar,Sturnus vulgaris,0.6163,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.8642,-0.656
+in:103928862,sound,2,unfamiliar,Hypsipetes leucocephalus,0.667,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.8496,-1.4272
+in:104476232,sound,2,unfamiliar,Melospiza melodia,0.5357,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.2242,-0.9286
+in:107797629,sound,2,unfamiliar,Halcyon smyrnensis,0.6824,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,0.4627,0.4632
+in:108223983,sound,2,unfamiliar,Sturnus vulgaris,0.5201,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.4709,-0.374
+in:111900568,sound,2,unfamiliar,Sturnus vulgaris,0.6399,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-1.412,-0.7615
+in:111913108,sound,2,unfamiliar,Laniarius ferrugineus,0.5946,FALSE,"unknown candidate, not grouped",,,1.6036,0.0938
+in:112610177,sound,2,unfamiliar,Sturnus vulgaris,0.5809,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.3661,-0.6506
+in:122998609,sound,1,unfamiliar,Sturnus vulgaris,0.4654,TRUE,possible variant of a known species,,,-1.4432,-0.2625
+in:124462320,sound,2,unfamiliar,Mimus polyglottos,0.8253,FALSE,"unknown candidate, not grouped",,,-2.1169,-0.0516
+in:124589768,sound,2,unfamiliar,Sturnus vulgaris,0.7353,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.2774,1.5179,-2.0129
+in:12669327,sound,1,unfamiliar,Sturnus vulgaris,0.6161,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.0931,0.1523
+in:129128866,sound,2,unfamiliar,Halcyon smyrnensis,0.8844,FALSE,"unknown candidate, not grouped",,,-0.1811,1.6296
+in:140030405,sound,1,unfamiliar,Dendrocitta vagabunda,0.7862,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.2483,0.466,0.5015
+in:148427616,sound,2,unfamiliar,Cracticus torquatus,0.5471,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-2.0709,-0.7608
+in:149740598,sound,2,unfamiliar,Halcyon smyrnensis,0.7001,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.11,-2.3062,-1.1048
+in:15131774,sound,2,unfamiliar,Sturnus vulgaris,0.5017,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.1438,-0.5705
+in:153217319,sound,2,unfamiliar,Corvus brachyrhynchos,0.7774,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.2146,-2.1977
+in:159157487,sound,2,unfamiliar,Sturnus vulgaris,0.6721,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.1585,-1.5317,-0.7056
+in:167842715,sound,2,unfamiliar,Tyrannus melancholicus,0.7973,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.7236,2.2214
+in:169997107,sound,2,unfamiliar,Sturnus vulgaris,0.6865,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.3996,-0.6122
+in:170092881,sound,2,unfamiliar,Pycnonotus sinensis,0.5499,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.7844,-0.0748
+in:171320313,sound,2,unfamiliar,Sturnus vulgaris,0.6521,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.7725,2.1125
+in:174290686,sound,1,unfamiliar,Halcyon smyrnensis,0.6621,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.0104,0.3487,-0.6488
+in:179462028,sound,2,unfamiliar,Rupornis magnirostris,0.7548,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.369,-2.3073,-1.1099
+in:192074461,sound,2,unfamiliar,Sturnus vulgaris,0.73,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.6157,-0.8974
+in:193760130,sound,2,unfamiliar,Cracticus torquatus,0.8789,FALSE,"unknown candidate, not grouped",,,-1.4794,-0.8445
+in:194815043,sound,2,unfamiliar,Orthotomus sutorius,0.5534,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.9095,0.9246
+in:195970803,sound,2,unfamiliar,Halcyon smyrnensis,0.7112,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1527,-2.2274,-1.1643
+in:196240404,sound,2,unfamiliar,Halcyon smyrnensis,0.7324,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.3624,-1.0591
+in:197254574,sound,2,unfamiliar,Corvus brachyrhynchos,0.5934,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,1.5945,-1.3953
+in:199458392,sound,2,unfamiliar,Sturnus vulgaris,0.5185,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.33,0.4345
+in:203339069,sound,2,unfamiliar,Cracticus torquatus,0.5168,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.4165,0.5208
+in:206527074,sound,2,unfamiliar,Mimus polyglottos,0.7593,FALSE,"unknown candidate, not grouped",,,-2.44,-0.9843
+in:206534601,sound,2,unfamiliar,Melospiza melodia,0.7056,FALSE,"unknown candidate, not grouped",,,1.6077,2.3439
+in:210775318,sound,2,unfamiliar,Sturnus vulgaris,0.8116,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.9179,-0.2837
+in:212173060,sound,2,unfamiliar,Cracticus torquatus,0.7365,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,1.1097,-1.8218
+in:215890629,sound,2,unfamiliar,Phylloscopus collybita,0.7361,FALSE,"unknown candidate, not grouped",,,-1.3978,0.9009
+in:218681137,sound,2,unfamiliar,Sturnus vulgaris,0.6935,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.6997,0.2814
+in:225429868,sound,2,unfamiliar,Melospiza melodia,0.6937,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.7036,0.2692
+in:228797560,sound,2,unfamiliar,Corvus brachyrhynchos,0.417,TRUE,possible variant of a known species,,,0.6556,-0.5378
+in:237809168,sound,2,unfamiliar,Sturnus vulgaris,0.5649,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.1104,0.7898
+in:238156924,sound,2,unfamiliar,Sturnus vulgaris,0.5211,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.5779,-0.1326
+in:243891336,sound,1,unfamiliar,Sturnus vulgaris,0.5065,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.9574,0.5363
+in:246143554,sound,2,unfamiliar,Mimus polyglottos,0.6384,FALSE,"unknown candidate, not grouped",,,-1.2319,-0.52
+in:248853800,sound,1,unfamiliar,Laniarius ferrugineus,0.6255,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.6081,-0.3255
+in:249560732,sound,1,unfamiliar,Sturnus vulgaris,0.4828,TRUE,possible variant of a known species,,,-1.7197,-0.1979
+in:250548295,sound,1,unfamiliar,Psilopogon haemacephalus,0.4853,TRUE,possible variant of a known species,,,0.9728,1.7729
+in:251714497,sound,2,unfamiliar,Sturnus vulgaris,0.6644,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.0474,0.064
+in:253407635,sound,1,unfamiliar,Passer domesticus,0.2438,TRUE,possible variant of a known species,,,-1.5654,0.0827
+in:259318840,sound,2,unfamiliar,Sturnus vulgaris,0.5513,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.0968,-0.6852
+in:260903477,sound,1,unfamiliar,Cinnyris asiaticus,0.8138,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.199,-1.1329,1.6289
+in:261442923,sound,2,unfamiliar,Sturnus vulgaris,0.6761,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.6504,-0.388
+in:261861748,sound,1,unfamiliar,Sturnus vulgaris,0.6684,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1236,-1.0601,-0.1993
+in:261925498,sound,2,unfamiliar,Tyrannus melancholicus,0.7591,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.0369,1.9474
+in:266086007,sound,2,unfamiliar,Rupornis magnirostris,0.3999,TRUE,possible variant of a known species,,,0.3679,-2.791
+in:266126636,sound,2,unfamiliar,Turdus migratorius,0.3841,TRUE,possible variant of a known species,,,-2.1684,0.2033
+in:267775485,sound,2,unfamiliar,Sturnus vulgaris,0.79,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.1252,-0.9036
+in:267783144,sound,1,unfamiliar,Sturnus vulgaris,0.6296,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.3541,-0.4056
+in:269446349,sound,1,unfamiliar,Halcyon smyrnensis,0.8018,FALSE,"unknown candidate, not grouped",,,0.2607,-0.4613
+in:269922571,sound,2,unfamiliar,Sturnus vulgaris,0.6283,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.7079,-0.2147
+in:272266139,sound,2,unfamiliar,Halcyon smyrnensis,0.7056,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.5762,-0.7336
+in:273021078,sound,2,unfamiliar,Hypsipetes leucocephalus,0.6708,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.2162,-1.9938,-1.35
+in:275718356,sound,2,unfamiliar,Sturnus vulgaris,0.6024,FALSE,matched to a registry entry (recurring),UNKNOWN-002,,-0.1663,-0.9413
+in:276669586,sound,2,unfamiliar,Sturnus vulgaris,0.5524,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.9738,0.028
+in:280794394,sound,2,unfamiliar,Cracticus torquatus,0.7654,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,0.9404,-1.7293
+in:285590817,sound,2,unfamiliar,Sturnus vulgaris,0.5442,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,-0.3286,-0.9211
+in:291414800,sound,2,unfamiliar,Sturnus vulgaris,0.5339,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.2501,-0.5078
+in:294184043,sound,2,unfamiliar,Sturnus vulgaris,0.5358,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0244,-0.9315,0.0949
+in:299320876,sound,1,unfamiliar,Cracticus torquatus,0.8316,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1153,-0.2477,-0.2767
+in:312369845,sound,2,unfamiliar,Pycnonotus jocosus,0.3294,TRUE,possible variant of a known species,,,0.5218,1.0798
+in:312664987,sound,2,unfamiliar,Turdus migratorius,0.7114,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.8253,-0.2384
+in:316430200,sound,2,unfamiliar,Cracticus torquatus,0.3996,TRUE,possible variant of a known species,,,1.5964,-1.6471
+in:320363017,sound,2,unfamiliar,Pycnonotus jocosus,0.5135,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.7689,0.5801
+in:320510332,sound,2,unfamiliar,Psilopogon haemacephalus,0.6169,FALSE,"unknown candidate, not grouped",,,-0.0866,-0.0963
+in:323462156,sound,2,unfamiliar,Sturnus vulgaris,0.4868,TRUE,possible variant of a known species,,,-0.9763,0.131
+in:331889287,sound,2,unfamiliar,Corvus brachyrhynchos,0.6859,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.1727,-0.8267
+in:334569007,sound,2,unfamiliar,Dendrocitta vagabunda,0.7613,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,-0.783,0.5317
+in:334815627,sound,1,unfamiliar,Pycnonotus sinensis,0.5712,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.6773,-0.074
+in:335576398,sound,2,unfamiliar,Mimus polyglottos,0.6855,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.2206,-0.1721
+in:336781798,sound,2,unfamiliar,Mimus polyglottos,0.7603,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1387,-2.3048,-0.987
+in:338296358,sound,2,unfamiliar,Sturnus vulgaris,0.5913,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.2848,1.2275
+in:338943490,sound,2,unfamiliar,Sturnus vulgaris,0.5179,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.1689,0.2324
+in:339482265,sound,2,unfamiliar,Mimus polyglottos,0.719,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.0492,-0.8408
+in:339529793,sound,2,unfamiliar,Pycnonotus sinensis,0.3487,TRUE,possible variant of a known species,,,-1.3962,-0.4777
+in:340619795,sound,2,unfamiliar,Sturnus vulgaris,0.7695,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.6212,-1.4778
+in:341767801,sound,2,unfamiliar,Corvus brachyrhynchos,0.7065,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.0315,-1.734
+in:343015746,sound,2,unfamiliar,Corvus corax,0.7254,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.1085,-0.9454
+in:345357817,sound,2,unfamiliar,Agelaius phoeniceus,0.8543,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.05,-0.7215,-0.2523
+in:345469473,sound,2,unfamiliar,Laniarius ferrugineus,0.9253,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.3339,1.0788,-0.9207
+in:348740956,sound,2,unfamiliar,Hypsipetes leucocephalus,0.65,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.2185,-1.9065,-1.419
+in:349824051,sound,1,unfamiliar,Tyrannus melancholicus,0.7537,FALSE,"unknown candidate, not grouped",,,1.5498,2.4125
+in:352626550,sound,2,unfamiliar,Sturnus vulgaris,0.6484,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.7413,0.5678
+in:353239545,sound,1,unfamiliar,Orthotomus sutorius,0.5155,FALSE,"unknown candidate, not grouped",,,-1.4517,1.4088
+in:353326630,sound,1,unfamiliar,Halcyon smyrnensis,0.1611,TRUE,possible variant of a known species,,,-2.2167,-1.1486
+in:354187291,sound,1,unfamiliar,Sturnus vulgaris,0.7103,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.1425,0.0058,0.5854
+in:355353392,sound,1,unfamiliar,Sturnus vulgaris,0.733,FALSE,"unknown candidate, not grouped",,,0.7038,-0.0543
+in:358962924,sound,2,unfamiliar,Sturnus vulgaris,0.5685,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,-1.0071,-0.5408
+in:362999335,sound,2,unfamiliar,Corvus brachyrhynchos,0.562,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.1877,1.2603,-1.887
+in:365835837,sound,2,unfamiliar,Pycnonotus sinensis,0.6034,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.402,-0.3005
+in:366312604,sound,2,unfamiliar,Prosthemadera novaeseelandiae,0.6465,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.8398,-0.1983
+in:369151483,sound,1,unfamiliar,Spilornis cheela,0.7349,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.3509,0.5689
+in:376789564,sound,1,unfamiliar,Orthotomus sutorius,0.6492,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.2399,-1.0787,1.4318
+in:377704464,sound,1,unfamiliar,Hypothymis azurea,0.4974,TRUE,possible variant of a known species,,,-1.9326,0.7316
+in:377992838,sound,1,unfamiliar,Cinnyris asiaticus,0.8103,FALSE,"unknown candidate, not grouped",,,-0.7204,2.1038
+in:378514966,sound,2,unfamiliar,Laniarius ferrugineus,0.8186,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0528,1.3111,-1.2233
+in:380043108,sound,2,unfamiliar,Tyrannus melancholicus,0.6552,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0425,0.3847,2.1832
+in:382031465,sound,1,unfamiliar,Sturnus vulgaris,0.6333,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0474,-1.6144,-0.3301
+in:387148887,sound,1,unfamiliar,Orthotomus sutorius,0.8219,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.0512,0.4404,1.6745
+in:388223619,sound,2,unfamiliar,Corvus macrorhynchos,0.7744,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.1176,1.6065,-1.886
+in:388954510,sound,1,unfamiliar,Dicrurus paradiseus,0.8169,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.5927,1.7067
+in:390617954,sound,2,unfamiliar,Pycnonotus jocosus,0.7565,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,0.501,-1.0847
+in:390918496,sound,1,unfamiliar,Sturnus vulgaris,0.8706,FALSE,"unknown candidate, not grouped",,,-1.9579,0.1859
+in:39345105,sound,2,unfamiliar,Sturnus vulgaris,0.693,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.0329,-1.3013
+in:394621512,sound,2,unfamiliar,Halcyon smyrnensis,0.702,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-1.6036,0.442
+in:39751745,sound,2,unfamiliar,Mimus polyglottos,0.6339,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.6509,-0.0637
+in:397980226,sound,2,unfamiliar,Sturnus vulgaris,0.6472,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.3198,-0.1776
+in:403459223,sound,1,unfamiliar,Corvus brachyrhynchos,0.6032,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0631,0.9087,-0.4667
+in:403572384,sound,2,unfamiliar,Sturnus vulgaris,0.6041,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.3457,0.5914
+in:403695301,sound,1,unfamiliar,Cardinalis cardinalis,0.7734,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.3486,0.154,2.5055
+in:410269563,sound,2,unfamiliar,Sturnus vulgaris,0.4052,TRUE,possible variant of a known species,,,-1.5015,-0.1282
+in:410639449,sound,2,unfamiliar,Dicrurus paradiseus,0.7069,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,-0.6107,2.0852
+in:411094016,sound,2,unfamiliar,Sturnus vulgaris,0.5811,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.3177,0.2672
+in:413533071,sound,1,unfamiliar,Cracticus torquatus,0.8458,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.2529,0.1108
+in:414401368,sound,1,unfamiliar,Sturnus vulgaris,0.6061,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0366,-1.4968,-0.6111
+in:416523250,sound,2,unfamiliar,Sturnus vulgaris,0.6466,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,0.0053,-0.8591
+in:416897382,sound,1,unfamiliar,Psilopogon haemacephalus,0.6277,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.2234,1.1397
+in:417137813,sound,2,unfamiliar,Orthotomus sutorius,0.603,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.8603,1.2815
+in:418130279,sound,2,unfamiliar,Corvus brachyrhynchos,0.6506,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.3491,-1.8743
+in:420590095,sound,2,unfamiliar,Psilopogon haemacephalus,0.6453,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,-0.2151,1.0427
+in:42512836,sound,2,unfamiliar,Colluricincla harmonica,0.5127,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.8366,0.0704
+in:47456142,sound,2,unfamiliar,Sturnus vulgaris,0.6644,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.8175,-0.4438
+in:73298423,sound,2,unfamiliar,Corvus corax,0.6945,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.5559,-1.5722
+in:75688732,sound,2,unfamiliar,Spilornis cheela,0.6649,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,0.1242,0.809
+in:81976937,sound,2,unfamiliar,Pycnonotus sinensis,0.8236,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.018,-1.2959,-0.627
+in:82420541,sound,2,unfamiliar,Turdus merula,0.3756,TRUE,possible variant of a known species,,,-1.9783,0.0562
+in:82668772,sound,2,unfamiliar,Mimus polyglottos,0.8597,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1783,-1.8629,-1.4451
+in:85118765,sound,2,unfamiliar,Hypothymis azurea,0.8708,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0068,1.4022,2.1302
+in:88239529,sound,2,unfamiliar,Sturnus vulgaris,0.5873,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,-1.6447,-1.1577
+in:93672022,sound,2,unfamiliar,Spilornis cheela,0.8315,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0038,0.7723,2.0289
+xc:XC1004171,sound,1,unfamiliar,Laniarius ferrugineus,0.7027,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.2441,1.4564,0.4685
+xc:XC1004174,sound,1,unfamiliar,Eudynamys scolopaceus,0.7192,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.7515,0.1348
+xc:XC1004381,sound,2,unfamiliar,Orthotomus sutorius,0.5006,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,-0.917,0.9544
+xc:XC1010612,sound,2,unfamiliar,Corvus brachyrhynchos,0.5531,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0931,0.5541,-0.9208
+xc:XC1012440,sound,1,unfamiliar,Melospiza melodia,0.6784,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-2.2013,0.9639
+xc:XC1013375,sound,1,unfamiliar,Corvus brachyrhynchos,0.5381,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0,1.8196,-0.2947
+xc:XC1017009,sound,2,unfamiliar,Corvus corax,0.7727,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.4298,1.5726,-1.8912
+xc:XC1023471,sound,2,unfamiliar,Turdus migratorius,0.5917,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.3013,0.389
+xc:XC1024696,sound,2,unfamiliar,Sturnus vulgaris,0.9232,FALSE,"unknown candidate, not grouped",,,-0.5956,-0.3738
+xc:XC1036129,sound,2,unfamiliar,Eudynamys scolopaceus,0.7754,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-2.162,1.6401
+xc:XC1039794,sound,2,unfamiliar,Cracticus torquatus,0.8184,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.1422,1.1814,-1.3703
+xc:XC1040122,sound,1,unfamiliar,Eudynamys scolopaceus,0.7082,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.9212,1.243
+xc:XC1051531,sound,2,unfamiliar,Pycnonotus sinensis,0.6676,FALSE,"unknown candidate, not grouped",,,-0.1525,0.0235
+xc:XC1051802,sound,2,unfamiliar,Corvus brachyrhynchos,0.7311,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0,0.7867,-1.5956
+xc:XC1056550,sound,2,unfamiliar,Sturnus vulgaris,0.6733,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,-0.5985,-0.0202
+xc:XC1061214,sound,1,unfamiliar,Orthotomus sutorius,0.7617,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1375,-1.4029,1.4303
+xc:XC1062646,sound,2,unfamiliar,Cardinalis cardinalis,0.7752,FALSE,"unknown candidate, not grouped",,,-2.2398,1.4804
+xc:XC1074350,sound,2,unfamiliar,Dicrurus paradiseus,0.7586,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0827,1.6253,0.4858
+xc:XC1075927,sound,2,unfamiliar,Eudynamys scolopaceus,0.6011,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.1799,0.9376
+xc:XC1077722,sound,1,unfamiliar,Corvus brachyrhynchos,0.6577,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1592,0.736,-0.5399
+xc:XC1079639,sound,1,unfamiliar,Halcyon smyrnensis,0.8259,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,1.3234,-0.2293
+xc:XC1096578,sound,1,unfamiliar,Orthotomus sutorius,0.4798,TRUE,possible variant of a known species,,,-1.4333,1.2714
+xc:XC1100561,sound,1,unfamiliar,Eudynamys scolopaceus,0.5458,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.0476,1.379,0.9526
+xc:XC1103799,sound,2,unfamiliar,Orthotomus sutorius,0.5096,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.8942,0.9413
+xc:XC1104611,sound,2,unfamiliar,Dicrurus paradiseus,0.6014,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.7129,1.1305
+xc:XC1107332,sound,2,unfamiliar,Cracticus torquatus,0.9453,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.5907,-2.2327
+xc:XC1143710,sound,2,unfamiliar,Cracticus torquatus,0.5437,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.5609,-1.8714
+xc:XC115438,sound,2,unfamiliar,Sturnus vulgaris,0.8652,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.0026,1.2458
+xc:XC1154505,sound,2,unfamiliar,Sturnus vulgaris,0.5468,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-1.0941,0.1101
+xc:XC1182281,sound,2,unfamiliar,Cracticus torquatus,0.7927,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.3566,1.3473,-2.0233
+xc:XC1182941,sound,2,unfamiliar,Spilornis cheela,0.9504,FALSE,"unknown candidate, not grouped",,,0.9785,2.2672
+xc:XC1186843,sound,1,unfamiliar,Halcyon smyrnensis,0.7946,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.3361,0.1458,2.3934
+xc:XC1189947,sound,2,unfamiliar,Dicrurus paradiseus,0.5329,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,-0.5195,1.9454
+xc:XC123003,sound,1,unfamiliar,Cracticus torquatus,0.6285,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0252,0.7106,-0.5726
+xc:XC124407,sound,2,unfamiliar,Mimus polyglottos,0.8356,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1739,0.765,-0.0818
+xc:XC128359,sound,2,unfamiliar,Pycnonotus sinensis,0.785,FALSE,"unknown candidate, not grouped",,,-0.2932,0.9778
+xc:XC138098,sound,1,unfamiliar,Spilornis cheela,0.7313,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.8653,2.2782
+xc:XC140250,sound,1,unfamiliar,Sturnus vulgaris,0.6696,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.3983,1.7403,-0.7484
+xc:XC140692,sound,2,unfamiliar,Halcyon smyrnensis,0.7387,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.805,1.0024
+xc:XC141231,sound,1,unfamiliar,Sturnus vulgaris,0.5927,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-0.9606,-0.1919
+xc:XC146932,sound,1,unfamiliar,Cracticus torquatus,0.6849,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.2539,0.6436,-0.3151
+xc:XC152927,sound,1,unfamiliar,Pycnonotus sinensis,0.7969,FALSE,"unknown candidate, not grouped",,,-0.4097,0.9494
+xc:XC155372,sound,1,unfamiliar,Corvus brachyrhynchos,0.6816,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,2.1176,0.0708
+xc:XC157743,sound,1,unfamiliar,Pycnonotus sinensis,0.6682,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.5133,-0.8558
+xc:XC165980,sound,2,unfamiliar,Cracticus torquatus,0.7466,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,-0.0518,0.5304
+xc:XC168288,sound,1,unfamiliar,Orthotomus sutorius,0.8216,FALSE,"unknown candidate, not grouped",,,-1.6232,0.7666
+xc:XC171627,sound,1,unfamiliar,Hypothymis azurea,0.6858,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.4298,0.4926
+xc:XC177896,sound,1,unfamiliar,Hypothymis azurea,0.6941,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.4055,1.6487,2.1668
+xc:XC178252,sound,2,unfamiliar,Sturnus vulgaris,0.6885,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.9271,0.4492
+xc:XC178285,sound,2,unfamiliar,Halcyon smyrnensis,0.7633,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1112,-2.3159,-0.9576
+xc:XC178464,sound,2,unfamiliar,Halcyon smyrnensis,0.5364,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.0894,-1.2612
+xc:XC178655,sound,2,unfamiliar,Spilornis cheela,0.7138,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,-0.2367,0.8889
+xc:XC179946,sound,1,unfamiliar,Eudynamys scolopaceus,0.6539,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.2261,0.7914
+xc:XC181302,sound,1,unfamiliar,Sturnus vulgaris,0.8019,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1659,-0.1923,0.4463
+xc:XC192283,sound,2,unfamiliar,Corvus brachyrhynchos,0.7248,FALSE,"unknown candidate, not grouped",,,2.14,0.1046
+xc:XC19471,sound,2,unfamiliar,Hypsipetes leucocephalus,0.8265,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.0578,-1.7771,0.8696
+xc:XC196966,sound,1,unfamiliar,Dicrurus paradiseus,0.8219,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.326,1.6127,2.5248
+xc:XC197126,sound,1,unfamiliar,Spilornis cheela,0.6534,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.2441,0.9392,0.898
+xc:XC206366,sound,1,unfamiliar,Cracticus torquatus,0.5937,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.7806,-0.0368
+xc:XC206372,sound,1,unfamiliar,Eudynamys scolopaceus,0.8948,FALSE,"unknown candidate, not grouped",,,0.5925,1.7683
+xc:XC206611,sound,1,unfamiliar,Sturnus vulgaris,0.7183,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.5706,0.7141
+xc:XC206612,sound,1,unfamiliar,Prosthemadera novaeseelandiae,0.6437,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.1334,-0.7034
+xc:XC207026,sound,1,unfamiliar,Orthotomus sutorius,0.6208,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1901,-1.1543,1.8097
+xc:XC207139,sound,1,unfamiliar,Cinnyris asiaticus,0.7306,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.28,-2.0163,1.7892
+xc:XC207162,sound,1,unfamiliar,Sturnus vulgaris,0.9273,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.4292,1.8974,-0.8805
+xc:XC207653,sound,2,unfamiliar,Sturnus vulgaris,0.6684,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.612,1.1554
+xc:XC207929,sound,1,unfamiliar,Tyrannus melancholicus,0.6741,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0,-1.4813,0.7767
+xc:XC209361,sound,2,unfamiliar,Cisticola chiniana,0.6529,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.0003,1.9258
+xc:XC209495,sound,2,unfamiliar,Eudynamys scolopaceus,0.7207,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,1.692,2.0146
+xc:XC211619,sound,2,unfamiliar,Psilopogon haemacephalus,0.5078,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,0.3634,1.1681
+xc:XC237600,sound,1,unfamiliar,Sturnus vulgaris,0.7971,FALSE,"unknown candidate, not grouped",,,0.7268,1.0521
+xc:XC237602,sound,1,unfamiliar,Spilornis cheela,0.7827,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0,0.9452,1.1344
+xc:XC237686,sound,1,unfamiliar,Hypothymis azurea,0.6313,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.7369,0.6345
+xc:XC241400,sound,1,unfamiliar,Spilornis cheela,0.7196,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0,0.5783,2.0841
+xc:XC244928,sound,2,unfamiliar,Corvus brachyrhynchos,0.7124,FALSE,"unknown candidate, not grouped",,,0.3585,-1.0573
+xc:XC253048,sound,1,unfamiliar,Dicrurus paradiseus,0.6054,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.774,2.0328
+xc:XC255437,sound,1,unfamiliar,Halcyon smyrnensis,0.6991,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.3293,-0.173
+xc:XC256183,sound,1,unfamiliar,Psilopogon haemacephalus,0.5252,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.7422,1.4234
+xc:XC258975,sound,2,unfamiliar,Pycnonotus sinensis,0.7136,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.8751,0.6727
+xc:XC262849,sound,1,unfamiliar,Sturnus vulgaris,0.723,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.2572,0.534
+xc:XC264261,sound,2,unfamiliar,Mimus polyglottos,0.739,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.5748,-1.1448
+xc:XC265257,sound,1,unfamiliar,Sturnus vulgaris,0.8219,FALSE,"unknown candidate, not grouped",,,-1.6583,0.5591
+xc:XC266685,sound,2,unfamiliar,Psilopogon haemacephalus,0.731,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,1.2761,1.0138
+xc:XC266688,sound,2,unfamiliar,Psilopogon haemacephalus,0.4835,TRUE,possible variant of a known species,,,1.4868,1.5369
+xc:XC267077,sound,2,unfamiliar,Laniarius ferrugineus,0.6801,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-1.908,1.8887
+xc:XC267085,sound,2,unfamiliar,Cinnyris asiaticus,0.5043,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.8183,1.2894
+xc:XC267340,sound,2,unfamiliar,Eudynamys scolopaceus,0.7333,FALSE,"unknown candidate, not grouped",,,1.6643,1.0673
+xc:XC267346,sound,2,unfamiliar,Cinnyris asiaticus,0.5673,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,0.0359,1.3775
+xc:XC276717,sound,1,unfamiliar,Halcyon smyrnensis,0.8671,FALSE,"unknown candidate, not grouped",,,1.4693,1.5778
+xc:XC277459,sound,1,unfamiliar,Laniarius ferrugineus,0.6303,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.9966,-0.5323
+xc:XC278752,sound,2,unfamiliar,Cracticus torquatus,0.7238,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,-2.0282,-0.818
+xc:XC278927,sound,2,unfamiliar,Cinnyris asiaticus,0.5846,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.2243,1.426
+xc:XC282569,sound,1,unfamiliar,Halcyon smyrnensis,0.5193,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-2.4008,-1.0323
+xc:XC282588,sound,1,unfamiliar,Sturnus vulgaris,0.7326,FALSE,"unknown candidate, not grouped",,,-2.0066,0.2334
+xc:XC282624,sound,1,unfamiliar,Corvus brachyrhynchos,0.6721,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.4835,-0.7615
+xc:XC283132,sound,1,unfamiliar,Eudynamys scolopaceus,0.9038,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.1202,0.5512,0.4734
+xc:XC284528,sound,2,unfamiliar,Halcyon smyrnensis,0.6745,FALSE,matched to a registry entry (recurring),UNKNOWN-010,,0.4046,2.1118
+xc:XC284534,sound,2,unfamiliar,Eudynamys scolopaceus,0.7408,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.3865,1.1973
+xc:XC284850,sound,1,unfamiliar,Cinnyris asiaticus,0.6826,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0287,-0.9847,1.8629
+xc:XC284852,sound,1,unfamiliar,Orthotomus sutorius,0.7119,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.2587,1.9659
+xc:XC284853,sound,1,unfamiliar,Eudynamys scolopaceus,0.7746,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.1304,0.627,1.2929
+xc:XC286867,sound,1,unfamiliar,Sturnus vulgaris,0.5937,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.2658,-1.2244,1.6872
+xc:XC296426,sound,2,unfamiliar,Spilornis cheela,0.6025,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.7259,-0.1942
+xc:XC296427,sound,2,unfamiliar,Corvus brachyrhynchos,0.6608,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,0.4003,-1.243
+xc:XC296448,sound,2,unfamiliar,Psilopogon haemacephalus,0.6214,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,0.2743,1.4563
+xc:XC297128,sound,1,unfamiliar,Cardinalis cardinalis,0.6006,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0.1847,-0.0416,2.3467
+xc:XC298326,sound,2,unfamiliar,Cinnyris asiaticus,1.1255,FALSE,"unknown candidate, not grouped",,,-1.8431,1.867
+xc:XC302559,sound,2,unfamiliar,Corvus brachyrhynchos,0.7712,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.0102,0.6415,-1.3489
+xc:XC302748,sound,1,unfamiliar,Psilopogon haemacephalus,0.7855,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.4229,0.5725,0.5001
+xc:XC302752,sound,1,unfamiliar,Corvus brachyrhynchos,0.7181,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.2995,1.1229
+xc:XC307290,sound,2,unfamiliar,Halcyon smyrnensis,0.6596,FALSE,matched to a registry entry (recurring),UNKNOWN-010,,0.2056,2.3331
+xc:XC311933,sound,1,unfamiliar,Pycnonotus sinensis,0.9227,FALSE,"unknown candidate, not grouped",,,-0.6457,-0.5884
+xc:XC312771,sound,1,unfamiliar,Sturnus vulgaris,0.6755,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1348,-1.5143,0.2168
+xc:XC314995,sound,2,unfamiliar,Mimus polyglottos,0.6936,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,-1.5634,-0.3997
+xc:XC314996,sound,1,unfamiliar,Psilopogon haemacephalus,0.7249,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.251,1.7446,1.059
+xc:XC317261,sound,1,unfamiliar,Corvus brachyrhynchos,0.6157,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.0668,0.8612,-1.7671
+xc:XC317469,sound,2,unfamiliar,Cracticus torquatus,0.7451,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0848,1.2321,-1.8781
+xc:XC318814,sound,1,unfamiliar,Psilopogon haemacephalus,0.5752,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.2338,1.3347,1.2938
+xc:XC318992,sound,1,unfamiliar,Cracticus torquatus,0.7848,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.8331,0.9661
+xc:XC321358,sound,1,unfamiliar,Cinnyris asiaticus,0.8657,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.101,1.9497
+xc:XC321933,sound,2,unfamiliar,Hypothymis azurea,0.6413,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.755,2.1966
+xc:XC325427,sound,1,unfamiliar,Sturnus vulgaris,0.7581,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.889,-0.0704
+xc:XC325428,sound,1,unfamiliar,Sturnus vulgaris,0.7073,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1034,-1.1337,0.3619
+xc:XC32753,sound,2,unfamiliar,Hypsipetes leucocephalus,0.8097,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0157,-0.4997,0.0745
+xc:XC328065,sound,1,unfamiliar,Sturnus vulgaris,0.5825,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.4201,-0.8125
+xc:XC330053,sound,1,unfamiliar,Centropus sinensis,0.8138,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.6637,1.4715
+xc:XC331399,sound,2,unfamiliar,Cracticus torquatus,0.5921,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,1.6101,-0.5836
+xc:XC332453,sound,1,unfamiliar,Mimus polyglottos,0.6291,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0,-1.6364,0.3419
+xc:XC335661,sound,1,unfamiliar,Orthotomus sutorius,0.6184,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-0.6236,1.8968
+xc:XC335665,sound,1,unfamiliar,Psilopogon haemacephalus,0.7172,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.06,0.3159,1.0533
+xc:XC342685,sound,1,unfamiliar,Corvus brachyrhynchos,0.524,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1236,2.1626,0.0888
+xc:XC342686,sound,1,unfamiliar,Cinnyris asiaticus,0.5133,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.2399,-0.3902,1.5178
+xc:XC342687,sound,1,unfamiliar,Cinnyris asiaticus,0.6059,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.2385,-0.2981,1.4185
+xc:XC342688,sound,1,unfamiliar,Sturnus vulgaris,0.6675,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,2.0433,0.1461
+xc:XC343773,sound,1,unfamiliar,Eudynamys scolopaceus,0.5324,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1729,0.4804,-0.1614
+xc:XC345161,sound,1,unfamiliar,Sturnus vulgaris,0.5949,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.2138,-1.2193,1.1918
+xc:XC345162,sound,1,unfamiliar,Cinnyris asiaticus,0.6239,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0674,-1.1869,1.3476
+xc:XC349693,sound,2,unfamiliar,Corvus brachyrhynchos,0.6655,FALSE,"unknown candidate, not grouped",,,2.0922,0.1057
+xc:XC350048,sound,2,unfamiliar,Hypothymis azurea,0.7478,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,1.785,0.2914
+xc:XC357149,sound,1,unfamiliar,Psilopogon haemacephalus,0.479,TRUE,possible variant of a known species,,,0.0724,1.1926
+xc:XC357155,sound,1,unfamiliar,Psilopogon haemacephalus,0.479,TRUE,possible variant of a known species,,,0.0497,1.2136
+xc:XC362855,sound,1,unfamiliar,Sturnus vulgaris,0.6633,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.3409,0.5609
+xc:XC362967,sound,1,unfamiliar,Halcyon smyrnensis,0.5653,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.17,-0.1452
+xc:XC367072,sound,2,unfamiliar,Sturnus vulgaris,0.645,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.9019,0.186
+xc:XC373321,sound,1,unfamiliar,Pycnonotus sinensis,0.6628,FALSE,"unknown candidate, not grouped",,,-1.1244,0.8534
+xc:XC373343,sound,1,unfamiliar,Psilopogon haemacephalus,0.5391,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.284,0.5933,0.7404
+xc:XC386044,sound,1,unfamiliar,Cracticus torquatus,0.667,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.1613,1.5999,-1.8604
+xc:XC395053,sound,1,unfamiliar,Halcyon smyrnensis,0.7431,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,0.4927,2.0672
+xc:XC396544,sound,1,unfamiliar,Pycnonotus sinensis,0.6508,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0384,-1.3716,-0.4572
+xc:XC396843,sound,1,unfamiliar,Laniarius ferrugineus,0.6925,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.0476,1.716,1.0377
+xc:XC396844,sound,1,unfamiliar,Psilopogon haemacephalus,0.5733,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.2849,1.6734,0.9899
+xc:XC397017,sound,2,unfamiliar,Sturnus vulgaris,0.7352,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,-0.4026,0.909
+xc:XC400352,sound,2,unfamiliar,Mimus polyglottos,0.8149,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0,0.4194,1.9964
+xc:XC40036,sound,2,unfamiliar,Dendrocitta vagabunda,0.6425,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.7063,-0.7334
+xc:XC401960,sound,2,unfamiliar,Cinnyris asiaticus,0.7298,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.3543,1.2149
+xc:XC403162,sound,1,unfamiliar,Sturnus vulgaris,0.6832,FALSE,"unknown candidate, not grouped",,,-0.7758,1.6305
+xc:XC404358,sound,1,unfamiliar,Dicrurus paradiseus,0.9679,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.0953,1.634,2.0712
+xc:XC406116,sound,1,unfamiliar,Sturnus vulgaris,0.7013,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-2.0817,-0.9886
+xc:XC406117,sound,1,unfamiliar,Eudynamys scolopaceus,0.5245,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.1768,1.25,-2.2759
+xc:XC406118,sound,1,unfamiliar,Cracticus torquatus,0.7706,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-0.1056,0.157
+xc:XC406608,sound,1,unfamiliar,Psilopogon haemacephalus,0.5601,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0466,0.1988,0.6935
+xc:XC41390,sound,1,unfamiliar,Melospiza melodia,0.6147,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0368,-2.1537,-0.0132
+xc:XC418166,sound,1,unfamiliar,Sturnus vulgaris,0.7212,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.2448,1.2978,1.0018
+xc:XC422087,sound,1,unfamiliar,Sturnus vulgaris,0.7713,FALSE,"unknown candidate, not grouped",,,0.6855,-0.2421
+xc:XC425093,sound,1,unfamiliar,Sturnus vulgaris,0.6327,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.7241,-0.666
+xc:XC428555,sound,1,unfamiliar,Halcyon smyrnensis,0.6016,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-1.4385,-0.038
+xc:XC428562,sound,1,unfamiliar,Dicrurus paradiseus,0.6798,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.1918,-1.3882
+xc:XC431491,sound,1,unfamiliar,Spilornis cheela,0.769,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.621,1.5121
+xc:XC446405,sound,1,unfamiliar,Spilornis cheela,0.6582,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0375,-0.0751,-0.1546
+xc:XC446407,sound,2,unfamiliar,Hypothymis azurea,0.7483,FALSE,"unknown candidate, not grouped",,,1.6678,2.1867
+xc:XC454346,sound,1,unfamiliar,Corvus brachyrhynchos,0.774,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.1728,-0.8597
+xc:XC456318,sound,1,unfamiliar,Psilopogon haemacephalus,0.4289,TRUE,possible variant of a known species,,,-0.0265,1.1861
+xc:XC460758,sound,1,unfamiliar,Cracticus torquatus,0.6873,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1906,0.0358,0.745
+xc:XC464125,sound,2,unfamiliar,Sturnus vulgaris,0.7588,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,1.5295,0.0642
+xc:XC464137,sound,2,unfamiliar,Corvus brachyrhynchos,0.7255,FALSE,"unknown candidate, not grouped",,,2.0898,0.0589
+xc:XC464298,sound,1,unfamiliar,Spilornis cheela,0.825,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1598,-0.4137,0.0556
+xc:XC469475,sound,2,unfamiliar,Psilopogon haemacephalus,0.7524,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.4686,1.1884
+xc:XC474436,sound,1,unfamiliar,Eudynamys scolopaceus,0.7319,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1724,0.2044,0.1584
+xc:XC476696,sound,1,unfamiliar,Sturnus vulgaris,0.6687,FALSE,"unknown candidate, not grouped",,,-2.157,0.7483
+xc:XC477297,sound,1,unfamiliar,Eudynamys scolopaceus,0.7135,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.4372,1.6883
+xc:XC477314,sound,2,unfamiliar,Rupornis magnirostris,0.8412,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.3752,-1.4284
+xc:XC482856,sound,2,unfamiliar,Melospiza melodia,0.7868,FALSE,"unknown candidate, not grouped",,,-2.2959,0.786
+xc:XC485464,sound,2,unfamiliar,Cracticus torquatus,0.773,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.4951,-1.9885
+xc:XC490346,sound,2,unfamiliar,Psilopogon haemacephalus,0.7644,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.7001,1.0859
+xc:XC490493,sound,1,unfamiliar,Psilopogon haemacephalus,0.6508,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.1092,1.5933,1.258
+xc:XC491069,sound,1,unfamiliar,Orthotomus sutorius,0.6886,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,-1.8951,1.7784
+xc:XC491070,sound,1,unfamiliar,Spilornis cheela,0.634,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.2447,1.7223,1.8101
+xc:XC493778,sound,1,unfamiliar,Cardinalis cardinalis,0.8275,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.1189,-2.1991,1.5883
+xc:XC497154,sound,2,unfamiliar,Sturnus vulgaris,0.5807,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.9887,0.4864
+xc:XC497293,sound,1,unfamiliar,Halcyon smyrnensis,0.6261,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0035,-0.2969,0.2477
+xc:XC498560,sound,1,unfamiliar,Spilornis cheela,0.5633,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.1121,1.0777
+xc:XC500614,sound,1,unfamiliar,Hypothymis azurea,0.9182,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.3128,1.7292,1.8249
+xc:XC507432,sound,1,unfamiliar,Cracticus torquatus,0.7279,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.7905,0.9939
+xc:XC510664,sound,2,unfamiliar,Halcyon smyrnensis,0.8087,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.1454,1.1277,-0.2014
+xc:XC514815,sound,2,unfamiliar,Sturnus vulgaris,0.9877,FALSE,"unknown candidate, not grouped",,,-0.7958,-1.1322
+xc:XC519741,sound,1,unfamiliar,Psilopogon haemacephalus,0.6842,FALSE,"unknown candidate, not grouped",,,1.0596,1.492
+xc:XC519780,sound,1,unfamiliar,Phylloscopus nitidus,0.7525,FALSE,"unknown candidate, not grouped",,,-0.9022,2.2332
+xc:XC524190,sound,1,unfamiliar,Cracticus torquatus,0.788,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0.0088,1.5216,0.8519
+xc:XC524577,sound,1,unfamiliar,Eudynamys scolopaceus,0.9115,FALSE,"registry entry, found in batch 1",UNKNOWN-001,0.4131,1.5413,-2.264
+xc:XC537483,sound,1,unfamiliar,Orthotomus sutorius,0.7206,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1513,-1.5613,1.4551
+xc:XC537855,sound,1,unfamiliar,Sturnus vulgaris,0.6651,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1348,-1.6554,0.9375
+xc:XC538075,sound,1,unfamiliar,Eudynamys scolopaceus,0.7446,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1843,0.2401,0.1137
+xc:XC545721,sound,1,unfamiliar,Sturnus vulgaris,0.5419,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.2346,-0.6076
+xc:XC546081,sound,2,unfamiliar,Sturnus vulgaris,0.6287,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.4841,-0.3788
+xc:XC546881,sound,2,unfamiliar,Halcyon smyrnensis,0.6806,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.6649,2.3312
+xc:XC551477,sound,2,unfamiliar,Cinnyris asiaticus,0.8222,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,1.1041,1.4264
+xc:XC558396,sound,2,unfamiliar,Hypothymis azurea,0.7344,FALSE,matched to a registry entry (recurring),UNKNOWN-006,,1.7172,2.1319
+xc:XC568904,sound,1,unfamiliar,Corvus brachyrhynchos,0.706,FALSE,"registry entry, found in batch 1",UNKNOWN-002,0.1063,0.7634,-1.8347
+xc:XC569674,sound,1,unfamiliar,Orthotomus sutorius,0.7142,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0,-0.8982,0.9576
+xc:XC572556,sound,1,unfamiliar,Spilornis cheela,0.7154,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.4466,0.8351,1.2475
+xc:XC572627,sound,1,unfamiliar,Eudynamys scolopaceus,0.7708,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.1959,0.8814,1.2625
+xc:XC572628,sound,1,unfamiliar,Sturnus vulgaris,0.6921,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.416,0.8715,1.3758
+xc:XC572632,sound,1,unfamiliar,Eudynamys scolopaceus,0.6199,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.263,0.859,0.9181
+xc:XC572652,sound,1,unfamiliar,Sturnus vulgaris,0.6765,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.4481,0.9261,1.2823
+xc:XC572905,sound,1,unfamiliar,Sturnus vulgaris,0.5617,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.1243,-0.0117,-1.0184
+xc:XC574853,sound,1,unfamiliar,Eudynamys scolopaceus,0.7041,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.8582,0.4003
+xc:XC575109,sound,1,unfamiliar,Eudynamys scolopaceus,0.6541,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.2539,0.7284,-0.5228
+xc:XC575117,sound,1,unfamiliar,Pycnonotus sinensis,0.7479,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.2659,0.4308,0.5421
+xc:XC575163,sound,1,unfamiliar,Orthotomus sutorius,0.5157,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.7422,1.4102
+xc:XC575166,sound,1,unfamiliar,Orthotomus sutorius,0.4866,TRUE,possible variant of a known species,,,-1.723,1.3863
+xc:XC575179,sound,1,unfamiliar,Orthotomus sutorius,0.5651,FALSE,"unknown candidate, not grouped",,,-1.6967,1.4355
+xc:XC575191,sound,1,unfamiliar,Cardinalis cardinalis,0.6446,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-1.8428,1.2748
+xc:XC575196,sound,1,unfamiliar,Cracticus torquatus,0.8052,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0323,0.3712,0.6886
+xc:XC575202,sound,1,unfamiliar,Eudynamys scolopaceus,0.7426,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0176,0.4307,0.7464
+xc:XC576598,sound,1,unfamiliar,Psilopogon haemacephalus,0.5291,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.2659,-0.0687,0.6138
+xc:XC576602,sound,1,unfamiliar,Pycnonotus sinensis,0.6964,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.3387,-0.184,0.5828
+xc:XC576916,sound,1,unfamiliar,Sturnus vulgaris,0.7098,FALSE,"unknown candidate, not grouped",,,-1.8812,-0.1936
+xc:XC577650,sound,1,unfamiliar,Sturnus vulgaris,0.7052,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-1.7324,-1.0326
+xc:XC578227,sound,1,unfamiliar,Cinnyris asiaticus,0.521,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.3757,-0.3569,1.5589
+xc:XC583024,sound,1,unfamiliar,Sturnus vulgaris,0.6743,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0.1303,0.4506,-0.793
+xc:XC588116,sound,1,unfamiliar,Mimus polyglottos,0.7665,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.0932,-0.7934,0.8967
+xc:XC588117,sound,1,unfamiliar,Psilopogon haemacephalus,0.8708,FALSE,"unknown candidate, not grouped",,,-1.0093,1.3374
+xc:XC588122,sound,1,unfamiliar,Mimus polyglottos,0.7688,FALSE,"unknown candidate, not grouped",,,0.8739,0.342
+xc:XC588883,sound,2,unfamiliar,Orthotomus sutorius,0.5867,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.6953,0.9432
+xc:XC592441,sound,1,unfamiliar,Cinnyris asiaticus,0.6407,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.7868,1.196
+xc:XC592508,sound,1,unfamiliar,Dicrurus paradiseus,0.7209,FALSE,"registry entry, found in batch 1",UNKNOWN-005,0,0.9393,2.2137
+xc:XC592535,sound,1,unfamiliar,Psilopogon haemacephalus,0.8249,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.1499,1.0854,2.1365
+xc:XC592651,sound,1,unfamiliar,Melospiza melodia,0.8213,FALSE,"unknown candidate, not grouped",,,-0.9162,2.4535
+xc:XC592653,sound,1,unfamiliar,Tyrannus melancholicus,0.7811,FALSE,"unknown candidate, not grouped",,,-0.925,2.4487
+xc:XC592654,sound,1,unfamiliar,Melospiza melodia,0.9766,FALSE,"unknown candidate, not grouped",,,-0.9237,2.458
+xc:XC592725,sound,1,unfamiliar,Sturnus vulgaris,0.7639,FALSE,"unknown candidate, not grouped",,,-0.8788,2.2296
+xc:XC592872,sound,1,unfamiliar,Sturnus vulgaris,0.704,FALSE,"unknown candidate, not grouped",,,-0.9724,2.432
+xc:XC597376,sound,1,unfamiliar,Sturnus vulgaris,0.6357,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-1.059,-0.7391
+xc:XC600357,sound,2,unfamiliar,Cinnyris asiaticus,0.5835,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.0603,1.3738
+xc:XC605960,sound,1,unfamiliar,Psilopogon haemacephalus,0.5397,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.0805,1.7044
+xc:XC609405,sound,1,unfamiliar,Dendrocitta vagabunda,0.6478,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.3231,-0.7287
+xc:XC613908,sound,1,unfamiliar,Sturnus vulgaris,0.6962,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1901,-1.0476,2.025
+xc:XC614946,sound,1,unfamiliar,Cracticus torquatus,0.7041,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.1346,-2.1864,1.5675
+xc:XC615778,sound,1,unfamiliar,Psilopogon haemacephalus,0.465,TRUE,possible variant of a known species,,,-0.4778,1.5382
+xc:XC615780,sound,1,unfamiliar,Psilopogon haemacephalus,0.465,TRUE,possible variant of a known species,,,-0.4637,1.4618
+xc:XC615781,sound,1,unfamiliar,Cracticus torquatus,0.7041,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.2385,-2.166,1.5697
+xc:XC616965,sound,1,unfamiliar,Sturnus vulgaris,0.6591,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,1.6603,2.1089
+xc:XC617643,sound,1,unfamiliar,Telophorus zeylonus,1.0191,FALSE,"unknown candidate, not grouped",,,-2.2648,0.0126
+xc:XC624200,sound,2,unfamiliar,Tyrannus melancholicus,0.839,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.0811,1.5636
+xc:XC624646,sound,1,unfamiliar,Sturnus vulgaris,0.639,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1833,-1.06,1.9903
+xc:XC628438,sound,2,unfamiliar,Orthotomus sutorius,0.6158,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.9449,0.8805
+xc:XC633231,sound,1,unfamiliar,Sturnus vulgaris,0.6783,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-0.8161,0.4107
+xc:XC635070,sound,1,unfamiliar,Eudynamys scolopaceus,0.7115,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.4232,1.1781,1.1721
+xc:XC635072,sound,1,unfamiliar,Cinnyris asiaticus,0.518,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.1346,0.0602,1.791
+xc:XC635073,sound,1,unfamiliar,Mimus polyglottos,0.701,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-1.9583,0.4526
+xc:XC636028,sound,1,unfamiliar,Eudynamys scolopaceus,0.8265,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.0433,-0.1397
+xc:XC639179,sound,2,unfamiliar,Pycnonotus sinensis,0.7218,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,-0.3645,-0.3653
+xc:XC639220,sound,1,unfamiliar,Orthotomus sutorius,0.5578,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.2137,-1.0968,1.3006
+xc:XC643395,sound,2,unfamiliar,Dendrocitta vagabunda,0.7598,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0925,-0.7552,0.6418
+xc:XC668561,sound,1,unfamiliar,Mimus polyglottos,0.7263,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1849,-1.9194,-0.2583
+xc:XC670599,sound,1,unfamiliar,Sturnus vulgaris,0.517,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0,-0.1728,0.8235
+xc:XC682846,sound,1,unfamiliar,Corvus brachyrhynchos,0.5856,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.5563,-0.6062
+xc:XC683048,sound,1,unfamiliar,Dicrurus paradiseus,0.642,FALSE,"registry entry, found in batch 1",UNKNOWN-007,0,0.5101,-0.7926
+xc:XC683308,sound,1,unfamiliar,Sturnus vulgaris,0.6482,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.2002,-1.5211,1.473
+xc:XC686236,sound,2,unfamiliar,Cinnyris asiaticus,0.6828,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,1.7506,-0.2013
+xc:XC701529,sound,1,unfamiliar,Mimus polyglottos,0.804,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1034,-1.3408,1.4842
+xc:XC722890,sound,1,unfamiliar,Psilopogon haemacephalus,0.7079,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.455,0.8283,1.3395
+xc:XC724413,sound,2,unfamiliar,Dicrurus paradiseus,0.6264,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.2035,1.5978,1.0735
+xc:XC725557,sound,1,unfamiliar,Psilopogon haemacephalus,0.7079,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.3943,0.8075,1.29
+xc:XC725560,sound,1,unfamiliar,Cracticus torquatus,0.663,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.4768,-0.047
+xc:XC725971,sound,2,unfamiliar,Dicrurus paradiseus,0.7194,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.101,1.6996,1.5613
+xc:XC741496,sound,1,unfamiliar,Psilopogon haemacephalus,0.6272,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-0.7406,1.1825
+xc:XC741498,sound,1,unfamiliar,Cracticus torquatus,0.7636,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,1.7832,0.504
+xc:XC743611,sound,1,unfamiliar,Orthotomus sutorius,0.6743,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.4066,-1.1233,1.8794
+xc:XC753447,sound,2,unfamiliar,Sturnus vulgaris,0.7209,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,0.7356,-0.2657
+xc:XC754294,sound,2,unfamiliar,Cinnyris asiaticus,0.8265,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,1.0607,1.1045
+xc:XC754305,sound,2,unfamiliar,Orthotomus sutorius,0.6165,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.0307,1.9265
+xc:XC754343,sound,2,unfamiliar,Dendrocitta vagabunda,0.7967,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.2728,2.1045
+xc:XC754675,sound,2,unfamiliar,Corvus brachyrhynchos,0.5811,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.7129,-0.4239
+xc:XC754676,sound,2,unfamiliar,Dendrocitta vagabunda,0.7695,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.2864,-1.035
+xc:XC758836,sound,1,unfamiliar,Cinnyris asiaticus,0.5594,FALSE,"registry entry, found in batch 1",UNKNOWN-010,0,0.0151,1.8944
+xc:XC758839,sound,1,unfamiliar,Halcyon smyrnensis,0.7448,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-016,,-0.7381,2.0948
+xc:XC760790,sound,2,unfamiliar,Sturnus vulgaris,0.7755,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,1.2612,0.069
+xc:XC760942,sound,2,unfamiliar,Halcyon smyrnensis,0.6358,FALSE,"unknown candidate, not grouped",,,1.2116,-0.2529
+xc:XC761425,sound,2,unfamiliar,Halcyon smyrnensis,0.7593,FALSE,"unknown candidate, not grouped",,,2.1842,0.117
+xc:XC763950,sound,2,unfamiliar,Cinnyris asiaticus,0.5404,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-1.2084,1.3582
+xc:XC764068,sound,2,unfamiliar,Sturnus vulgaris,0.9046,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,1.5635,-0.9229
+xc:XC765961,sound,2,unfamiliar,Cracticus torquatus,0.7621,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.4578,1.3137,-1.9521
+xc:XC766805,sound,2,unfamiliar,Centropus sinensis,0.7583,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.3859,1.2686
+xc:XC768997,sound,2,unfamiliar,Halcyon smyrnensis,0.7244,FALSE,matched to a registry entry (recurring),UNKNOWN-008,,2.1558,0.127
+xc:XC775627,sound,2,unfamiliar,Corvus brachyrhynchos,0.7941,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,-0.2984,-1.6783
+xc:XC777495,sound,2,unfamiliar,Psilopogon haemacephalus,0.5369,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.2466,1.2396
+xc:XC777661,sound,2,unfamiliar,Halcyon smyrnensis,0.7812,FALSE,"unknown candidate, not grouped",,,2.1887,0.0332
+xc:XC779851,sound,1,unfamiliar,Sturnus vulgaris,0.8022,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.4724,1.3427
+xc:XC779881,sound,1,unfamiliar,Sturnus vulgaris,1.0343,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.1192,0.0375,0.7393
+xc:XC779882,sound,1,unfamiliar,Sturnus vulgaris,0.8413,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0466,0.0377,0.8453
+xc:XC783992,sound,2,unfamiliar,Corvus brachyrhynchos,0.5273,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.0065,0.7628,-1.5452
+xc:XC785360,sound,2,unfamiliar,Laniarius ferrugineus,0.8685,FALSE,"unknown candidate, not grouped",,,-1.8614,1.8518
+xc:XC790254,sound,1,unfamiliar,Pycnonotus sinensis,0.684,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.047,-1.1741,-0.4363
+xc:XC792294,sound,2,unfamiliar,Cinnyris asiaticus,0.5121,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-1.0028,1.4484
+xc:XC795207,sound,2,unfamiliar,Sturnus vulgaris,0.7426,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.0282,0.2689
+xc:XC795413,sound,2,unfamiliar,Halcyon smyrnensis,0.7583,FALSE,matched to a registry entry (recurring),UNKNOWN-007,,0.5834,-0.5299
+xc:XC795768,sound,2,unfamiliar,Halcyon smyrnensis,0.7803,FALSE,"unknown candidate, not grouped",,,1.2412,-0.1927
+xc:XC804864,sound,1,unfamiliar,Melospiza melodia,0.6442,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,-2.2464,0.7721
+xc:XC807478,sound,1,unfamiliar,Eudynamys scolopaceus,0.7526,FALSE,"registry entry, found in batch 1",UNKNOWN-004,0.059,1.0975,0.4124
+xc:XC808583,sound,1,unfamiliar,Psilopogon haemacephalus,0.5042,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.0014,-0.0409,0.7234
+xc:XC811532,sound,1,unfamiliar,Sturnus vulgaris,0.6289,FALSE,"registry entry, found in batch 1",UNKNOWN-012,0.2246,1.6682,-1.0626
+xc:XC811625,sound,1,unfamiliar,Dicrurus paradiseus,0.806,FALSE,"registry entry, found in batch 1",UNKNOWN-006,0.3634,1.5717,2.0275
+xc:XC834666,sound,1,unfamiliar,Orthotomus sutorius,0.5078,FALSE,"registry entry, found in batch 1",UNKNOWN-009,0.1014,-1.5598,1.3115
+xc:XC835668,sound,2,unfamiliar,Cracticus torquatus,0.7506,FALSE,matched to a registry entry (recurring),UNKNOWN-001,,1.4276,-1.9736
+xc:XC845230,sound,2,unfamiliar,Eudynamys scolopaceus,0.6548,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,1.1203,0.3843
+xc:XC85074,sound,2,unfamiliar,Turdus migratorius,0.8753,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-2.0904,-0.0703
+xc:XC857000,sound,2,unfamiliar,Orthotomus sutorius,0.6524,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.5982,1.0825
+xc:XC858394,sound,2,unfamiliar,Sturnus vulgaris,0.7611,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,1.4007,-1.159
+xc:XC871598,sound,1,unfamiliar,Eudynamys scolopaceus,0.8383,FALSE,"registry entry, found in batch 1",UNKNOWN-003,0.1294,1.0803,0.5893
+xc:XC872783,sound,2,unfamiliar,Dendrocitta vagabunda,0.6559,FALSE,matched to a registry entry (recurring),UNKNOWN-011,,-0.4001,1.3279
+xc:XC872786,sound,2,unfamiliar,Sturnus vulgaris,0.7053,FALSE,matched to a registry entry (recurring),UNKNOWN-012,,0.9262,-0.2665
+xc:XC875309,sound,2,unfamiliar,Psilopogon haemacephalus,0.6653,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.3091,0.8787
+xc:XC875448,sound,2,unfamiliar,Psilopogon haemacephalus,0.764,FALSE,"registry entry, found in batch 2",UNKNOWN-018,0.0434,1.304,0.768
+xc:XC891671,sound,2,unfamiliar,Hypothymis azurea,0.7102,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.7309,2.0694
+xc:XC891672,sound,2,unfamiliar,Orthotomus sutorius,0.6824,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-0.7249,2.0998
+xc:XC909485,sound,2,unfamiliar,Sturnus vulgaris,0.7147,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.3393,1.3388
+xc:XC910940,sound,2,unfamiliar,Cracticus torquatus,0.7486,FALSE,"registry entry, found in batch 2",UNKNOWN-016,0.2637,-1.8555,-1.4138
+xc:XC911673,sound,1,unfamiliar,Sturnus vulgaris,0.5835,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.1794,-0.282,1.3285
+xc:XC91560,sound,1,unfamiliar,Eudynamys scolopaceus,0.7187,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0496,0.154,0.3568
+xc:XC939132,sound,2,unfamiliar,Spilornis cheela,0.9191,FALSE,"unknown candidate, not grouped",,,0.4476,1.255
+xc:XC943760,sound,2,unfamiliar,Telophorus zeylonus,0.6634,FALSE,matched to a registry entry (recurring),UNKNOWN-004,,0.8737,0.4139
+xc:XC952739,sound,2,unfamiliar,Hypothymis azurea,0.696,FALSE,matched to a registry entry (recurring),UNKNOWN-005,,1.5228,0.6482
+xc:XC956003,sound,2,unfamiliar,Orthotomus sutorius,0.544,FALSE,matched to a registry entry (recurring),UNKNOWN-009,,-1.5262,1.4187
+xc:XC960239,sound,2,unfamiliar,Dicrurus paradiseus,0.709,FALSE,matched to a registry entry (recurring),UNKNOWN-003,,0.9955,0.2552
+xc:XC971295,sound,1,unfamiliar,Cardinalis cardinalis,0.8084,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-017,,0.8574,0.3476
+xc:XC972030,sound,2,unfamiliar,Sturnus vulgaris,0.8098,FALSE,"unknown candidate, not grouped",,,-0.9543,-0.2575
+xc:XC974963,sound,1,unfamiliar,Orthotomus sutorius,0.4388,TRUE,possible variant of a known species,,,-1.2568,1.2466
+xc:XC983348,sound,1,unfamiliar,Cracticus torquatus,0.7823,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-018,,0.638,1.9534
+xc:XC983659,sound,2,unfamiliar,Melospiza melodia,0.702,FALSE,"unknown candidate, not grouped",,,-2.1698,0.0746
+xc:XC984442,sound,1,unfamiliar,Cracticus torquatus,0.7638,FALSE,"registry entry, found in batch 1",UNKNOWN-008,0.0481,-0.8264,-0.5042
+xc:XC985931,sound,1,unfamiliar,Cracticus torquatus,0.6904,FALSE,"registry entry, found in batch 1",UNKNOWN-011,0.109,0.2484,1.4651
+xc:XC996566,sound,2,unfamiliar,Corvus corax,0.846,FALSE,"registry entry, found in batch 2",UNKNOWN-017,0.4526,1.6286,-2.0858
+in:100635370,photo,2,unfamiliar,Turdus merula,0.9034,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6382,-3.1371,-0.5488
+in:103928862,photo,2,unfamiliar,Telophorus zeylonus,0.7404,FALSE,"unknown candidate, not grouped",,,-2.1215,0.55
+in:104476232,photo,2,unfamiliar,Phylloscopus nitidus,0.9058,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.5434,-3.4216,-0.597
+in:107797629,photo,2,unfamiliar,Turdus merula,0.9173,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2763,2.7265,0.4973
+in:108223983,photo,2,unfamiliar,Agelaius phoeniceus,0.7017,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4733,1.7243,-0.4742
+in:111900568,photo,2,unfamiliar,Dendrocitta vagabunda,0.8913,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.1506,-4.647,-1.4749
+in:111913108,photo,2,unfamiliar,Centropus sinensis,0.9019,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5098,0.913,-2.6753
+in:112610177,photo,2,unfamiliar,Agelaius phoeniceus,0.5514,TRUE,possible variant of a known species,,,1.0747,0.9165
+in:122998609,photo,1,unfamiliar,Phylloscopus nitidus,1.0362,FALSE,"unknown candidate, not grouped",,,0.8583,-2.5626
+in:124462320,photo,2,unfamiliar,Turdus merula,0.6855,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3777,-0.2678,1.0019
+in:129128866,photo,2,unfamiliar,Phylloscopus nitidus,0.8889,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6094,-3.4223,-0.6386
+in:140030405,photo,1,unfamiliar,Myiopsitta monachus,0.8073,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,2.4413,0.7426
+in:148427616,photo,2,unfamiliar,Myiopsitta monachus,0.7206,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.217,1.79,1.1745
+in:15131774,photo,2,unfamiliar,Phylloscopus nitidus,0.9805,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2553,2.2287,-1.134
+in:153217319,photo,2,unfamiliar,Turdus migratorius,0.8226,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.1889,-4.6462,-1.3883
+in:159157487,photo,2,unfamiliar,Turdus migratorius,0.8527,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.2265,-4.5764,-1.7721
+in:167842715,photo,2,unfamiliar,Agelaius phoeniceus,0.7176,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.431,0.96,0.631
+in:169997107,photo,2,unfamiliar,Colluricincla harmonica,0.5751,TRUE,possible variant of a known species,,,0.7938,1.9155
+in:170092881,photo,2,unfamiliar,Turdus merula,0.6519,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3777,0.7554,0.6136
+in:171320313,photo,2,unfamiliar,Psilopogon haemacephalus,0.5313,TRUE,possible variant of a known species,,,1.5339,1.4553
+in:179462028,photo,2,unfamiliar,Phylloscopus nitidus,0.883,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6026,-3.2668,-0.7127
+in:192074461,photo,2,unfamiliar,Pitangus sulphuratus,0.5037,TRUE,possible variant of a known species,,,0.8008,1.739
+in:193760130,photo,2,unfamiliar,Phylloscopus nitidus,0.866,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.7101,-3.5795,-0.7707
+in:194815043,photo,2,unfamiliar,Pycnonotus barbatus,0.5452,TRUE,possible variant of a known species,,,0.4977,1.6551
+in:195970803,photo,2,unfamiliar,Laniarius ferrugineus,0.8168,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.5792,-3.0013,-0.5861
+in:196240404,photo,2,unfamiliar,Spilornis cheela,0.9692,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.417,1.6224,-1.3829
+in:199458392,photo,2,unfamiliar,Phylloscopus nitidus,0.7156,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.374,-0.3491,2.2247
+in:203339069,photo,2,unfamiliar,Turdus merula,0.6591,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5868,0.0525,1.7112
+in:206527074,photo,2,unfamiliar,Turdus merula,0.9721,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5367,1.2956,-2.3798
+in:206534601,photo,2,unfamiliar,Turdus merula,0.9026,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5688,1.2244,-2.4588
+in:210775318,photo,2,unfamiliar,Passer domesticus,0.7354,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4767,0.6526,0.8867
+in:215890629,photo,2,unfamiliar,Turdus merula,0.9167,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4759,0.9836,-2.1938
+in:218681137,photo,2,unfamiliar,Phylloscopus nitidus,0.9125,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.3377,-4.8324,-1.3481
+in:228797560,photo,2,unfamiliar,Passer domesticus,0.8779,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3917,1.9142,0.4404
+in:238156924,photo,2,unfamiliar,Agelaius phoeniceus,0.6271,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4804,0.2279,0.8832
+in:243891336,photo,1,unfamiliar,Myiopsitta monachus,0.8518,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,2.1945,-0.1387
+in:249560732,photo,1,unfamiliar,Agelaius phoeniceus,0.7693,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.8949,0.0569
+in:250548295,photo,1,unfamiliar,Psilopogon haemacephalus,0.5692,TRUE,possible variant of a known species,,,1.0672,1.7013
+in:251714497,photo,2,unfamiliar,Cinnyris asiaticus,0.5291,TRUE,possible variant of a known species,,,0.5862,1.9186
+in:253407635,photo,1,unfamiliar,Myiopsitta monachus,0.8762,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,2.7524,0.0627
+in:260903477,photo,1,unfamiliar,Phylloscopus collybita,0.583,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,0.5157,1.3328
+in:261861748,photo,1,unfamiliar,Phylloscopus nitidus,0.9785,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,3.3194,0.3964
+in:261925498,photo,2,unfamiliar,Agelaius phoeniceus,0.5558,TRUE,possible variant of a known species,,,1.7141,0.4784
+in:266086007,photo,2,unfamiliar,Myiopsitta monachus,0.6573,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4068,1.2029,0.9865
+in:266126636,photo,2,unfamiliar,Agelaius phoeniceus,0.8202,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4773,1.9813,-0.2864
+in:267775485,photo,2,unfamiliar,Agelaius phoeniceus,0.6039,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.354,1.7401,0.3148
+in:267783144,photo,1,unfamiliar,Turdus merula,0.9735,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.7895,-0.3902
+in:269446349,photo,1,unfamiliar,Halcyon smyrnensis,0.6465,FALSE,"unknown candidate, not grouped",,,-2.938,-0.1177
+in:269922571,photo,2,unfamiliar,Turdus merula,0.9052,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.6414,1.0721,-2.7311
+in:272266139,photo,2,unfamiliar,Passer domesticus,0.782,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3866,1.1537,0.3709
+in:273021078,photo,2,unfamiliar,Spilornis cheela,0.888,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5311,1.7104,-1.1503
+in:275718356,photo,2,unfamiliar,Turdus merula,0.9202,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.5138,-3.1034,-0.7145
+in:276669586,photo,2,unfamiliar,Agelaius phoeniceus,0.5452,TRUE,possible variant of a known species,,,1.5882,0.801
+in:280794394,photo,2,unfamiliar,Phylloscopus nitidus,1.0403,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.1991,1.0081,0.0176
+in:285590817,photo,2,unfamiliar,Turdus migratorius,0.9324,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.1454,-4.7104,-1.6315
+in:291414800,photo,2,unfamiliar,Turdus merula,0.9075,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4641,1.6871,-1.1968
+in:294184043,photo,2,unfamiliar,Phylloscopus nitidus,0.9724,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3021,2.4256,-0.7669
+in:312369845,photo,2,unfamiliar,Myiopsitta monachus,0.8717,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2036,2.9306,0.4284
+in:312664987,photo,2,unfamiliar,Cisticola chiniana,0.5811,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.6242,0.0665,1.4885
+in:316430200,photo,2,unfamiliar,Myiopsitta monachus,0.7346,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3178,3.0497,0.2389
+in:320363017,photo,2,unfamiliar,Myiopsitta monachus,0.7517,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3615,2.5063,-0.0786
+in:320510332,photo,2,unfamiliar,Myiopsitta monachus,0.8221,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3986,2.9781,0.2933
+in:323462156,photo,2,unfamiliar,Phylloscopus nitidus,1.1133,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3073,1.1582,-0.5832
+in:334569007,photo,2,unfamiliar,Corvus macrorhynchos,0.6033,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3274,0.5972,1.5807
+in:334815627,photo,1,unfamiliar,Agelaius phoeniceus,0.4588,TRUE,possible variant of a known species,,,1.3304,1.0167
+in:336781798,photo,2,unfamiliar,Phylloscopus nitidus,0.9373,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6795,-3.3502,-0.8718
+in:338296358,photo,2,unfamiliar,Turdus migratorius,0.7908,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2358,-1.0281,0.192
+in:338943490,photo,2,unfamiliar,Myiopsitta monachus,0.7901,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4849,3.0131,0.3452
+in:339482265,photo,2,unfamiliar,Agelaius phoeniceus,0.7188,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5508,-0.2239,1.3661
+in:339529793,photo,2,unfamiliar,Phylloscopus nitidus,0.9183,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4711,2.2308,-0.5946
+in:340619795,photo,2,unfamiliar,Turdus migratorius,0.8528,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.1083,-4.3539,-1.3558
+in:341767801,photo,2,unfamiliar,Centropus sinensis,0.7991,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4759,1.0055,-2.7852
+in:343015746,photo,2,unfamiliar,Spilornis cheela,0.8689,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4166,1.6969,-0.0388
+in:345357817,photo,2,unfamiliar,Turdus merula,0.6371,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4321,0.3876,1.3171
+in:345469473,photo,2,unfamiliar,Centropus sinensis,0.9476,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.6805,1.0078,-2.6119
+in:348740956,photo,2,unfamiliar,Spilornis cheela,0.7498,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0,-2.201,0.4388
+in:352626550,photo,2,unfamiliar,Myiopsitta monachus,0.9769,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3191,3.2806,0.5127
+in:353326630,photo,1,unfamiliar,Myiopsitta monachus,0.8353,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,3.0998,0.1279
+in:355353392,photo,1,unfamiliar,Tyrannus melancholicus,0.4814,TRUE,possible variant of a known species,,,1.0276,1.2728
+in:358962924,photo,2,unfamiliar,Phylloscopus nitidus,1.0372,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2201,1.0422,-0.3308
+in:365835837,photo,2,unfamiliar,Turdus merula,1.0291,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2839,1.0936,0.0682
+in:366312604,photo,2,unfamiliar,Phylloscopus nitidus,0.9713,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.298,0.1325,-0.4128
+in:377704464,photo,1,unfamiliar,Myiopsitta monachus,0.7288,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.3659,1.3591
+in:377992838,photo,1,unfamiliar,Myiopsitta monachus,0.7606,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,2.9542,0.2572
+in:378514966,photo,2,unfamiliar,Turdus merula,0.6408,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4947,-0.4303,1.5863
+in:388223619,photo,2,unfamiliar,Dendrocitta vagabunda,0.9349,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.2077,-4.5503,-1.7503
+in:388954510,photo,1,unfamiliar,Agelaius phoeniceus,0.6385,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,2.5303,0.2042
+in:390918496,photo,1,unfamiliar,Centropus sinensis,0.9726,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.1685,-2.6063
+in:39345105,photo,2,unfamiliar,Myiopsitta monachus,0.8268,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5712,1.7746,-1.1331
+in:394621512,photo,2,unfamiliar,Halcyon smyrnensis,0.3796,TRUE,possible variant of a known species,,,-2.9009,-0.0732
+in:39751745,photo,2,unfamiliar,Myiopsitta monachus,0.741,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.1154,1.789,1.1765
+in:400733275,photo,2,unfamiliar,Myiopsitta monachus,0.8991,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4372,1.8594,-0.8529
+in:403459223,photo,1,unfamiliar,Myiopsitta monachus,0.85,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,3.0475,0.0223
+in:403572384,photo,2,unfamiliar,Turdus merula,0.7356,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5923,-0.7928,1.261
+in:410269563,photo,2,unfamiliar,Agelaius phoeniceus,0.5591,TRUE,possible variant of a known species,,,1.1399,0.8486
+in:410639449,photo,2,unfamiliar,Phylloscopus nitidus,0.7533,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.0797,-1.8388,0.4202
+in:412601721,photo,1,unfamiliar,Laniarius ferrugineus,0.9394,FALSE,"unknown candidate, not grouped",,,-1.0658,0.9869
+in:413305010,photo,2,unfamiliar,Cisticola chiniana,0.5276,TRUE,possible variant of a known species,,,0.0481,1.5965
+in:413782896,photo,1,unfamiliar,Turdus merula,0.9479,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,-0.2969,-0.3575
+in:414401368,photo,1,unfamiliar,Spilornis cheela,0.966,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.8846,-1.0276
+in:416897382,photo,1,unfamiliar,Turdus merula,0.929,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.3823,0.6275
+in:417601886,photo,2,unfamiliar,Phylloscopus nitidus,0.842,FALSE,"unknown candidate, not grouped",,,-2.1571,0.5294
+in:418130279,photo,2,unfamiliar,Turdus migratorius,0.9255,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.2077,-4.4816,-1.5178
+in:418182312,photo,2,unfamiliar,Pitangus sulphuratus,0.805,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.1756,-1.3292,0.2722
+in:418262743,photo,2,unfamiliar,Phylloscopus nitidus,0.9472,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.2265,-4.6247,-1.6475
+in:418610568,photo,2,unfamiliar,Phylloscopus nitidus,0.7264,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5253,-0.4856,2.2547
+in:418757584,photo,2,unfamiliar,Phylloscopus nitidus,0.7265,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5845,-0.2976,2.1382
+in:418964515,photo,2,unfamiliar,Turdus merula,0.9894,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.4554,-3.3711,-0.4905
+in:419156751,photo,2,unfamiliar,Phylloscopus nitidus,0.7829,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4768,-0.4617,2.2928
+in:419166801,photo,2,unfamiliar,Phylloscopus nitidus,0.8773,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2877,0.3276,0.9805
+in:419311266,photo,2,unfamiliar,Phylloscopus nitidus,0.839,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.5199,-3.1939,-0.781
+in:419557935,photo,2,unfamiliar,Phylloscopus nitidus,0.8272,FALSE,"unknown candidate, not grouped",,,-2.0894,0.4502
+in:419723354,photo,2,unfamiliar,Phylloscopus nitidus,0.9589,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2961,0.5324,-2.3693
+in:419796658,photo,2,unfamiliar,Turdus merula,0.8374,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0,-1.7741,0.271
+in:419887039,photo,1,unfamiliar,Passer domesticus,0.8306,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,-1.645,0.5759
+in:419889186,photo,2,unfamiliar,Phylloscopus nitidus,0.926,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.0819,-4.3858,-1.2462
+in:419982463,photo,2,unfamiliar,Turdus merula,0.9475,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0.1503,-4.5277,-1.4679
+in:420085854,photo,2,unfamiliar,Turdus merula,0.791,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.1302,-0.1836,-0.3641
+in:420345967,photo,2,unfamiliar,Phylloscopus nitidus,0.831,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6064,-3.5202,-0.8187
+in:420424025,photo,2,unfamiliar,Psilopogon haemacephalus,0.7794,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3657,1.9721,0.832
+in:420520080,photo,2,unfamiliar,Phylloscopus nitidus,0.9031,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3595,2.4476,0.694
+in:420528650,photo,2,unfamiliar,Phylloscopus nitidus,0.8653,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6547,-3.2883,-0.6859
+in:420633531,photo,2,unfamiliar,Cisticola chiniana,0.7762,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.4608,-0.4561,2.2974
+in:420663354,photo,2,unfamiliar,Turdus merula,0.6729,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.471,-0.0285,1.8876
+in:420756952,photo,2,unfamiliar,Phylloscopus nitidus,0.9006,FALSE,"registry entry, found in batch 2",UNKNOWN-021,0.6382,-3.4598,-0.789
+in:420785955,photo,2,unfamiliar,Phylloscopus nitidus,0.8629,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2599,0.2889,0.9626
+in:420817561,photo,1,unfamiliar,Agelaius phoeniceus,0.7835,FALSE,reassessed: joined an entry found in batch 2,UNKNOWN-020,,1.802,0.0944
+in:42512836,photo,2,unfamiliar,Turdus merula,0.8645,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5781,1.801,-1.047
+in:47456142,photo,2,unfamiliar,Turdus merula,0.7731,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.5299,-0.5357,1.5028
+in:73298423,photo,2,unfamiliar,Phylloscopus nitidus,0.9399,FALSE,"registry entry, found in batch 2",UNKNOWN-019,0,-4.4345,-1.6589
+in:75688732,photo,2,unfamiliar,Turdus merula,0.9901,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.6003,1.1685,-2.4793
+in:81976937,photo,2,unfamiliar,Turdus merula,0.7874,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.6013,-0.5817,1.4606
+in:82420541,photo,2,unfamiliar,Psilopogon haemacephalus,0.6007,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3728,0.7275,0.8999
+in:82668772,photo,2,unfamiliar,Sturnus vulgaris,0.8698,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.3576,-0.1654,-0.247
+in:85118765,photo,2,unfamiliar,Laniarius ferrugineus,0.9396,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.498,1.8744,-1.0631
+in:88239529,photo,2,unfamiliar,Sturnus vulgaris,0.8817,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.2201,0.0214,-0.3983
+in:93672022,photo,2,unfamiliar,Phylloscopus nitidus,0.7303,FALSE,"registry entry, found in batch 2",UNKNOWN-020,0.566,0.515,1.8529
+ena:10,camera,2,unfamiliar,Eastern Chipmunk,1.0275,FALSE,"unknown candidate, not grouped",,,8.2045,-3.2404
+ena:107,camera,2,unfamiliar,Bobcat,0.6896,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.4787,0.3681
+ena:1095,camera,1,unfamiliar,Bobcat,0.8668,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0763,-8.166,1.021
+ena:1097,camera,1,unfamiliar,Bobcat,0.8622,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0522,-8.1478,1.0468
+ena:1099,camera,1,unfamiliar,Bobcat,0.8699,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0,-8.1379,1.0526
+ena:11,camera,2,unfamiliar,Eastern Chipmunk,1.0378,FALSE,"unknown candidate, not grouped",,,8.2191,-3.258
+ena:110,camera,2,unfamiliar,Eastern Gray Squirrel,0.6187,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.0135,0.1787
+ena:1100,camera,1,unfamiliar,Bobcat,0.8588,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0524,-8.1424,1.052
+ena:1101,camera,1,unfamiliar,Bobcat,0.8512,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.1068,-8.1418,1.0549
+ena:1186,camera,1,unfamiliar,Eastern Gray Squirrel,0.6363,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.0251,1.0346,0.2215
+ena:1187,camera,1,unfamiliar,Eastern Gray Squirrel,0.647,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.021,1.014,0.2038
+ena:1192,camera,1,unfamiliar,Eastern Fox Squirrel,1.0153,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.417,3.5577,-1.0706
+ena:12,camera,2,unfamiliar,Eastern Chipmunk,1.0296,FALSE,"unknown candidate, not grouped",,,8.3074,-3.3446
+ena:13,camera,2,unfamiliar,Eastern Chipmunk,1.09,FALSE,"unknown candidate, not grouped",,,8.2446,-3.2812
+ena:14,camera,1,unfamiliar,Eastern Fox Squirrel,0.6715,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.4967,3.4762,-1.0285
+ena:16,camera,1,unfamiliar,birdsofprey,0.5833,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5115,3.4516,-0.7768
+ena:17,camera,1,unfamiliar,Eastern Fox Squirrel,0.8368,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.4059,3.6486,-0.7658
+ena:18,camera,1,unfamiliar,birdsofprey,0.5832,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5289,3.434,-0.822
+ena:1878,camera,1,unfamiliar,Bobcat,0.6767,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.2951,0.842,-0.0315
+ena:19,camera,1,unfamiliar,Eastern Fox Squirrel,0.8047,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.4716,3.6429,-0.7881
+ena:2055,camera,1,unfamiliar,Bobcat,0.8769,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0,-2.8217,0.267
+ena:220,camera,1,unfamiliar,Eastern Gray Squirrel,0.6546,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.3941,2.0614,-1.5506
+ena:2873,camera,1,unfamiliar,Dog,0.8613,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5142,3.0697,-1.2665
+ena:2906,camera,1,unfamiliar,Eastern Fox Squirrel,0.671,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.595,3.3261,-1.1036
+ena:2907,camera,1,unfamiliar,Eastern Fox Squirrel,0.6933,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5606,3.3067,-1.0281
+ena:2976,camera,1,unfamiliar,Bobcat,0.5934,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.0012,-2.0747,-0.5264
+ena:3004,camera,1,unfamiliar,Eastern Gray Squirrel,0.6502,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.3739,1.4599,-0.8428
+ena:3024,camera,2,unfamiliar,Virginia Opossum,0.7794,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.1985,-0.3965
+ena:3028,camera,2,unfamiliar,Dog,0.7999,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.0368,-0.2857
+ena:3249,camera,2,unfamiliar,Bobcat,0.7763,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,0.0107,1.2319
+ena:3250,camera,2,unfamiliar,Bobcat,0.7462,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.0074,1.15
+ena:3254,camera,2,unfamiliar,Eastern Fox Squirrel,0.7047,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.2786,-2.388
+ena:3275,camera,2,unfamiliar,porcupine,0.4998,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.6462,1.0608
+ena:3276,camera,2,unfamiliar,porcupine,0.4982,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.6574,1.0563
+ena:3277,camera,2,unfamiliar,Bobcat,0.5351,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.5404,1.3094
+ena:3312,camera,2,unfamiliar,Bobcat,0.6575,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.4863,-2.2023
+ena:3313,camera,2,unfamiliar,Bobcat,0.676,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.4433,-2.2322
+ena:3319,camera,2,unfamiliar,Eastern Cottontail,0.5882,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,0.9098,0.0896
+ena:3339,camera,2,unfamiliar,Bobcat,0.594,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.519,1.2878
+ena:3340,camera,2,unfamiliar,Bobcat,0.7394,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9009,2.3107
+ena:3341,camera,2,unfamiliar,Bobcat,0.7242,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9264,2.3065
+ena:3342,camera,2,unfamiliar,Bobcat,0.7436,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8771,2.3593
+ena:3353,camera,2,unfamiliar,Eastern Fox Squirrel,0.7251,FALSE,"unknown candidate, not grouped",,,3.3832,-2.5952
+ena:3388,camera,2,unfamiliar,Bobcat,0.5717,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,0.9072,0.1344
+ena:3402,camera,2,unfamiliar,Bobcat,0.6907,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,0.1957,0.6933
+ena:3431,camera,2,unfamiliar,Eastern Fox Squirrel,0.6645,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.434,-2.5106
+ena:3432,camera,2,unfamiliar,Eastern Fox Squirrel,0.744,FALSE,"unknown candidate, not grouped",,,3.3913,-2.4764
+ena:3434,camera,2,unfamiliar,Eastern Fox Squirrel,0.7423,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.2154,-2.1032
+ena:3439,camera,2,unfamiliar,Eastern Fox Squirrel,0.8417,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.5148,-2.4785
+ena:3440,camera,2,unfamiliar,Eastern Fox Squirrel,0.774,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.2915,-2.3429
+ena:3442,camera,2,unfamiliar,Eastern Fox Squirrel,0.7516,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.4311,-2.4628
+ena:3457,camera,2,unfamiliar,Bobcat,0.4478,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6856,0.4058
+ena:3483,camera,2,unfamiliar,hare,0.7619,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.8529,0.459
+ena:3484,camera,2,unfamiliar,civet,0.934,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.9093,0.4033
+ena:3485,camera,2,unfamiliar,hare,0.8448,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1537,0.4198
+ena:3500,camera,2,unfamiliar,civet,0.5507,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.8855,1.2283
+ena:3514,camera,2,unfamiliar,Bobcat,0.4872,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7868,1.8216
+ena:3521,camera,2,unfamiliar,Bobcat,0.5793,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-4.0901,2.1264
+ena:3529,camera,2,unfamiliar,Bobcat,0.6133,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9345,1.9607
+ena:3531,camera,2,unfamiliar,Bobcat,0.586,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-4.0374,2.0526
+ena:3536,camera,2,unfamiliar,Bobcat,0.5869,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-4.0149,2.0782
+ena:3542,camera,2,unfamiliar,Bobcat,0.6669,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8195,1.858
+ena:3549,camera,2,unfamiliar,Bobcat,0.5964,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8866,1.9474
+ena:3551,camera,2,unfamiliar,Bobcat,0.6456,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8833,1.9295
+ena:3555,camera,2,unfamiliar,Bobcat,0.6435,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.878,1.9101
+ena:3564,camera,2,unfamiliar,Bobcat,0.5119,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7063,0.2057
+ena:3571,camera,2,unfamiliar,Bobcat,0.5461,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9109,1.9637
+ena:3572,camera,2,unfamiliar,Bobcat,0.611,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9428,2.0671
+ena:3574,camera,2,unfamiliar,Bobcat,0.5915,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.9661,2.0303
+ena:3575,camera,2,unfamiliar,Bobcat,0.4924,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7927,1.7789
+ena:3588,camera,2,unfamiliar,Eastern Gray Squirrel,0.6918,FALSE,"unknown candidate, not grouped",,,3.3941,-2.5073
+ena:3633,camera,2,unfamiliar,Eastern Cottontail,0.4238,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.2696,1.1422
+ena:3649,camera,2,unfamiliar,Eastern Fox Squirrel,0.688,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.4041,-2.5454
+ena:3652,camera,2,unfamiliar,Eastern Fox Squirrel,0.6935,FALSE,"unknown candidate, not grouped",,,3.4225,-2.4984
+ena:3654,camera,2,unfamiliar,Bobcat,0.7069,FALSE,"unknown candidate, not grouped",,,3.4519,-2.5197
+ena:3666,camera,1,unfamiliar,Bobcat,0.7288,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.279,-2.7576,0.3312
+ena:3668,camera,2,unfamiliar,Bobcat,0.5362,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.4195,1.0982
+ena:3685,camera,2,unfamiliar,Bobcat,0.932,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.5518,6.0291,-0.3217
+ena:3686,camera,2,unfamiliar,Bobcat,0.9276,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6246,6.0733,-0.3212
+ena:3815,camera,2,unfamiliar,porcupine,0.6345,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.0438,1.5447
+ena:3816,camera,2,unfamiliar,porcupine,0.5842,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.106,1.5705
+ena:3817,camera,2,unfamiliar,porcupine,0.5758,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.1625,1.4615
+ena:3868,camera,2,unfamiliar,Eastern Cottontail,0.5984,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.0953,1.5246
+ena:3870,camera,2,unfamiliar,porcupine,0.6212,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.081,1.5689
+ena:3872,camera,2,unfamiliar,porcupine,0.6164,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.122,1.4559
+ena:3940,camera,2,unfamiliar,porcupine,0.5813,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.1193,1.5138
+ena:3967,camera,1,unfamiliar,Bobcat,0.6164,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.0328,-0.5849,1.4526
+ena:3968,camera,1,unfamiliar,Bobcat,0.5657,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1724,-0.0507,1.5851
+ena:3971,camera,1,unfamiliar,Bobcat,0.6093,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2401,-0.1744,1.4817
+ena:4433,camera,1,unfamiliar,porcupine,0.6708,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.0216,-0.3441,1.3108
+ena:4444,camera,1,unfamiliar,Bobcat,0.6509,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1724,-2.8751,-0.5154
+ena:4953,camera,1,unfamiliar,oribi,0.9546,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1551,-0.9178,0.7505
+ena:5351,camera,1,unfamiliar,birdsofprey,0.6912,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5972,3.2959,-1.0625
+ena:5580,camera,1,unfamiliar,Eastern Cottontail,0.5307,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0,0.7814,-0.0327
+ena:5605,camera,1,unfamiliar,Bird,1.022,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5534,3.0238,-1.3573
+ena:5825,camera,2,unfamiliar,Bobcat,0.9345,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.6273,-0.5966
+ena:5832,camera,1,unfamiliar,Bobcat,0.6922,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5061,4.8083,-0.81
+ena:6112,camera,1,unfamiliar,Eastern Gray Squirrel,1.0734,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0916,-8.2972,0.6915
+ena:6115,camera,1,unfamiliar,Bobcat,1.0011,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0524,-8.2769,0.713
+ena:6116,camera,1,unfamiliar,Bird,1.0746,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.1202,-8.2793,0.7084
+ena:6119,camera,1,unfamiliar,Bird,1.0048,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0308,-8.2874,0.6959
+ena:6122,camera,1,unfamiliar,Bobcat,1.0602,FALSE,"registry entry, found in batch 1",UNKNOWN-015,0.0424,-8.2812,0.6786
+ena:62,camera,1,unfamiliar,Eastern Fox Squirrel,0.853,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5534,3.2917,-0.9842
+ena:6622,camera,2,unfamiliar,Bobcat,0.6405,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.1104,0.1097,-2.1213
+ena:6626,camera,2,unfamiliar,Bobcat,0.8011,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.22,4.8441,-0.8528
+ena:6628,camera,2,unfamiliar,Dog,0.7644,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.281,4.8496,-0.8723
+ena:6629,camera,2,unfamiliar,Bobcat,0.8292,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.387,4.8658,-0.8736
+ena:6632,camera,2,unfamiliar,Bobcat,0.8105,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.2538,4.8248,-0.851
+ena:6633,camera,2,unfamiliar,Eastern Fox Squirrel,0.7838,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,4.8252,-0.8381
+ena:6634,camera,2,unfamiliar,Bobcat,1.0119,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0,4.4619,-0.624
+ena:6649,camera,2,unfamiliar,Bobcat,0.4655,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.2196,0.1885
+ena:6652,camera,2,unfamiliar,Bobcat,0.752,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.9136,0.1844
+ena:6656,camera,2,unfamiliar,Bobcat,0.6173,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.2602,0.263
+ena:6709,camera,2,unfamiliar,Bobcat,0.6775,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.7922,0.3912
+ena:6712,camera,2,unfamiliar,Bobcat,0.5824,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.0933,0.2538
+ena:6732,camera,2,unfamiliar,Bobcat,0.6134,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.833,-1.0697
+ena:6752,camera,2,unfamiliar,Bobcat,0.7852,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.6258,3.1793
+ena:6756,camera,2,unfamiliar,Bobcat,0.782,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.6223,3.1764
+ena:6757,camera,2,unfamiliar,Bobcat,0.7547,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.6022,3.1605
+ena:6758,camera,2,unfamiliar,Bobcat,0.794,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.6088,3.1616
+ena:6760,camera,2,unfamiliar,Bobcat,0.7811,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.634,3.1879
+ena:6762,camera,2,unfamiliar,Bobcat,0.7451,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-8.5663,3.1217
+ena:6768,camera,2,unfamiliar,Bobcat,0.5027,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.4796,-0.6809
+ena:6771,camera,2,unfamiliar,Bobcat,0.6644,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.234,-0.3508
+ena:6773,camera,2,unfamiliar,Bobcat,0.7322,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1907,-0.1913
+ena:6781,camera,2,unfamiliar,Bobcat,0.7429,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1165,-0.4354
+ena:6791,camera,2,unfamiliar,Bobcat,0.6401,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1188,-0.4791
+ena:6792,camera,2,unfamiliar,Bobcat,0.6121,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1586,-0.4785
+ena:6801,camera,2,unfamiliar,Bobcat,0.6925,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,4.7802,-0.5779
+ena:6809,camera,2,unfamiliar,porcupine,0.5702,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.7563,1.0923
+ena:6811,camera,2,unfamiliar,Bobcat,0.5335,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.2924,-0.6909
+ena:6814,camera,2,unfamiliar,Bobcat,0.5161,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6015,-0.8754
+ena:6819,camera,2,unfamiliar,Bobcat,0.5519,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8097,-1.0091
+ena:682,camera,2,unfamiliar,Eastern Fox Squirrel,0.6824,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.1504,-1.773
+ena:6824,camera,2,unfamiliar,Bobcat,0.5668,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.1038,-0.6088
+ena:6828,camera,2,unfamiliar,Bobcat,0.6693,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.8321,-1.0147
+ena:6832,camera,2,unfamiliar,Bobcat,0.5608,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.5929,-0.8428
+ena:6841,camera,2,unfamiliar,Bobcat,0.7205,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.8866,-0.1093
+ena:6844,camera,2,unfamiliar,Bobcat,0.7029,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.8089,0.1844
+ena:6855,camera,2,unfamiliar,Bobcat,0.6266,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.9328,-0.3416
+ena:6861,camera,2,unfamiliar,Virginia Opossum,0.5983,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7615,-0.9645
+ena:6871,camera,2,unfamiliar,Bobcat,0.5002,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6474,-0.8037
+ena:6872,camera,2,unfamiliar,Bobcat,0.4945,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.668,-0.8025
+ena:6883,camera,2,unfamiliar,Bobcat,0.5097,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6326,-0.8397
+ena:6886,camera,2,unfamiliar,Bobcat,0.4769,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7031,-0.6953
+ena:6887,camera,2,unfamiliar,porcupine,0.4613,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.7432,1.0163
+ena:6891,camera,2,unfamiliar,Bobcat,0.475,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7123,-0.8333
+ena:6901,camera,2,unfamiliar,Bobcat,0.592,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7699,-0.9801
+ena:6905,camera,2,unfamiliar,Bobcat,0.7959,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7057,-0.9133
+ena:693,camera,1,unfamiliar,Bobcat,0.8417,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5621,3.314,-1.5977
+ena:6933,camera,2,unfamiliar,Bobcat,0.7252,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.4347,4.6216,-0.5186
+ena:6943,camera,2,unfamiliar,Bobcat,0.5205,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.7699,-0.4189
+ena:6948,camera,2,unfamiliar,Bobcat,0.7222,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,4.6501,-0.5461
+ena:6963,camera,2,unfamiliar,Eastern Fox Squirrel,0.7002,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,4.5387,-0.6505
+ena:6974,camera,2,unfamiliar,Bobcat,0.7438,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.4513,4.6857,-0.5615
+ena:6999,camera,2,unfamiliar,Bobcat,0.507,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.7187,-0.3642
+ena:7,camera,2,unfamiliar,Eastern Chipmunk,1.0558,FALSE,"unknown candidate, not grouped",,,8.2696,-3.3056
+ena:7013,camera,2,unfamiliar,Bobcat,0.562,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.5628,-0.4692
+ena:7038,camera,2,unfamiliar,Eastern Cottontail,0.5108,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.952,1.2131
+ena:7056,camera,2,unfamiliar,Bobcat,0.5803,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.6619,-0.3676
+ena:7070,camera,2,unfamiliar,Bobcat,0.6794,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.7885,-0.1883
+ena:7080,camera,2,unfamiliar,hare,0.606,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7462,0.2809
+ena:7084,camera,2,unfamiliar,hare,0.5459,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6693,0.2189
+ena:7087,camera,2,unfamiliar,Bobcat,0.5653,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6644,0.2007
+ena:7092,camera,2,unfamiliar,hare,0.5471,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.7142,0.1593
+ena:7093,camera,2,unfamiliar,Bobcat,0.5103,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6858,0.1622
+ena:7094,camera,2,unfamiliar,Bobcat,0.5558,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-3.6761,0.1311
+ena:7101,camera,2,unfamiliar,porcupine,0.6069,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.9302,1.1392
+ena:7192,camera,1,unfamiliar,Bobcat,0.7447,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1799,-1.8514,0.0131
+ena:7457,camera,1,unfamiliar,Bobcat,0.6659,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2659,-0.8698,1.3895
+ena:7505,camera,2,unfamiliar,Eastern Fox Squirrel,0.5408,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.3968,-0.9397
+ena:7592,camera,2,unfamiliar,Eastern Gray Squirrel,0.6716,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.4316,-0.8093
+ena:7610,camera,1,unfamiliar,Eastern Fox Squirrel,0.6404,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.5769,3.3988,-1.1628
+ena:7727,camera,2,unfamiliar,duikercommongrey,0.7231,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.4125,-0.6379
+ena:7908,camera,1,unfamiliar,Eastern Gray Squirrel,0.5482,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.3695,1.8953,-1.4969
+ena:8,camera,2,unfamiliar,Eastern Chipmunk,1.0541,FALSE,"unknown candidate, not grouped",,,8.246,-3.2821
+ena:8789,camera,2,unfamiliar,Eastern Fox Squirrel,0.7611,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.0638,1.867,-1.7421
+ena:8797,camera,2,unfamiliar,Bobcat,0.6873,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3823,0.2332,-1.9627
+ena:8832,camera,2,unfamiliar,Eastern Fox Squirrel,0.6208,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.8556,-1.8202
+ena:8835,camera,2,unfamiliar,Eastern Fox Squirrel,0.6218,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.7805,-1.7975
+ena:8837,camera,2,unfamiliar,Eastern Fox Squirrel,0.6167,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.9134,-1.7556
+ena:8870,camera,2,unfamiliar,Bobcat,0.5814,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.7413,-1.2865
+ena:8871,camera,2,unfamiliar,Bobcat,0.7069,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.2706,-1.4188
+ena:8872,camera,2,unfamiliar,Bobcat,0.6548,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.6491,-1.3999
+ena:8877,camera,2,unfamiliar,Bobcat,0.5816,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.107,-1.4844
+ena:8891,camera,2,unfamiliar,Bobcat,0.6369,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.1601,-1.4225
+ena:8915,camera,2,unfamiliar,Eastern Gray Squirrel,0.8273,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.3985,-0.7867
+ena:8917,camera,2,unfamiliar,Eastern Gray Squirrel,0.8404,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.3814,-0.8173
+ena:8922,camera,2,unfamiliar,Bobcat,0.932,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.2106,0.989,-1.8544
+ena:8925,camera,2,unfamiliar,Bobcat,0.7018,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5805,-1.3385
+ena:8943,camera,2,unfamiliar,Bobcat,0.6521,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.7623,-1.0662
+ena:8953,camera,2,unfamiliar,Bobcat,0.726,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5789,-1.2695
+ena:8956,camera,2,unfamiliar,Bobcat,0.6828,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.7831,-1.0521
+ena:8959,camera,2,unfamiliar,Bobcat,0.6843,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.6679,-1.1786
+ena:8975,camera,2,unfamiliar,Bobcat,0.6829,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.1987,1.6329,-1.685
+ena:8993,camera,2,unfamiliar,Bobcat,0.6893,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.0724,1.8149,-1.7033
+ena:9,camera,2,unfamiliar,Eastern Chipmunk,1.1051,FALSE,"unknown candidate, not grouped",,,8.1961,-3.2336
+ena:9041,camera,2,unfamiliar,Bobcat,0.6484,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5375,-1.3281
+ena:9045,camera,2,unfamiliar,Bobcat,0.6091,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5697,-1.2808
+ena:9056,camera,2,unfamiliar,Bobcat,0.7385,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5217,-1.3564
+ena:9063,camera,2,unfamiliar,porcupine,0.5715,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,0.774,0.2222
+ena:9065,camera,2,unfamiliar,porcupine,0.5593,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,0.8086,0.1756
+ena:9066,camera,2,unfamiliar,porcupine,0.5718,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.2605,1.5574
+ena:9083,camera,2,unfamiliar,Bobcat,0.8237,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5411,-1.3981
+ena:9116,camera,2,unfamiliar,Bobcat,0.977,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.0771,-0.0869,-1.6975
+ena:9151,camera,2,unfamiliar,Bobcat,1.0179,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.4652,-0.3396,-0.1993
+ena:9152,camera,2,unfamiliar,Bobcat,1.0496,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.4112,-0.3662,-0.0569
+ena:9154,camera,2,unfamiliar,Dog,0.8095,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.0766,-1.2171
+ena:9168,camera,2,unfamiliar,Bobcat,0.5123,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,0.7696,-0.3165
+ena:9180,camera,2,unfamiliar,Eastern Chipmunk,1.1369,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.4213,-0.3773,1.4589
+ena:9186,camera,2,unfamiliar,Woodchuck,0.7263,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,2.9736,-1.3427
+ena:9195,camera,2,unfamiliar,Eastern Fox Squirrel,0.7685,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,2.9677,-1.2221
+ena:9213,camera,2,unfamiliar,Eastern Fox Squirrel,0.8425,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,2.939,-1.323
+ena:9217,camera,2,unfamiliar,Bobcat,0.8274,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.5339,-1.3838
+ena:9218,camera,2,unfamiliar,Bobcat,0.7869,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,0.3242,-0.492
+ena:9234,camera,2,unfamiliar,Eastern Fox Squirrel,0.6795,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,3.0486,-1.2496
+ena:9239,camera,2,unfamiliar,Bobcat,0.6309,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3086,0.3263,-1.9318
+ena:9245,camera,2,unfamiliar,Bobcat,0.9309,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.0351,-0.2862,-1.3935
+ena:9247,camera,2,unfamiliar,Eastern Fox Squirrel,0.7739,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.3588,-1.8268
+ena:9252,camera,2,unfamiliar,Eastern Gray Squirrel,0.6242,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.5732,-1.2792
+ena:9265,camera,2,unfamiliar,Bobcat,0.6366,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.2751,0.3832,-1.9862
+ena:9269,camera,2,unfamiliar,Bobcat,0.7089,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3528,0.4416,-1.8983
+ena:9278,camera,2,unfamiliar,Bobcat,0.7489,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.4871,0.2604,-1.8349
+ena:9281,camera,2,unfamiliar,Bobcat,0.7389,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.0827,0.0642,-1.5251
+ena:9328,camera,2,unfamiliar,Bobcat,0.6574,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0,0.5284,-0.5617
+ena:9351,camera,2,unfamiliar,Bobcat,0.716,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3117,0.2254,-1.7733
+ena:9354,camera,2,unfamiliar,Bobcat,0.6744,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.4485,0.3582,-1.9142
+ena:9356,camera,2,unfamiliar,Bobcat,0.7221,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.4242,0.1854,-1.9007
+ena:9369,camera,2,unfamiliar,Bobcat,0.7083,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.1208,-0.8996
+ena:9371,camera,2,unfamiliar,Bobcat,0.8103,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.398,-1.2748
+ena:9388,camera,2,unfamiliar,Eastern Fox Squirrel,0.5719,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,2.6139,-1.8355
+ena:9399,camera,2,unfamiliar,Eastern Fox Squirrel,0.7104,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.6196,-1.925
+ena:9400,camera,2,unfamiliar,Eastern Fox Squirrel,0.8506,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.155,1.4718,-1.9078
+ena:9401,camera,2,unfamiliar,Bobcat,0.7435,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.8163,0.1519
+ena:9404,camera,2,unfamiliar,Bobcat,0.5964,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.0152,-2.0816
+ena:9409,camera,2,unfamiliar,Bobcat,0.6145,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,0.0226,-2.012
+ena:9411,camera,2,unfamiliar,Bobcat,0.5422,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.1725,-0.8658
+ena:9428,camera,2,unfamiliar,Eastern Fox Squirrel,0.849,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.2106,1.6469,-1.9021
+ena:9449,camera,2,unfamiliar,Bobcat,0.7087,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.6975,-1.1244
+ena:9450,camera,2,unfamiliar,Bobcat,0.5928,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.7479,-1.111
+ena:9459,camera,2,unfamiliar,Bobcat,0.6422,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.0192,-2.0492
+ena:9462,camera,2,unfamiliar,Bobcat,0.5723,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,0.1073,-1.9671
+ena:9466,camera,2,unfamiliar,Bobcat,0.7131,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.372,0.1934,-1.8256
+ena:9475,camera,2,unfamiliar,Eastern Fox Squirrel,0.8905,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3004,1.5734,-1.919
+ena:9520,camera,2,unfamiliar,Eastern Gray Squirrel,0.7851,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.5112,-1.2307
+ena:9542,camera,2,unfamiliar,Bobcat,0.7941,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.3325,-0.3228,-0.2702
+ena:9545,camera,2,unfamiliar,Bobcat,0.7473,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.3811,-0.2321
+ena:9546,camera,2,unfamiliar,Bobcat,0.6251,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.2151,0.28,-1.591
+ena:9549,camera,2,unfamiliar,Bobcat,0.751,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.3357,-0.2135
+ena:9576,camera,2,unfamiliar,Bobcat,0.936,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-0.3572,-0.212
+ena:9598,camera,2,unfamiliar,Bobcat,0.7484,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.1522,-0.3034,-0.2907
+ena:9608,camera,2,unfamiliar,Bobcat,1.0697,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.3614,-0.3983,-0.1932
+ena:9615,camera,2,unfamiliar,Eastern Fox Squirrel,0.9661,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,1.4246,-0.8485
+ena:9641,camera,2,unfamiliar,Eastern Gray Squirrel,0.6115,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.1752,1.8521,-1.8277
+ena:9643,camera,2,unfamiliar,Bobcat,0.6689,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.4026,0.2367,-1.8305
+ena:9660,camera,2,unfamiliar,hyenaspotted,1.1492,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.5098,-0.4033,-0.064
+ena:9667,camera,2,unfamiliar,Bobcat,0.7539,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3151,-0.0261,-1.6565
+ena:9669,camera,2,unfamiliar,Bobcat,0.7378,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.2125,-0.0013,-1.7374
+ena:9670,camera,2,unfamiliar,Bobcat,0.8132,FALSE,"registry entry, found in batch 2",UNKNOWN-024,0.3321,0.0656,-1.6982
+kru:KRU_S1#1#1#47,camera,2,unfamiliar,nyala,0.7249,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,6.5847,-0.0886
+kru:KRU_S1#1#1#57,camera,2,unfamiliar,monkeyvervet,0.6131,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.653,6.7214,-0.2621
+kru:KRU_S1#1#1#62,camera,2,unfamiliar,Eastern Chipmunk,1.1415,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.291,6.4651,1.9425
+kru:KRU_S1#1#1#66,camera,2,unfamiliar,zebraburchells,1.1159,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.3159,6.4261,1.9256
+kru:KRU_S1#10#1#11,camera,2,unfamiliar,Eastern Chipmunk,1.0718,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0,-0.3772,0.2507
+kru:KRU_S1#10#1#13,camera,2,unfamiliar,birdother,1.0819,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.2796,6.3289,1.9839
+kru:KRU_S1#11#1#9,camera,2,unfamiliar,hare,0.556,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.9925,2.2701
+kru:KRU_S1#11#1#11,camera,2,unfamiliar,porcupine,0.5462,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3419,2.4744
+kru:KRU_S1#11#1#12,camera,2,unfamiliar,porcupine,0.4615,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3295,2.4249
+kru:KRU_S1#11#1#35,camera,2,unfamiliar,porcupine,0.3862,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.342,2.3924
+kru:KRU_S1#11#1#47,camera,2,unfamiliar,porcupine,0.462,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3728,2.3963
+kru:KRU_S1#11#1#72,camera,2,unfamiliar,hare,0.5634,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.8452,2.2509
+kru:KRU_S1#11#1#73,camera,2,unfamiliar,foxbateared,0.467,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.5213,2.3443
+kru:KRU_S1#11#1#76,camera,2,unfamiliar,porcupine,0.4383,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3558,2.3571
+kru:KRU_S1#11#1#81,camera,2,unfamiliar,hyenaspotted,0.9294,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.4036,2.3645
+kru:KRU_S1#11#1#86,camera,2,unfamiliar,porcupine,0.4155,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3465,2.383
+kru:KRU_S1#11#1#87,camera,2,unfamiliar,hyenaspotted,0.6692,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.2875,2.4334
+kru:KRU_S1#11#1#103,camera,2,unfamiliar,dikdik,0.8096,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.3144,6.4484,1.9292
+kru:KRU_S1#11#1#106,camera,2,unfamiliar,jackalsidestriped,0.6536,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2779,2.3665
+kru:KRU_S1#11#1#122,camera,2,unfamiliar,jackalsidestriped,0.8222,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.24,2.4083
+kru:KRU_S1#11#1#128,camera,2,unfamiliar,jackalsidestriped,0.6749,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2299,2.3998
+kru:KRU_S1#11#1#134,camera,2,unfamiliar,zebraburchells,0.9531,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.2796,6.3569,1.8437
+kru:KRU_S1#11#1#139,camera,2,unfamiliar,civet,0.5704,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.2717,1.9473
+kru:KRU_S1#13#1#25,camera,2,unfamiliar,porcupine,0.5677,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.0033,1.5785
+kru:KRU_S1#13#1#30,camera,2,unfamiliar,zebraburchells,0.9284,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.3159,6.3987,1.9292
+kru:KRU_S1#13#1#34,camera,2,unfamiliar,zebraburchells,1.0365,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.4219,6.3878,1.894
+kru:KRU_S1#16#1#53,camera,2,unfamiliar,birdother,1.0046,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0,6.1922,1.7998
+kru:KRU_S1#19#1#52,camera,2,unfamiliar,jackalsidestriped,0.6593,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2566,1.7846
+kru:KRU_S1#19#1#55,camera,2,unfamiliar,giraffe,0.6768,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2887,1.6662
+kru:KRU_S1#19#1#62,camera,2,unfamiliar,Bobcat,0.6657,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2439,1.6932
+kru:KRU_S1#2#1#22,camera,2,unfamiliar,monkeyvervet,0.8577,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6588,6.8879,-0.3858
+kru:KRU_S1#2#1#36,camera,2,unfamiliar,monkeyvervet,0.7837,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6161,6.9017,-0.44
+kru:KRU_S1#2#1#61,camera,2,unfamiliar,zebraburchells,1.0206,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.3701,6.4915,1.8904
+kru:KRU_S1#20#1#36,camera,2,unfamiliar,hare,0.6827,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.7322,2.0095
+kru:KRU_S1#21#1#62,camera,1,unfamiliar,birdsofprey,0.6979,FALSE,"registry entry, found in batch 1",UNKNOWN-014,0.488,3.3886,-0.7542
+kru:KRU_S1#22#1#15,camera,2,unfamiliar,nyala,0.7718,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6438,6.5108,-0.0018
+kru:KRU_S1#22#1#85,camera,1,unfamiliar,aardvarkantbear,0.4647,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2872,-1.6027,1.7569
+kru:KRU_S1#23#1#37,camera,2,unfamiliar,wilddog,0.7615,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6329,6.3117,-0.4228
+kru:KRU_S1#27#1#94,camera,2,unfamiliar,Bobcat,1.0069,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.3434,-2.0613,2.5795
+kru:KRU_S1#30#1#10,camera,2,unfamiliar,Bobcat,0.7938,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.62,0.644
+kru:KRU_S1#30#1#16,camera,2,unfamiliar,porcupine,0.4243,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.3185,2.3853
+kru:KRU_S1#34#1#49,camera,2,unfamiliar,hare,0.8358,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.4847,0.8978
+kru:KRU_S1#42#1#6,camera,2,unfamiliar,Bobcat,1.0703,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.2782,6.418,1.9185
+kru:KRU_S1#42#1#61,camera,2,unfamiliar,wilddog,0.7041,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6228,6.4708,-0.143
+kru:KRU_S1#42#1#62,camera,2,unfamiliar,birdother,0.7361,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6246,6.5177,-0.1569
+kru:KRU_S1#42#1#75,camera,2,unfamiliar,giraffe,0.8549,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.7496,1.6183
+kru:KRU_S1#43#1#6,camera,2,unfamiliar,hare,0.7078,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.1891,1.6657
+kru:KRU_S1#43#1#20,camera,1,unfamiliar,Bobcat,0.7697,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2787,-2.249,1.7518
+kru:KRU_S1#44#1#11,camera,1,unfamiliar,Bobcat,0.6343,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1804,-3.6269,-0.064
+kru:KRU_S1#44#1#12,camera,1,unfamiliar,Bobcat,0.6539,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.074,-3.6824,-0.2057
+kru:KRU_S1#45#1#298,camera,1,unfamiliar,hare,0.56,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2985,-2.4355,1.4203
+kru:KRU_S1#45#1#318,camera,1,unfamiliar,klipspringer,0.461,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2634,-2.5275,1.497
+kru:KRU_S1#47#1#46,camera,2,unfamiliar,Bobcat,0.74,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.2542,2.3593
+kru:KRU_S1#47#1#48,camera,2,unfamiliar,birdother,0.8041,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.2349,6.4782,1.7683
+kru:KRU_S1#47#1#52,camera,2,unfamiliar,birdother,0.6987,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6837,6.2942,-0.2286
+kru:KRU_S1#47#1#57,camera,2,unfamiliar,birdother,0.7854,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6588,6.8135,-0.351
+kru:KRU_S1#47#1#60,camera,2,unfamiliar,civet,0.3606,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-1.0258,1.5551
+kru:KRU_S1#47#1#61,camera,2,unfamiliar,zebraburchells,1.0045,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.3563,6.364,1.8638
+kru:KRU_S1#48#1#24,camera,2,unfamiliar,hyenaspotted,1.1273,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.4264,-1.9768,2.5846
+kru:KRU_S1#48#1#25,camera,2,unfamiliar,hyenaspotted,1.0684,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.3614,-2.0949,2.5836
+kru:KRU_S1#5#1#9,camera,1,unfamiliar,hare,0.564,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3718,-2.1339,1.435
+kru:KRU_S1#5#1#13,camera,1,unfamiliar,hare,0.7322,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2727,-2.4308,0.9803
+kru:KRU_S1#5#1#16,camera,1,unfamiliar,hare,0.8052,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.0743,-2.4486,0.9529
+kru:KRU_S1#5#1#19,camera,1,unfamiliar,hare,0.5627,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3516,-2.1094,1.3823
+kru:KRU_S1#5#1#80,camera,1,unfamiliar,jackalsidestriped,0.4703,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2952,-1.8438,1.7159
+kru:KRU_S1#5#1#105,camera,1,unfamiliar,aardvarkantbear,0.5098,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3713,-1.5673,1.8069
+kru:KRU_S1#5#1#142,camera,1,unfamiliar,hare,0.5976,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3373,-2.3812,1.5662
+kru:KRU_S1#5#1#155,camera,1,unfamiliar,porcupine,0.6989,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3108,-1.3753,2.1086
+kru:KRU_S1#5#1#163,camera,2,unfamiliar,zebraburchells,0.874,FALSE,"registry entry, found in batch 2",UNKNOWN-022,0.4197,6.3956,1.8618
+kru:KRU_S1#5#1#167,camera,1,unfamiliar,hare,0.855,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2672,-2.4501,0.96
+kru:KRU_S1#7#1#10,camera,2,unfamiliar,wilddog,0.7119,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,6.4573,-0.2221
+kru:KRU_S1#7#1#53,camera,1,unfamiliar,wilddog,0.6646,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.2125,6.4222,-0.0903
+kru:KRU_S1#7#1#66,camera,1,unfamiliar,hare,0.8154,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.1882,-3.5389,0.4523
+kru:KRU_S1#7#1#76,camera,1,unfamiliar,wilddog,0.6765,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.041,6.4635,-0.1682
+kru:KRU_S1#7#1#87,camera,2,unfamiliar,Dog,1.056,FALSE,"registry entry, found in batch 2",UNKNOWN-025,0.5058,-0.3368,-0.1631
+kru:KRU_S1#7#1#140,camera,1,unfamiliar,aardvarkantbear,0.4811,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3338,-1.5055,1.7928
+kru:KRU_S1#7#1#146,camera,1,unfamiliar,Bobcat,0.6428,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.417,-2.2941,1.6308
+kru:KRU_S1#7#1#160,camera,1,unfamiliar,jackalsidestriped,0.5094,FALSE,"registry entry, found in batch 1",UNKNOWN-013,0.3483,-2.1116,1.7156
+kru:KRU_S1#8#1#14,camera,2,unfamiliar,Bobcat,0.6336,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.1991,2.3492
+kru:KRU_S1#8#1#17,camera,2,unfamiliar,birdother,0.7643,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6962,6.7265,-0.3626
+kru:KRU_S1#8#1#18,camera,2,unfamiliar,birdother,0.7511,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.661,6.7358,-0.3835
+kru:KRU_S1#8#1#19,camera,2,unfamiliar,birdother,0.592,FALSE,matched to a registry entry (recurring),UNKNOWN-014,,6.4916,-0.4815
+kru:KRU_S1#8#1#378,camera,2,unfamiliar,birdother,0.7774,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6863,6.8023,-0.3849
+kru:KRU_S1#8#1#379,camera,2,unfamiliar,birdother,0.906,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6722,6.8357,-0.4083
+kru:KRU_S1#8#1#401,camera,2,unfamiliar,monkeyvervet,0.7184,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.7364,6.7781,-0.3613
+kru:KRU_S1#8#1#402,camera,2,unfamiliar,birdother,0.7001,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6504,6.7792,-0.3939
+kru:KRU_S1#9#1#8,camera,2,unfamiliar,nyala,0.6549,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.6837,6.633,-0.0155
+kru:KRU_S1#9#1#31,camera,2,unfamiliar,Bobcat,0.5924,FALSE,matched to a registry entry (recurring),UNKNOWN-013,,-2.208,2.2495
+kru:KRU_S1#9#1#36,camera,2,unfamiliar,wilddog,0.5648,FALSE,"registry entry, found in batch 2",UNKNOWN-023,0.7282,6.6491,-0.2767

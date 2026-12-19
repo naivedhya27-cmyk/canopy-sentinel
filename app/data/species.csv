@@ -1,0 +1,41 @@
+species,common,test_recall,test_f1,n_test
+Agelaius phoeniceus,Red-winged Blackbird,0.8372,0.8571,43
+Cardinalis cardinalis,Northern Cardinal,0.9211,0.8334,38
+Centropus sinensis,Greater Coucal,0.8529,0.8286,34
+Cinnyris asiaticus,Purple Sunbird,0.9688,0.9254,32
+Cisticola chiniana,Rattling Cisticola,1,0.9773,43
+Colluricincla harmonica,Grey Shrikethrush,0.9286,0.9286,28
+Corvus brachyrhynchos,American Crow,0.8929,0.8929,28
+Corvus corax,Northern Raven,0.84,0.7778,25
+Corvus macrorhynchos,Large-billed Crow,0.9,0.9,40
+Cracticus torquatus,Grey Butcherbird,0.8947,0.9189,19
+Dendrocitta vagabunda,Rufous Treepie,0.7647,0.8,34
+Dicrurus paradiseus,Greater Racket-tailed Drongo,0.7037,0.7308,27
+Eudynamys scolopaceus,Asian Koel,0.9412,0.7711,34
+Halcyon smyrnensis,White-throated Kingfisher,0.6429,0.75,28
+Hypothymis azurea,Black-naped Monarch,0.7368,0.7671,38
+Hypsipetes leucocephalus,Black Bulbul,0.8611,0.8493,36
+Laniarius ferrugineus,Southern Boubou,0.8696,0.9303,23
+Melospiza melodia,Song Sparrow,0.9355,0.7945,31
+Mimus polyglottos,Northern Mockingbird,0.7353,0.7693,34
+Myiopsitta monachus,Monk Parakeet,0.8846,0.8364,26
+Orthotomus sutorius,Common Tailorbird,0.92,0.902,25
+Pachycephala pectoralis,Australian Golden Whistler,1,0.963,13
+Parus cinereus,Cinereous Tit,0.7273,0.8312,44
+Passer domesticus,House Sparrow,0.6333,0.717,30
+Phylloscopus collybita,Common Chiffchaff,0.92,0.8846,25
+Phylloscopus nitidus,Green Warbler,1,0.9859,35
+Phylloscopus trochiloides,Greenish Warbler,0.9167,0.9167,24
+Pitangus sulphuratus,Great Kiskadee,0.9259,0.8772,27
+Prosthemadera novaeseelandiae,Tui,1,0.9787,23
+Psilopogon haemacephalus,Coppersmith Barbet,0.9118,0.8052,34
+Pycnonotus barbatus,Common Bulbul,0.8462,0.88,26
+Pycnonotus jocosus,Red-whiskered Bulbul,0.75,0.7714,36
+Pycnonotus sinensis,Light-vented Bulbul,0.8571,0.847,42
+Rupornis magnirostris,Roadside Hawk,0.8065,0.8772,31
+Spilornis cheela,Crested Serpent Eagle,0.7,0.7636,30
+Sturnus vulgaris,Common Starling,0.75,0.8182,24
+Telophorus zeylonus,Bokmakierie,0.9583,0.8679,24
+Turdus merula,Common Blackbird,0.8,0.7619,20
+Turdus migratorius,American Robin,0.7561,0.8493,41
+Tyrannus melancholicus,Tropical Kingbird,0.8684,0.9296,38

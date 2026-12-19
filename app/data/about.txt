@@ -1,0 +1,10 @@
+built 2026-12-20 02:45:15 from fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026
+queue queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl; clusters clusters_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_tune_tune_resnet18_ssl_s2026; camera camera_crops_0_3_both_s2026
+live sound: TRUE
+live fused: TRUE
+live camera: TRUE
+live habitat: TRUE
+live lookup: TRUE
+live world: TRUE
+live photo: TRUE
+live sound_net: TRUE

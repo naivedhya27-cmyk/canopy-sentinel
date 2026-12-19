@@ -1,0 +1,76 @@
+species,test,stat,p,p_holm
+Agelaius phoeniceus,CUSUM change point from 2025-11,13.4912883955076,0.000999000999000999,0.035964035964036
+Cardinalis cardinalis,CUSUM change point,5.29569549841765,0.368631368631369,1
+Centropus sinensis,CUSUM change point,8.26056164223417,0.112887112887113,1
+Cinnyris asiaticus,CUSUM change point,5.62814475736528,0.371628371628372,1
+Cisticola chiniana,CUSUM change point from 2024-03,8.85236537390424,0.048951048951049,1
+Colluricincla harmonica,CUSUM change point from 2024-01,8.32145459898334,0.037962037962038,1
+Corvus brachyrhynchos,CUSUM change point,6.22491435512643,0.553446553446554,1
+Corvus corax,CUSUM change point from 2025-12,11.6898457270365,0.022977022977023,0.735264735264735
+Cracticus torquatus,CUSUM change point,5.90386354566658,0.301698301698302,1
+Dendrocitta vagabunda,CUSUM change point,7.48118855720775,0.135864135864136,1
+Dicrurus paradiseus,CUSUM change point,5.58126726917757,1,1
+Eudynamys scolopaceus,CUSUM change point,4.82237649220634,1,1
+Halcyon smyrnensis,CUSUM change point,6.65112002931715,0.244755244755245,1
+Hypothymis azurea,CUSUM change point,3.88725069096493,0.6003996003996,1
+Hypsipetes leucocephalus,CUSUM change point,8.05952726789044,0.214785214785215,1
+Laniarius ferrugineus,CUSUM change point,5.27314943094385,1,1
+Melospiza melodia,CUSUM change point from 2011-03,9.93204215691787,0.023976023976024,0.743256743256743
+Mimus polyglottos,CUSUM change point,6.21945164352262,0.486513486513487,1
+Myiopsitta monachus,CUSUM change point,9.15101843241704,0.234765234765235,1
+Orthotomus sutorius,CUSUM change point,7.70640171460518,0.173826173826174,1
+Pachycephala pectoralis,CUSUM change point,5.65549030186357,0.270729270729271,1
+Parus cinereus,CUSUM change point,6.77108726305175,0.292707292707293,1
+Passer domesticus,CUSUM change point,4.97108131489587,0.652347652347652,1
+Phylloscopus collybita,CUSUM change point,8.93666587848996,0.0819180819180819,1
+Phylloscopus nitidus,CUSUM change point,6.14463515789602,0.388611388611389,1
+Pitangus sulphuratus,CUSUM change point,7.2024853531909,0.147852147852148,1
+Psilopogon haemacephalus,CUSUM change point,5.71095787463706,1,1
+Pycnonotus jocosus,CUSUM change point,8.4800287735806,1,1
+Pycnonotus sinensis,CUSUM change point,8.99480991182049,0.107892107892108,1
+Rupornis magnirostris,CUSUM change point,7.35433207303953,0.496503496503497,1
+Spilornis cheela,CUSUM change point from 2021-03,11.5017411463904,0.001998001998002,0.0699300699300699
+Sturnus vulgaris,CUSUM change point,6.31739543493911,0.56043956043956,1
+Telophorus zeylonus,CUSUM change point,7.06336863643302,0.0799200799200799,1
+Turdus merula,CUSUM change point,5.80388013777222,0.317682317682318,1
+Turdus migratorius,CUSUM change point from 2011-03,12.6132201881182,0.003996003996004,0.135864135864136
+Tyrannus melancholicus,CUSUM change point from 2025-02,11.5844193139801,0.00699300699300699,0.230769230769231
+Agelaius phoeniceus,Mann-Kendall trend (Kendall tau),0.383333333333333,0.0383554527723925,1
+Cardinalis cardinalis,Mann-Kendall trend (Kendall tau),0.266666666666667,0.149663649553489,1
+Centropus sinensis,Mann-Kendall trend (Kendall tau),-0.483333333333333,0.00901971523122656,0.351768894017836
+Cinnyris asiaticus,Mann-Kendall trend (Kendall tau),-0.266666666666667,0.149663649553489,1
+Cisticola chiniana,Mann-Kendall trend (Kendall tau),0.238095238095238,0.216020580955459,1
+Colluricincla harmonica,Mann-Kendall trend (Kendall tau),0.316666666666667,0.0871077649674385,1
+Corvus brachyrhynchos,Mann-Kendall trend (Kendall tau),0.0166666666666667,0.928251428375215,1
+Corvus corax,Mann-Kendall trend (Kendall tau),0.483333333333333,0.00901971523122656,0.351768894017836
+Corvus macrorhynchos,Mann-Kendall trend (Kendall tau),0.111111111111111,0.676657321716424,1
+Cracticus torquatus,Mann-Kendall trend (Kendall tau),0.166666666666667,0.367880642779666,1
+Dendrocitta vagabunda,Mann-Kendall trend (Kendall tau),-0.0833333333333333,0.652548089890079,1
+Dicrurus paradiseus,Mann-Kendall trend (Kendall tau),-0.25,0.176799401644711,1
+Eudynamys scolopaceus,Mann-Kendall trend (Kendall tau),-0.175733755838702,0.343928003007084,1
+Halcyon smyrnensis,Mann-Kendall trend (Kendall tau),-0.0166666666666667,0.928251428375215,1
+Hypothymis azurea,Mann-Kendall trend (Kendall tau),-0.0696310623822791,0.714049541974307,1
+Hypsipetes leucocephalus,Mann-Kendall trend (Kendall tau),-0.05,0.787056318622177,1
+Laniarius ferrugineus,Mann-Kendall trend (Kendall tau),-0.123809523809524,0.520007945873597,1
+Melospiza melodia,Mann-Kendall trend (Kendall tau),0.266666666666667,0.149663649553489,1
+Mimus polyglottos,Mann-Kendall trend (Kendall tau),0.3,0.105058262760047,1
+Myiopsitta monachus,Mann-Kendall trend (Kendall tau),-0.194108378691036,0.298624470652063,1
+Orthotomus sutorius,Mann-Kendall trend (Kendall tau),-0.233333333333333,0.207442014313165,1
+Pachycephala pectoralis,Mann-Kendall trend (Kendall tau),-0.25,0.176799401644711,1
+Parus cinereus,Mann-Kendall trend (Kendall tau),-0.158997207663587,0.391834001993708,1
+Passer domesticus,Mann-Kendall trend (Kendall tau),0.0251048222626717,0.892450069167674,1
+Phylloscopus collybita,Mann-Kendall trend (Kendall tau),0.416666666666667,0.0243775679461656,0.877592446061963
+Phylloscopus nitidus,Mann-Kendall trend (Kendall tau),0.108787563138244,0.557951571546442,1
+Pitangus sulphuratus,Mann-Kendall trend (Kendall tau),0.25,0.176799401644711,1
+Prosthemadera novaeseelandiae,Mann-Kendall trend (Kendall tau),0.450549450549451,0.0247976464158849,0.877592446061963
+Psilopogon haemacephalus,Mann-Kendall trend (Kendall tau),-0.2,0.279901604122305,1
+Pycnonotus barbatus,Mann-Kendall trend (Kendall tau),-0.111111111111111,0.654720846018577,1
+Pycnonotus jocosus,Mann-Kendall trend (Kendall tau),-0.45,0.0150482441026515,0.556785031798106
+Pycnonotus sinensis,Mann-Kendall trend (Kendall tau),0.116666666666667,0.528488356239008,1
+Rupornis magnirostris,Mann-Kendall trend (Kendall tau),0.416666666666667,0.0243775679461656,0.877592446061963
+Spilornis cheela,Mann-Kendall trend (Kendall tau),0.276153044889389,0.136948485614501,1
+Sturnus vulgaris,Mann-Kendall trend (Kendall tau),0.166666666666667,0.367880642779666,1
+Telophorus zeylonus,Mann-Kendall trend (Kendall tau),-0.180952380952381,0.347086184876937,1
+Turdus merula,Mann-Kendall trend (Kendall tau),-0.383333333333333,0.0383554527723925,1
+Turdus migratorius,Mann-Kendall trend (Kendall tau),-0.116666666666667,0.528488356239008,1
+Tyrannus melancholicus,Mann-Kendall trend (Kendall tau),0.35,0.0586315918378752,1
