@@ -6,6 +6,7 @@ APP <- if (file.exists("data/obs.csv")) "." else "app"
 D <- file.path(APP, "data"); RV <- Sys.getenv("CS_REVIEW_DIR", file.path(D, "reviews")); dir.create(RV, recursive = TRUE, showWarnings = FALSE)
 rd <- function(f) { p <- file.path(D, f); if (file.exists(p)) fread(p, encoding = "UTF-8") else NULL }
 OBS <- rd("obs.csv"); SPP <- rd("species.csv"); MET <- rd("metrics.csv"); TRD <- rd("trends.csv"); MON <- rd("monthly.csv"); CLU <- rd("clusters.csv"); MED <- rd("media.csv")
+FAM <- rd("trend_families.csv"); DIV <- rd("diversity.csv"); DIEL <- rd("diel.csv")
 if (!is.null(OBS)) {
   if (!is.null(MED)) OBS <- merge(OBS, MED[, intersect(c("obs_id", "clip", "spec", "thumb", "day_night"), names(MED)), with = FALSE], by = "obs_id", all.x = TRUE)
   for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence"))
@@ -78,8 +79,14 @@ ui <- page_navbar(
   nav_panel("Trends",
     layout_columns(col_widths = c(4, 8), fill = FALSE,
       card(card_header("Species and test"), selectInput("tr_sp", "Species", choices = NULL, selectize = FALSE), div(class = "tbl-wrap", tableOutput("tr_tab")),
-           src_note("CUSUM thresholds are set for 5% false alarms on permuted series; Mann-Kendall p-values are Holm-corrected across species.")),
-      card(card_header("Records by month"), plotlyOutput("tr_plot", height = "380px")))),
+           src_note("Activity is the species' share of all Xeno-canto recordings made in its main country that month, from complete GBIF counts. A CUSUM alarm is set for 5% false alarms on permuted, deseasonalised series; Mann-Kendall tests the yearly share. Every p-value is Holm-corrected within its family.")),
+      card(card_header("Activity by month (per 1,000 recordings in the country)"), plotlyOutput("tr_plot", height = "380px"))),
+    layout_columns(col_widths = c(6, 6), fill = FALSE,
+      card(card_header("Every family of tests, with its false-alarm rate"), div(class = "tbl-wrap", tableOutput("tr_fam"))),
+      card(card_header("Diversity against place and climate"), div(class = "tbl-wrap", tableOutput("tr_div")),
+           src_note("Richness rarefied to 20 records per 1-degree cell; Spearman correlation with elevation, mean temperature (bio1) and yearly rainfall (bio12), 1,000-shuffle permutation p, Holm across the three."))),
+    card(card_header("When animals are active (camera traps, Snapshot Kruger)"), div(class = "tbl-wrap", tableOutput("tr_diel")),
+         src_note("Rayleigh test of the hour of each sequence's first frame against an even spread over the day; Holm across species. Peak hour in local time."))),
   nav_panel("Review queue",
     card(card_header("What an expert should look at first"),
       layout_columns(col_widths = c(6, 6), fill = FALSE,
@@ -177,7 +184,16 @@ server <- function(input, output, session) {
   observe({ if (have(TRD)) updateSelectInput(session, "tr_sp", choices = sort(unique(TRD$species))) })
   output$tr_tab <- renderTable({ req(input$tr_sp); TRD[species == input$tr_sp, .(test, statistic = round(stat, 3), p = signif(p, 3), `Holm p` = signif(p_holm, 3))] }, na = "")
   output$tr_plot <- renderPlotly({ req(input$tr_sp); if (!have(MON)) return(NULL); m <- MON[species == input$tr_sp]; m[, d := as.Date(sprintf("%d-%02d-01", year, month))]
-    plot_ly(m, x = ~d, y = ~n, type = "scatter", mode = "lines+markers", line = list(color = "#0072B2")) |> layout(xaxis = list(title = "Month"), yaxis = list(title = "Records")) })
+    if ("share" %in% names(m)) m[, y := 1000 * share] else m[, y := n]
+    p <- plot_ly(m, x = ~d, y = ~y, type = "scatter", mode = "lines+markers", line = list(color = "#0072B2"), marker = list(color = "#0072B2", size = 4),
+      text = ~sprintf("%s: %d of %s recordings", format(d, "%b %Y"), n, if ("all" %in% names(m)) format(all, big.mark = ",") else "?"), hoverinfo = "text")
+    cm <- if (have(TRD)) TRD[species == input$tr_sp & grepl("CUSUM change point from", test), sub(".* from ", "", test)] else character()
+    shp <- if (length(cm)) list(list(type = "line", x0 = as.Date(paste0(cm[1], "-01")), x1 = as.Date(paste0(cm[1], "-01")), y0 = 0, y1 = 1, yref = "paper", line = list(color = "#D55E00", dash = "dash"))) else list()
+    p |> layout(xaxis = list(title = "Month"), yaxis = list(title = if ("share" %in% names(m)) "Per 1,000 recordings" else "Records"), shapes = shp) })
+  output$tr_fam <- renderTable({ req(have(FAM)); FAM }, na = "")
+  output$tr_div <- renderTable({ req(have(DIV)); DIV[, .(measure = variable, cells, rho = round(rho, 3), p = signif(p, 3), `Holm p` = signif(p_holm, 3))] }, na = "")
+  output$tr_diel <- renderTable({ req(have(DIEL)); mn <- round(DIEL$peak_hour * 60) %% 1440
+    DIEL[, pk := sprintf("%02d:%02d", mn %/% 60, mn %% 60)][order(p_holm)][, .(species, sequences = frames, `peak time` = pk, `concentration R` = round(R, 2), `Holm p` = signif(p_holm, 3))] }, na = "")
 
   ## ------------------------------------------------ review queue
   queue <- reactive({ if (!have(OBS)) return(NULL); q <- OBS[!is.na(queue)][order(-queue)]; d <- decisions()

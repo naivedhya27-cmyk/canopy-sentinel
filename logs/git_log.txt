@@ -1,0 +1,9 @@
+[1] "C:\\Users\\Minal\\AppData\\Local\\Temp\\RtmpwP4khA"
+291fc7694bf8d9354d316a05093b732f445b315c 2026-12-19 17:11:41 +0530 Field app, live answer path, trend tests, app bundle and its checks
+bc1a49b8e5f9fd747fd9645e572f4950fbc47426 2026-12-19 16:37:27 +0530 Analysis plan version 4.0, before any species, gate, fusion, queue or cluster test read: habitat forest size, quality factor, joined answer and gate, same-archive noise check, field-only queue; review queue and clusters step; shared item representations
+6ff191952ed7854b68c83f1e7d71576952cba059 2026-12-19 16:30:24 +0530 Habitat model with its logged test read; scoring per modality (temperature, conformal gate, noise detector); fusion of sound, photo and place by Dempster's rule; the test reader; encoder batch fix
+911a6a130fa5bc03bca467a2ad7504cf1bf77052 2026-12-19 15:48:01 +0530 Analysis plan version 3.0, before any model is trained or any test item read; place and climate join, pool count, sound reader fallback, encoder and contrastive training code
+4996724350a9c74ec6995445bfc119ffb28df0d2 2026-12-19 14:45:16 +0530 Analysis plan version 2.0, written before any model or test read: the Western Ghats strip as the unlabelled local case, ESC-50 silence and shared-source rules; item table with its leak check; sound and picture feature steps; camera labels matched to the GBIF Backbone
+1aed358e0115c9ca77bc052265d7377cc44a0fcc 2026-12-19 14:28:46 +0530 Analysis plan version 1, frozen before any model or test read; core library with its self test; environment record
+3b0044e8027230309cff78f20a175a597dd187a6 2026-12-19 14:16:39 +0530 Start Canopy Sentinel: readme, MIT licence, data kept out of the repository
+exit 0 

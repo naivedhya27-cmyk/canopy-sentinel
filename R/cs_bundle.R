@@ -44,14 +44,29 @@ if (verb == "build") {
   ## evidence: every test row with its bar and the log it came from
   ev <- list(); addf <- function(f, src) if (file.exists(f)) { D <- fread(f); if (all(c("metric", "est") %in% names(D))) ev[[length(ev) + 1]] <<- D[, .(metric, est, lo = if ("lo" %in% names(D)) lo else NA_real_, hi = if ("hi" %in% names(D)) hi else NA_real_, bar, pass, source = src)] }
   addf(file.path(LG, paste0("test_", ftag, ".csv")), paste0("logs/test_", ftag, ".csv")); if (nzchar(qtag)) addf(file.path(LG, paste0("test_", qtag, ".csv")), paste0("logs/test_", qtag, ".csv"))
-  addf(file.path(LG, "habitat_summary.csv"), "logs/habitat_test.csv")
+  ## the habitat forest's one test read is logged per species: its mean AUC with a 95% interval from resampling the species
+  hf <- file.path(LG, "habitat_test.csv"); if (file.exists(hf)) { H <- fread(hf)[is.finite(test_auc)]; set.seed(2026); bs <- replicate(1000, mean(sample(H$test_auc, nrow(H), replace = TRUE)))
+    ev[[length(ev) + 1]] <- data.table(metric = sprintf("habitat model AUC on held-out records (mean of %d species)", nrow(H)), est = mean(H$test_auc), lo = quantile(bs, 0.025, names = FALSE), hi = quantile(bs, 0.975, names = FALSE), bar = ">= 0.80", pass = mean(H$test_auc) >= 0.80, source = "logs/habitat_test.csv") }
   MET <- if (length(ev)) rbindlist(ev, fill = TRUE) else data.table(metric = character(), est = numeric(), lo = numeric(), hi = numeric(), bar = character(), pass = logical(), source = character())
   fwrite(MET, file.path(AD, "metrics.csv"))
   ## trends
-  TD <- file.path(DATA, "trends"); tr <- list()
-  if (file.exists(file.path(TD, "cusum.csv"))) { cu <- fread(file.path(TD, "cusum.csv")); tr[[1]] <- cu[, .(species, test = paste0("CUSUM change point", fifelse(is.na(change_month), "", paste0(" from ", change_month))), stat, p, p_holm)] }
-  if (file.exists(file.path(TD, "mann_kendall.csv"))) { mk <- fread(file.path(TD, "mann_kendall.csv")); tr[[2]] <- mk[, .(species, test = "Mann-Kendall trend (Kendall tau)", stat = tau, p, p_holm)] }
-  if (length(tr)) fwrite(rbindlist(tr), file.path(AD, "trends.csv")); if (file.exists(file.path(TD, "monthly.csv"))) fwrite(fread(file.path(TD, "monthly.csv"))[, .(species, year, month, n)], file.path(AD, "monthly.csv"))
+  ## trends: each species' tests, every family of tests with its false-alarm rule and corrected count, the monthly activity series and the diversity and day-night tables
+  TD <- file.path(DATA, "trends"); tr <- list(); fam <- list()
+  famrow <- function(family, x, rule, alarms) data.table(family = family, tests = nrow(x), `alarm rule (false alarms when nothing is there)` = rule, alarms = alarms,
+    `corrected` = if ("p_holm" %in% names(x)) sprintf("%d below 0.05 after Holm", sum(x$p_holm < 0.05, na.rm = TRUE)) else if ("q_bh" %in% names(x)) sprintf("%d below 0.05 after Benjamini-Hochberg", sum(x$q_bh < 0.05, na.rm = TRUE)) else "")
+  if (file.exists(file.path(TD, "cusum.csv"))) { cu <- fread(file.path(TD, "cusum.csv")); cu[, change_month := as.character(change_month)]
+    tr[[1]] <- cu[, .(species, test = paste0("CUSUM change point", fifelse(is.na(change_month) | !nzchar(change_month), "", paste0(" from ", change_month))), stat, p, p_holm)]
+    fam[[1]] <- famrow("CUSUM change point in monthly activity, per species", cu, "above the 95th percentile of its own permuted series: 5% per series", sum(cu$flagged)) }
+  if (file.exists(file.path(TD, "mann_kendall.csv"))) { mk <- fread(file.path(TD, "mann_kendall.csv")); tr[[2]] <- mk[, .(species, test = "Mann-Kendall trend (Kendall tau)", stat = tau, p, p_holm)]
+    fam[[2]] <- famrow("Mann-Kendall trend in yearly activity, per species", mk, "p below 0.05: 5% per test", sum(mk$p < 0.05)) }
+  if (file.exists(file.path(TD, "diversity_cells.csv"))) { dc <- fread(file.path(TD, "diversity_cells.csv"))
+    fam[[3]] <- famrow("Unusual richness in a 1-degree cell and month", dc[, intersect(c("cell", "month", "outside", "q_bh"), names(dc)), with = FALSE], "outside the 95% band of month-shuffled records: 5% per cell-month", sum(dc$outside, na.rm = TRUE)) }
+  if (file.exists(file.path(TD, "diversity_corr.csv"))) { dv <- fread(file.path(TD, "diversity_corr.csv")); fwrite(dv, file.path(AD, "diversity.csv"))
+    fam[[4]] <- famrow("Rarefied richness against elevation and climate", dv, "permutation p below 0.05: 5% per test", sum(dv$p < 0.05)) }
+  if (file.exists(file.path(TD, "kruger_diel.csv"))) { dl <- fread(file.path(TD, "kruger_diel.csv")); fwrite(dl, file.path(AD, "diel.csv"))
+    fam[[5]] <- famrow("Day-night activity (Rayleigh), per camera-trap species", dl, "p below 0.05: 5% per test", sum(dl$p < 0.05)) }
+  if (length(tr)) fwrite(rbindlist(tr), file.path(AD, "trends.csv")); if (length(fam)) fwrite(rbindlist(fam), file.path(AD, "trend_families.csv"))
+  if (file.exists(file.path(TD, "monthly.csv"))) { mo <- fread(file.path(TD, "monthly.csv")); fwrite(mo[, intersect(c("species", "year", "month", "n", "all", "share"), names(mo)), with = FALSE], file.path(AD, "monthly.csv")) }
   ## live models under fixed names, and the library files the live path sources
   cp <- function(from, to) if (file.exists(from)) file.copy(from, file.path(AM, to), overwrite = TRUE) else FALSE
   stag <- sub("^fused_(.+?)_(nophoto|photo_.+?)(_noplace)?_s[0-9]+$", "\\1", ftag)

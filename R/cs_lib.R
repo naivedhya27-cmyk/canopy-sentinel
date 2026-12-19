@@ -226,8 +226,9 @@ cs_queue_lift <- function(score, is_target, frac = 0.05) {
 
 ## ------------------------------------------------------------------ clusters
 cs_cluster_scores <- function(cl, truth) {
-  ok <- cl > 0
-  c(nmi = aricode::NMI(cl[ok], truth[ok]), ari = aricode::ARI(cl[ok], truth[ok]), covered = mean(ok))
+  ## both sides as whole-number codes: the scores do not depend on the names, and aricode reads text labels as missing
+  ok <- cl > 0; a <- as.integer(factor(cl[ok])); b <- as.integer(factor(truth[ok]))
+  c(nmi = aricode::NMI(a, b), ari = aricode::ARI(a, b), covered = mean(ok))
 }
 cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
   ## bootstrap Jaccard: each original cluster against its best match in a refit on a resample (Hennig's clusterboot idea)

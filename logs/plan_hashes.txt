@@ -1,0 +1,6 @@
+file	git blob hash	commit that added it
+docs/ANALYSIS_PLAN.md	87788a67be2c095d6bd26c3b5c7631b49269e068	1aed358
+docs/ANALYSIS_PLAN version 2.0.md	aff905932f6f70579019ddf256617f7146292dcb	4996724
+docs/ANALYSIS_PLAN version 3.0.md	617599cac7db071b72924b5a32904caddee60422	911a6a1
+docs/ANALYSIS_PLAN version 4.0.md	26540830614e1ef06077527b3b7e227b02a93bec	bc1a49b
+docs/ANALYSIS_PLAN version 5.0.md	465cb6622e6750386531bee06e8c58d98113fefa	the commit after bc1a49b that adds it (see logs/git_log.txt)

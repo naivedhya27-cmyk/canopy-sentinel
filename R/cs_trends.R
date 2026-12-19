@@ -101,6 +101,9 @@ if (verb %in% c("all", "diversity")) {
   sims <- rbindlist(lapply(seq_len(B), function(b) { Rk[, m2 := sample(month), by = cell]; Rk[, .(r = uniqueN(species)), by = .(cell, month = m2)] }))
   band <- sims[, .(lo = quantile(r, 0.025, names = FALSE), hi = quantile(r, 0.975, names = FALSE)), by = .(cell, month)]
   obs <- merge(obs, band, by = c("cell", "month"), all.x = TRUE); obs[, outside := richness < lo | richness > hi]
+  ## each cell-month's own two-sided permutation p (a shuffle keeps every month's record count, so each cell-month has all B shuffles), Benjamini-Hochberg across every cell-month
+  pm <- merge(sims, obs[, .(cell, month, x = richness)], by = c("cell", "month"))[, .(p_perm = (1 + sum(abs(r - mean(r)) >= abs(x[1] - mean(r)) - 1e-9)) / (.N + 1)), by = .(cell, month)]
+  obs <- merge(obs, pm, by = c("cell", "month"), all.x = TRUE); obs[, q_bh := p.adjust(p_perm, "BH")]
   fwrite(obs, file.path(TD, "diversity_cells.csv"))
   ## rarefied richness at 20 records per cell against elevation and climate, permutation p (Holm across the three)
   cr <- R[cell %in% keep, .(N = .N, elev = mean(elev_wc, na.rm = TRUE), bio1 = mean(bio1, na.rm = TRUE), bio12 = mean(bio12, na.rm = TRUE)), by = cell]
@@ -109,8 +112,9 @@ if (verb %in% c("all", "diversity")) {
   co <- rbindlist(lapply(c("elev", "bio1", "bio12"), function(v) { ok <- is.finite(cr[[v]]); r0 <- cor(cr$rare20[ok], cr[[v]][ok], method = "spearman")
     rp <- replicate(B, cor(sample(cr$rare20[ok]), cr[[v]][ok], method = "spearman")); data.table(variable = v, cells = sum(ok), rho = r0, p = (1 + sum(abs(rp) >= abs(r0))) / (B + 1)) }))
   co[, p_holm := p.adjust(p, "holm")]; fwrite(co, file.path(TD, "diversity_corr.csv"))
-  logline("diversity", cells = length(keep), cell_months = nrow(obs), outside_band = round(mean(obs$outside, na.rm = TRUE), 4), B = B)
-  say("DIVERSITY: %d cells with 30+ records, %d cell-months; %.1f%% of cell-months outside the 95%% permutation band (5%% expected with no seasonal structure)", length(keep), nrow(obs), 100 * mean(obs$outside, na.rm = TRUE))
+  logline("diversity", cells = length(keep), cell_months = nrow(obs), outside_band = round(mean(obs$outside, na.rm = TRUE), 4), bh_below_005 = sum(obs$q_bh < 0.05, na.rm = TRUE), B = B)
+  say("DIVERSITY: %d cells with 30+ records, %d cell-months; %.1f%% of cell-months outside the 95%% permutation band (5%% expected with no seasonal structure); %d unusual after Benjamini-Hochberg at 5%%",
+      length(keep), nrow(obs), 100 * mean(obs$outside, na.rm = TRUE), sum(obs$q_bh < 0.05, na.rm = TRUE))
   for (i in seq_len(nrow(co))) say("  rarefied richness (20 records) against %s: Spearman %.3f over %d cells, permutation p %.4f, Holm %.4f", co$variable[i], co$rho[i], co$cells[i], co$p[i], co$p_holm[i])
 }
 

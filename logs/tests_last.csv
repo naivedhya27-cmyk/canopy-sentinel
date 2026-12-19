@@ -1,0 +1,14 @@
+test,group,status,detail,secs
+"Splits: every recordist, observer, site or source recording sits in one split only",data,pass,"3,497 groups, 0 in two splits",0.48
+"Splits: rehashing each recordist, observer or site gives its stored fraction and split",data,pass,"3000 items, largest gap 5.6e-16, 0 splits differ",0.12
+Same bytes: no recording or picture file is used twice,data,pass,"15,277 hashed items, 0 contents used twice",0.01
+Same outing: one species on the same day at the same place (0.01 degree) never sits in two splits,data,pass,"7,222 outings, 0 in two splits",0.89
+Held-out species are never among the known species,data,pass,"20 held out, 96 known, 0 shared",0
+"Held-out species sit in the held-out split only, never in training, validation, calibration or test",data,pass,"2,223 held-out items, 0 elsewhere",0
+Unlabelled field recordings and photos carry no label the models could read,data,pass,"1,917 unlabelled items",0
+Licences: every item has one and none forbids derivative works,data,pass,"16,345 items, 0 no-derivatives, 0 without",0.03
+"Provenance: every item file traces to a manifest row with its URL, licence, fetch time and md5",data,pass,"16,342 item files, 100.00% traced",0.35
+The test split is read once per frozen model,data,pass,"1 reads, 0 repeated",0
+Live measures equal the batch rows on 3 real recordings (within 1e-6),data,pass,"150 measures, largest gap 4.5e-13",5.25
+"App answers are well formed: one of four verdicts, probabilities in [0, 1], one row per observation",data,pass,"4,454 observations",0.02
+Holm-adjusted p-values are never below the raw p in any trend family,data,pass,"4 tables, 0 rows below",0.01

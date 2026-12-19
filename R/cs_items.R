@@ -131,6 +131,25 @@ if (verb == "build") {
   af <- file.path(DATA, "feats", "audio", "audio_rows.csv")
   if (file.exists(af)) { A <- fread(af, select = c("item_id", "silent_share")); I <- merge(I, A[!duplicated(item_id)], by = "item_id", all.x = TRUE, sort = FALSE)
     I[source == "esc50" & !is.na(silent_share) & silent_share >= 0.05, `:=`(role = "excluded", why_out = "digital silence in 5% or more of frames")] }
+  ## one recording, one outing or one person never sits in two splits (plan 2.1): groups that share a file's bytes, one species on the same day at the same place (0.01 degree),
+  ## or one name written two ways (letters and digits only, 5 or more) become one set that takes the split of its first name (UTF-8 byte order);
+  ## extra copies of the same bytes are left out, the first copy kept
+  join_sets <- function(a, b) { lab <- unique(c(a, b)); lab <- setNames(lab, lab)
+    for (i in seq_along(a)) { la <- lab[[a[i]]]; lb <- lab[[b[i]]]; if (la != lb) { two <- c(la, lb); lab[lab %in% two] <- two[order(enc2utf8(two), method = "radix")[1]] } }; lab }
+  I[, md5 := NA_character_]; mf <- file.path(DATA, "manifest.csv")
+  if (file.exists(mf)) { m <- read_manifest(mf)[ok == TRUE & !is.na(md5) & nzchar(md5)][!duplicated(file, fromLast = TRUE)]; I[m, on = "file", md5 := i.md5] }
+  I[, group_own := group]; W <- I[source %in% c("xeno-canto", "inaturalist") & !is.na(group)]
+  W[, sess := fifelse(is.na(date) | is.na(lat) | is.na(lon) | is.na(label_hidden), NA_character_, paste(label_hidden, date, round(lat, 2), round(lon, 2)))]
+  W[, nm := gsub("[^a-z0-9]", "", tolower(sub("^(rec|obs):", "", group)))]          # one person under two spellings, as "Stephen Matthews" and "stephenmatthews"
+  lk <- rbind(W[!is.na(sess), .(g = unique(group)), by = .(k = sess)], W[!is.na(md5), .(g = unique(group)), by = .(k = md5)],
+              W[nchar(nm) >= 5, .(g = unique(group)), by = .(k = paste0("name:", nm))])[, if (.N > 1) .(a = g[-.N], b = g[-1]), by = k]
+  if (nrow(lk)) { st <- join_sets(lk$a, lk$b); jn <- I$source %in% c("xeno-canto", "inaturalist") & I$group %in% names(st)
+    I[jn, group := st[group]]; I[jn, u := grp_u(sub("^(rec|obs):", "", group))] }
+  dd <- I[!is.na(md5) & !(role %in% c("unused", "excluded"))][order(match(source, c("xeno-canto", "inaturalist", "esc50", "ena24", "kruger")), item_id), .(item_id, keep = item_id[1]), by = md5][item_id != keep]
+  if (nrow(dd)) I[dd, on = "item_id", `:=`(role = "excluded", why_out = paste("same bytes as", i.keep))]
+  fwrite(I[!is.na(group) & group != group_own, .(items = .N), by = .(set = group, group = group_own)], file.path(OUT, "audit_joined_groups.csv"))
+  say("JOINED %d links (shared bytes, a same-day, same-place outing of one species, or one name written two ways) into %d sets; %d items take their set's split; %d extra copies of the same bytes left out",
+      nrow(lk), if (nrow(lk)) uniqueN(st) else 0L, sum(I$group != I$group_own, na.rm = TRUE), nrow(dd))
   I[, split := fcase(role == "heldout", "heldout", source == "esc50", c("train", "train", "val", "cal", "test")[esc_fold], !is.na(u), split4(u), default = "pending")]
   ## a source recording that ESC-50 put in two folds would sit in two splits: its clips are left out (plan 2.1)
   two <- I[source == "esc50", .(k = uniqueN(split)), by = group][k > 1, group]
@@ -161,7 +180,9 @@ if (verb == "check") {
   say("CHECK groups shared: train with val %d, train/val with test %d, calibration with test %d, train/val with calibration %d", s0, s1, s2, s3)
   say("CHECK held-out species %d (keys) and camera classes in train, val or calibration: %d items by key, %d by label; in the unlabelled pool: %d", length(hkey), nrow(l1), nrow(l2), nrow(l3))
   say("CHECK items still waiting for a split: %d (%s)", pend, tab(U[split == "pending", source]))
-  say(if (s0 + s1 + s2 + s3 + nrow(l1) + nrow(l2) + nrow(l3) == 0) "CHECK PASS: 0 shared groups, 0 held-out leaks" else "CHECK FAIL")
+  same <- if ("md5" %in% names(U)) U[!is.na(md5) & nzchar(as.character(md5)), .N, by = md5][N > 1] else data.table()
+  say("CHECK file contents used twice (same bytes): %d", nrow(same))
+  say(if (s0 + s1 + s2 + s3 + nrow(l1) + nrow(l2) + nrow(l3) + nrow(same) == 0) "CHECK PASS: 0 shared groups, 0 held-out leaks, 0 repeated contents" else "CHECK FAIL")
 }
 
 ## ---------------------------------------------------------------- audit: missing fields, duplicates, label reconciliation
