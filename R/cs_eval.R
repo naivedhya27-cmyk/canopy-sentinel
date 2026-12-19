@@ -107,6 +107,9 @@ if (verb == "fuse") {
 if (verb == "test") {
   ftag <- kv("fused"); if (is.null(ftag)) stop("give fused=<fused tag>")
   ff <- file.path(PR, paste0(ftag, ".csv")); F <- fread(ff); cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt"))); K <- length(cls)
+  ## a column that is empty in every row comes back from fread as logical
+  for (c in c("s_item", "p_item", "s_top", "p_top_mod", "h_top", "ll_top", "nophoto_top", "nosound_top", "noplace_top")) set(F, j = c, value = as.character(F[[c]]))
+  for (c in c("q_s", "q_p", "novelty", "conflict", "implaus", "cp_max", "cp_top")) set(F, j = c, value = as.numeric(F[[c]]))
   mh <- unname(digest::digest(file = ff, algo = "md5")); dh <- unname(digest::digest(file = ITEMS, algo = "md5")); tr_f <- file.path(LG, "test_reads.csv")
   if (file.exists(tr_f) && kv("again", "no") != "yes") { R0 <- fread(tr_f); if (any(R0$model_md5 == mh)) stop("this frozen output was already scored on test (", ftag, "); a frozen model is scored on test once (plan 5)") }
   I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); F[, label := I$label[match(fcoalesce(s_item, p_item), I$item_id)]]
@@ -146,7 +149,7 @@ if (verb == "test") {
     r <- mean(qq$top[lo_q] == qq$label[lo_q]) / mean(qq$top[hi_q] == qq$label[hi_q]); add("worst-quality quartile accuracy / best", r, bar = ">= 0.80", pass = r >= 0.80, n = nrow(qq)) }
   R <- rbindlist(res); R[, `:=`(time = stamp(), fused = ftag)]
   fwrite(R, file.path(LG, paste0("test_", ftag, ".csv")))
-  fwrite(data.table(time = stamp(), what = paste("fused test", ftag), model_md5 = mh, data_md5 = dh, n = nrow(te), plan = "3.0"), tr_f, append = file.exists(tr_f))
+  fwrite(data.table(time = stamp(), what = paste("fused test", ftag), model_md5 = mh, data_md5 = dh, n = nrow(te), plan = "4.0"), tr_f, append = file.exists(tr_f))
   print(R[, .(metric, est, lo, hi, bar, pass, n)])
   say("TEST %s: %d test observations (%d known, %d held-out); %d of %d bars met; logged in %s", ftag, nrow(te), nrow(tk), nrow(th), sum(R$pass %in% TRUE), sum(!is.na(R$pass)), tr_f)
 }

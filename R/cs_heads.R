@@ -15,25 +15,7 @@ ALPHA <- 0.05
 torch_set_num_threads(as.integer(kv("threads", "2")))
 
 ## ---------------------------------------------------------------- representations: one row per item, rownames item_id
-rep_hand <- function() {
-  R <- fread(file.path(FE, "audio", "audio_rows.csv"))[ok == TRUE][!duplicated(item_id)]
-  ## acoustic measures only: length, sample rate, channels and codec describe the file, not the animal, and would let a model tell the archives apart
-  cols <- grep("^(mfcc[0-9]+_[ms]|aci|ndsi|entropy|snr_db|rms_db|crest_db|silent_share|n_events|cfar_hit)$", names(R), value = TRUE)
-  M <- as.matrix(R[, ..cols]); M[!is.finite(M)] <- NA
-  for (j in seq_len(ncol(M))) M[is.na(M[, j]), j] <- median(M[, j], na.rm = TRUE)
-  rownames(M) <- R$item_id; M
-}
-pool_windows <- function(E, idx) { M <- as.matrix(E$to(dtype = torch_float())); S <- rowsum(M, idx$item_id, reorder = FALSE); S / as.vector(table(idx$item_id)[rownames(S)]) }
-read_index <- function(tag) { f <- file.path(MD, paste0(tag, "_index.csv")); fread(if (file.exists(f)) f else file.path(MD, "window_index.csv")) }
-rep_emb <- function(file) { E <- torch_load(file.path(MD, file)); idx <- read_index(sub("\\.pt$", "", file))
-  if (E$size(1) != nrow(idx)) stop(sprintf("%s holds %d windows, its index %d", file, E$size(1), nrow(idx))); pool_windows(E, idx) }
-rep_pics <- function(model = "convnext_tiny_22k") {
-  R <- fread(file.path(FE, sprintf("pics_%s_rows.csv", model)))[ok == TRUE][!duplicated(item_id)]
-  M <- NULL
-  for (s in sort(unique(R$shard))) { E <- as.matrix(torch_load(file.path(FE, sprintf("pics_%s_%04d.pt", model, s)))$to(dtype = torch_float()))
-    j <- which(R$shard == s); if (is.null(M)) M <- matrix(NA_real_, nrow(R), ncol(E)); M[j, ] <- E[R$row[j], , drop = FALSE] }
-  rownames(M) <- R$item_id; M
-}
+source(file.path(here, "cs_reps.R"))
 
 ## ---------------------------------------------------------------- the pieces
 probe <- function(E, tr_ids, ytr, K, all_ids, seed) {
@@ -98,8 +80,11 @@ if (verb == "fit") {
   noise_p <- rep(0, length(ids)); nz <- list(model = "none", va_auc = NA_real_, thr = Inf, precision = NA_real_, recall = NA_real_)
   if (length(noise_roles)) {
     ntr <- I[split == "train" & role %in% c(noise_roles, call_roles)]; yn <- as.integer(ntr$role %in% noise_roles)
-    pl <- exp(probe(E, ntr$item_id, yn + 1L, 2L, ids, seed)[, 2])
-    Xd <- E[ids, , drop = FALSE]; dtr <- xgboost::xgb.DMatrix(E[ntr$item_id, , drop = FALSE], label = yn)
+    ## plan 3.8: encoder embeddings plus the eco-acoustic indices (the hand measures already hold them)
+    En <- E; if (mod == "sound" && enc != "hand") { Hm <- rep_hand(); eco <- Hm[match(rownames(E), rownames(Hm)), c("aci", "ndsi", "entropy"), drop = FALSE]
+      for (j in seq_len(ncol(eco))) eco[is.na(eco[, j]), j] <- median(eco[, j], na.rm = TRUE); En <- cbind(E, eco) }
+    pl <- exp(probe(En, ntr$item_id, yn + 1L, 2L, ids, seed)[, 2])
+    Xd <- En[ids, , drop = FALSE]; dtr <- xgboost::xgb.DMatrix(En[ntr$item_id, , drop = FALSE], label = yn)
     bst <- xgboost::xgb.train(params = list(objective = "binary:logistic", eta = 0.1, max_depth = 4, subsample = 0.8, colsample_bytree = 0.5,
                               scale_pos_weight = sum(yn == 0) / max(1, sum(yn == 1)), nthread = 2, seed = seed), data = dtr, nrounds = 200, verbose = 0)
     pg <- predict(bst, xgboost::xgb.DMatrix(Xd)); names(pl) <- names(pg) <- ids
@@ -107,7 +92,9 @@ if (verb == "fit") {
     au <- c(logistic = cs_auroc(pl[nva$item_id], yv), boosting = cs_auroc(pg[nva$item_id], yv)); nm <- names(which.max(au))
     noise_p <- if (nm == "logistic") pl else pg
     nca <- I[split == "cal" & group %in% cg & role %in% c(noise_roles, call_roles)]; th <- thr_at_precision(noise_p[nca$item_id], nca$role %in% noise_roles)
-    nz <- list(model = nm, va_auc = max(au), thr = th$thr, precision = th$precision, recall = th$recall, va_auc_other = min(au))
+    ## the same check inside one archive (ESC-50 noise against ESC-50 animals), so a detector that only tells archives apart shows up
+    ne <- nva[source == "esc50"]; au_same <- if (nrow(ne) && length(unique(ne$role %in% noise_roles)) == 2) cs_auroc(noise_p[ne$item_id], ne$role %in% noise_roles) else NA_real_
+    nz <- list(model = nm, va_auc = max(au), thr = th$thr, precision = th$precision, recall = th$recall, va_auc_other = min(au), va_auc_same_archive = au_same)
   }
   V <- cs_verdict(CP, alpha = ALPHA, noise_p = noise_p, noise_thr = nz$thr, classes = cls)
   ## the answer is the most probable class; the gate's verdict comes from how many classes stay plausible
@@ -121,12 +108,12 @@ if (verb == "fit") {
   va_f1 <- macro_f1_rec(P, intersect(vk, ids), I, cls)
   lg <- data.table(time = stamp(), tag, mod, enc, seed, items = length(ids), classes = K, train = nrow(tr), cal = nrow(ca), temperature = round(Tm, 4),
                    val_macro_f1 = round(va_f1, 4), score = pick, val_auc_prob = round(va_auc["prob"], 4), val_auc_knn = round(va_auc["knn"], 4), val_known = length(vk), val_new = length(vn),
-                   noise_model = nz$model, noise_val_auc = round(nz$va_auc, 4), noise_thr = signif(nz$thr, 4), noise_cal_precision = round(nz$precision, 4), noise_cal_recall = round(nz$recall, 4),
+                   noise_model = nz$model, noise_val_auc = round(nz$va_auc, 4), noise_val_auc_esc = round(if (is.null(nz$va_auc_same_archive)) NA_real_ else nz$va_auc_same_archive, 4), noise_thr = signif(nz$thr, 4), noise_cal_precision = round(nz$precision, 4), noise_cal_recall = round(nz$recall, 4),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
   fwrite(lg, file.path(LG, "heads.csv"), append = file.exists(file.path(LG, "heads.csv")))
   say("FIT %s: %d items, %d classes, %d training, %d calibration; temperature %.3f; validation macro-F1 %.3f; open-set score %s (validation AUROC prob %.3f, knn %.3f; %d known, %d stand-ins)",
       tag, length(ids), K, nrow(tr), nrow(ca), Tm, va_f1, pick, va_auc["prob"], va_auc["knn"], length(vk), length(vn))
-  say("  noise: %s, validation AUROC %.3f; threshold %.4g gives calibration precision %.3f, recall %.3f", nz$model, nz$va_auc, nz$thr, nz$precision, nz$recall)
+  say("  noise: %s, validation AUROC %.3f (inside ESC-50 alone %.3f); threshold %.4g gives calibration precision %.3f, recall %.3f", nz$model, nz$va_auc, if (is.null(nz$va_auc_same_archive)) NA_real_ else nz$va_auc_same_archive, nz$thr, nz$precision, nz$recall)
   say("  verdicts (all splits, no label read): %s -> %s", paste(names(table(V$verdict)), table(V$verdict), sep = ":", collapse = " "), file.path(PR, paste0(tag, ".csv")))
 }
 
