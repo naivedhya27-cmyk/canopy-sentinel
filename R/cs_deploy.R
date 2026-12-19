@@ -2,6 +2,7 @@
 ## Use: Rscript R/cs_deploy.R deps                                    the packages app/*.R loads, this machine's version of each and what each needs on Linux -> logs/deploy_deps.csv
 ##      Rscript R/cs_deploy.R live [dir=../canopy-live] [r=4.6.0]     fills the live worktree (made once with: git worktree add ../canopy-live -b live, then git merge main in it): app/data and app/www/media mirrored from this folder, app/manifest.json written for R r= (the host's highest); then, in that worktree: git add -f app/data app/www/media app/manifest.json, commit, push
 ##      Rscript R/cs_deploy.R judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1]   n sessions one after another, each timed from opening the page to the first answer on screen and then (cam=1) from a click on the camera-frame example to its answer, Shiny errors counted; the server's peak memory when it runs on this machine -> logs/judge_sessions.csv
+##      Rscript R/cs_deploy.R walk [url=http://127.0.0.1:8081] [tabs="Analyse;Species;..."] [wait=60] [shots=<dir>]   one session through the screens in the order the demo shows them, each timed from its click until nothing is busy or recalculating, Shiny errors counted, a picture of each when shots= is given -> logs/walk.csv
 ## Not: cs_bundle.R - that builds app/data and app/www/media and serves the app here; this only checks and ships what it built
 suppressPackageStartupMessages({ library(data.table) })
 a <- commandArgs(trailingOnly = TRUE); verb <- if (length(a)) a[1] else ""
@@ -10,7 +11,7 @@ rest <- a[-1]; kv <- grepl("^[a-z_]+=", rest); opt <- list(); for (x in rest[kv]
 me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 ROOT <- normalizePath(file.path(dirname(me), ".."), winslash = "/")
 LOGS <- file.path(ROOT, "logs"); dir.create(LOGS, showWarnings = FALSE)
-usage <- function() { cat("Use: cs_deploy.R deps | live [dir=../canopy-live] [r=4.6.0] | judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1]\n"); quit(save = "no", status = 2) }
+usage <- function() { cat("Use: cs_deploy.R deps | live [dir=../canopy-live] [r=4.6.0] | judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1] | walk [url=http://127.0.0.1:8081] [tabs=\"a;b\"] [wait=60] [shots=<dir>]\n"); quit(save = "no", status = 2) }
 same_file <- function(x, y) { if (!file.exists(y) || !file.exists(x)) return(FALSE)
   if (grepl("\\.(R|r|csv|txt|md|json)$", x)) identical(readLines(x, warn = FALSE), readLines(y, warn = FALSE))   # git may write text with CRLF on this PC
   else file.size(x) == file.size(y) && identical(unname(tools::md5sum(x)), unname(tools::md5sum(y))) }
@@ -116,6 +117,37 @@ if (verb == "judge") {
               if (!cam) "" else sprintf("; camera frame answered in %d of %d, slowest %s s, median %s s", sum(R$camera_answered %in% TRUE), n,
                                          suppressWarnings(round(max(R$secs_to_camera, na.rm = TRUE), 2)), round(median(R$secs_to_camera, na.rm = TRUE), 2)),
               sum(R$shiny_errors, na.rm = TRUE), if (all(is.na(R$server_peak_mb))) "not read" else max(R$server_peak_mb, na.rm = TRUE), f))
+  quit(save = "no", status = if (pass) 0 else 1)
+}
+
+if (verb == "walk") {
+  suppressPackageStartupMessages({ library(chromote) })
+  url <- opt$url %or% "http://127.0.0.1:8081"; wait <- as.numeric(opt$wait %or% "60"); shots <- opt$shots
+  tabs <- strsplit(opt$tabs %or% "Analyse;Species;Evidence;Unfamiliar;Discoveries;Review queue;Map;Trends;Camera traps;Sounds;Game", ";", fixed = TRUE)[[1]]
+  if (!is.null(shots)) dir.create(shots, recursive = TRUE, showWarnings = FALSE)
+  JS <- paste0("(function(){var e=document.querySelectorAll('.shiny-output-error').length;var v=document.querySelectorAll('.shiny-output-error-validation').length;",
+               "return JSON.stringify({err:e-v,busy:document.documentElement.classList.contains('shiny-busy'),",
+               "recalc:Array.from(document.querySelectorAll('.recalculating')).filter(function(x){return x.offsetParent!==null;}).length});})()")
+  s <- ChromoteSession$new(width = 1366, height = 900)
+  ## settled: nothing busy and nothing on screen recalculating for one read, at least a second after the click so the server has begun
+  ## (an output on a hidden tab keeps its recalculating mark until its tab is shown, so only what is on screen counts)
+  settle <- function(t0) { repeat { Sys.sleep(0.25); st <- tryCatch(jsonlite::fromJSON(s$Runtime$evaluate(JS)$result$value), error = function(e) NULL)
+      el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+      if (!is.null(st) && el > 1 && !isTRUE(st$busy) && st$recalc == 0) return(list(ok = TRUE, st = st, secs = el)); if (el > wait) return(list(ok = FALSE, st = st, secs = el)) } }
+  out <- list(); t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE); a0 <- settle(t0)
+  for (i in seq_along(tabs)) { tb <- tabs[i]
+    t1 <- Sys.time(); hit <- tryCatch(s$Runtime$evaluate(sprintf("(function(){var a=Array.from(document.querySelectorAll('.nav-link')).find(function(x){return x.innerText.trim()===%s});if(!a)return false;a.click();return true;})()",
+                                                                  jsonlite::toJSON(tb, auto_unbox = TRUE)))$result$value, error = function(e) FALSE)
+    r <- if (isTRUE(hit)) settle(t1) else list(ok = FALSE, st = NULL, secs = NA_real_)
+    if (!is.null(shots) && isTRUE(hit)) try(s$screenshot(file.path(shots, sprintf("%02d_%s.png", i, gsub("[^A-Za-z]+", "_", tb))), show = FALSE), silent = TRUE)
+    out[[i]] <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), url = url, step = i, screen = tb, found = isTRUE(hit), settled = isTRUE(r$ok), secs = round(r$secs, 2),
+                           shiny_errors = if (is.null(r$st)) NA_integer_ else as.integer(r$st$err))
+    cat(sprintf("%2d %-14s %s in %s s, %s Shiny errors\n", i, tb, if (!isTRUE(hit)) "NOT FOUND" else if (r$ok) "settled" else "STILL BUSY", out[[i]]$secs, out[[i]]$shiny_errors)) }
+  try(s$close(), silent = TRUE)
+  R <- rbindlist(out); f <- file.path(LOGS, "walk.csv"); fwrite(if (file.exists(f)) rbind(fread(f), R, fill = TRUE) else R, f)
+  pass <- isTRUE(a0$ok) && all(R$found) && all(R$settled) && sum(R$shiny_errors, na.rm = TRUE) == 0
+  cat(sprintf("RESULT: %s | opening answer settled in %.2f s; %d of %d screens found and settled, slowest %s s; Shiny errors %d -> %s\n", if (pass) "PASS" else "FAIL", a0$secs,
+              sum(R$found & R$settled), nrow(R), suppressWarnings(max(R$secs, na.rm = TRUE)), sum(R$shiny_errors, na.rm = TRUE), f))
   quit(save = "no", status = if (pass) 0 else 1)
 }
 usage()
