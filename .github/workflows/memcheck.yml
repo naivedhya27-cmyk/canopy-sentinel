@@ -1,0 +1,71 @@
+name: memcheck
+## Canopy Sentinel on Linux, measured the way the free host would run it: the server's peak memory (VmHWM) in the judge test
+## (10 sessions, each with a camera frame) and in the memory steps, three times: as the app runs now (two torch threads), with
+## one torch thread, and with one torch thread plus glibc's mmap and trim thresholds fixed at 128 KB and two arenas.
+## The rows go back onto this branch: logs/judge_sessions.csv, logs/memory_steps.csv, logs/ci_run.log, logs/ci_serve_*.log.
+on:
+  push:
+    branches: [memcheck]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: memcheck
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      TORCH_INSTALL: '1'
+      PKG_SYSREQS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: Cache of the R library and the downloaded networks
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.R_LIBS_USER }}
+            ~/.cache/torch
+          key: memcheck-${{ runner.os }}-r4.6.0-${{ hashFiles('app/manifest.json') }}-v1
+      - name: Chrome for the judge's headless sessions
+        run: |
+          printf '#!/bin/sh\nexec /usr/bin/google-chrome --no-sandbox "$@"\n' > "$RUNNER_TEMP/chrome.sh"
+          chmod +x "$RUNNER_TEMP/chrome.sh"
+          echo "CHROMOTE_CHROME=$RUNNER_TEMP/chrome.sh" >> "$GITHUB_ENV"
+          mkdir -p logs
+          echo "== run ${{ github.run_number }} on $(nproc) cores, $(free -m | awk '/Mem:/ {print $2}') MB, $(lsb_release -ds)" | tee -a logs/ci_run.log
+      - name: Packages the app's manifest lists
+        run: Rscript R/cs_ci.R deps 2>&1 | tee -a logs/ci_run.log
+      - name: LibTorch and the two downloaded networks
+        run: Rscript R/cs_ci.R prep 2>&1 | tee -a logs/ci_run.log
+      - name: As the app runs now (two torch threads)
+        continue-on-error: true
+        env:
+          CS_THREADS: '2'
+        run: Rscript R/cs_ci.R measure note=linux_t2 2>&1 | tee -a logs/ci_run.log
+      - name: One torch thread, as on a 1-CPU host
+        continue-on-error: true
+        env:
+          CS_THREADS: '1'
+        run: Rscript R/cs_ci.R measure note=linux_t1 2>&1 | tee -a logs/ci_run.log
+      - name: One torch thread, glibc's thresholds fixed at 128 KB, two arenas
+        continue-on-error: true
+        env:
+          CS_THREADS: '1'
+          MALLOC_MMAP_THRESHOLD_: '131072'
+          MALLOC_TRIM_THRESHOLD_: '131072'
+          MALLOC_ARENA_MAX: '2'
+        run: Rscript R/cs_ci.R measure note=linux_t1_malloc 2>&1 | tee -a logs/ci_run.log
+      - name: Keep the measurements on this branch
+        if: always()
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          for f in logs/ci_run.log logs/judge_sessions.csv logs/memory_steps.csv logs/ci_serve_*.log; do if [ -f "$f" ]; then git add -f "$f"; fi; done
+          git commit -m "Linux check run ${{ github.run_number }}: judge sessions and memory steps [skip ci]" || echo "nothing new to keep"
+          git push origin HEAD:memcheck
