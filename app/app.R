@@ -4,7 +4,13 @@
 suppressPackageStartupMessages({ library(shiny); library(bslib); library(data.table); library(leaflet); library(plotly) })
 APP <- if (file.exists("data/obs.csv")) "." else "app"
 options(shiny.maxRequestSize = 200 * 1024^2)   # uploads up to 200 MB arrive, so the live path's own 25 MB check gives the plain message
+if (.Platform$OS.type == "unix") {   # a Linux host (Posit Connect Cloud) installs the torch package but not LibTorch: torch fetches it at its first load, into its own folder or, when that is read-only, the app's home
+  tp <- system.file(package = "torch")
+  if (nzchar(tp) && !nzchar(Sys.getenv("TORCH_HOME")) && file.access(tp, 2) != 0) Sys.setenv(TORCH_HOME = file.path(if (file.access(path.expand("~"), 2) == 0) path.expand("~") else tempdir(), ".cs_torch"))
+  if (!nzchar(Sys.getenv("TORCH_INSTALL"))) Sys.setenv(TORCH_INSTALL = "1") }
 D <- file.path(APP, "data"); RV <- Sys.getenv("CS_REVIEW_DIR", file.path(D, "reviews")); dir.create(RV, recursive = TRUE, showWarnings = FALSE)
+if (file.access(RV, 2) != 0) { rv0 <- RV; RV <- file.path(tempdir(), "reviews"); dir.create(RV, recursive = TRUE, showWarnings = FALSE)   # a read-only host keeps the expert's decisions for the life of the server, starting from those shipped
+  file.copy(list.files(rv0, full.names = TRUE), RV, overwrite = FALSE) }
 rd <- function(f) { p <- file.path(D, f); if (file.exists(p)) fread(p, encoding = "UTF-8") else NULL }
 OBS <- rd("obs.csv"); SPP <- rd("species.csv"); MET <- rd("metrics.csv"); TRD <- rd("trends.csv"); MON <- rd("monthly.csv"); CLU <- rd("clusters.csv"); MED <- rd("media.csv")
 FAM <- rd("trend_families.csv"); DIV <- rd("diversity.csv"); DIEL <- rd("diel.csv"); GRID <- rd("grid.csv")

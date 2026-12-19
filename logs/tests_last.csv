@@ -1,18 +1,6 @@
 test,group,status,detail,secs
-"Splits: every recordist, observer, site or source recording sits in one split only",data,pass,"5,495 groups, 0 in two splits",0.72
-"Splits: rehashing each recordist, observer or site gives its stored fraction and split",data,pass,"3000 items, largest gap 5.6e-16, 0 splits differ",0.05
-Same bytes: no recording or picture file is used twice,data,pass,"15,277 hashed items, 0 contents used twice",0.12
-Same outing: one species on the same day at the same place (0.01 degree) never sits in two splits,data,pass,"7,222 outings, 0 in two splits",0.84
-Held-out species are never among the known species,data,pass,"20 held out, 96 known, 0 shared",0
-"Held-out species sit in the held-out split only, never in training, validation, calibration or test",data,pass,"2,223 held-out items, 0 elsewhere",0
-Unlabelled field recordings and photos carry no label the models could read,data,pass,"1,917 unlabelled items",0
-Licences: every item has one and none forbids derivative works,data,pass,"16,345 items, 0 no-derivatives, 0 without",0.03
-"Credit: every observation in the app carries its rights holder, the link to its own licence and its source page, and every licence in use has its whole text kept in licences/ with the hash on record",data,pass,"14,700 observations, 0 without full credit, 0 licence links not their item's own; 11 licences in use, 0 without a kept text; 0 kept texts missing or changed",0.33
-"Other terms: GBIF's data user agreement, WorldClim's licence and each pretrained network's licence are kept whole in licences/, and the sound network shipped in app/models carries torchvision's BSD-3 notice",data,pass,"5 of 5 texts kept; 2 network file(s) shipped, with torchvision's notice",0.01
-"Provenance: every item file traces to a manifest row with its URL, licence, fetch time and md5",data,pass,"16,342 item files, 100.00% traced",0.39
-The test split is read once per frozen model,data,pass,"19 reads, 0 repeated",0
-Live measures equal the batch rows on 3 real recordings (within 1e-6),data,pass,"150 measures, largest gap 4.8e-13",3.01
-"Fast ACI equals seewave's ACI on 5 real recordings, band-passed and cut to 20 s as the measure step does (relative gap below 1e-9)",data,pass,"5 recordings, largest relative gap 1.3e-16",7.38
-"App answers are well formed: one of four verdicts, probabilities in [0, 1], one row per observation",data,pass,"14,700 observations",0.08
-Holm-adjusted p-values are never below the raw p in any trend family,data,pass,"4 tables, 0 rows below",0.01
-"Audit trail: every app answer carries the model it came from, the time that model's output was written and the file's MD5",data,pass,"14,700 answers, 0 without a model, time or MD5",0.06
+"Offline: a real recording and a real camera frame are answered with every web request sent to a dead address, the models loading from disk",app,pass,web blocked TRUE; recording xc:XC405274: ambiguous; frame ena:2198: known,13.06
+"Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, too-short and silent files each get a plain message or a flagged answer, never a crash",app,pass,"16 cases, 16 pass, 0 crashes",4.86
+"Audit trail: the app's own answer path (app/app.R under shiny::testServer) keeps each live answer with its time, the input file's MD5 and the model version, for a real test-split recording and a real camera frame",app,pass,"2 rows (sound unfamiliar, camera known); MD5 matches the input file 2 of 2; model joined fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026 (loglinear), fitted 2026-12-19 20:32:13 | camera crops:0.3:both, seed 2026, fitted 2026-12-19 20:09:20",13.5
+"Credit on screen: the app's own answer (app/app.R under shiny::testServer) shows, for a real test-split recording and a real camera frame, the rights holder, a link to that item's licence, what was changed and the source page",app,pass,"recording credited (CC BY-NC-SA 4.0), camera frame credited (CDLA-Permissive-1.0)",10.64
+"Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset; the free host has two), after one warm-up per kind",app,pass,"sound 10: median 0.92 s, 95th 1.57 s, max 1.61 s; camera 10: median 1.48 s, 95th 1.66 s, max 1.76 s; photo 10: median 1.42 s, 95th 1.45 s, max 1.47 s",43.44
