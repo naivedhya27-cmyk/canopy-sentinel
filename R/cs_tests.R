@@ -1,5 +1,5 @@
 ## cs_tests.R - Canopy Sentinel automated tests in one command: the library's maths against hand-worked answers (no data needed), then the data and pipeline guarantees on the real files when they are on disk (split integrity, held-out species never known, licences, one test read per frozen model, live measures equal to the batch rows, app answers well formed, Holm never below the raw p)
-## Use: Rscript R/cs_tests.R [only=maths|data] [data=<dir>] [app=<app folder>]   exit status 1 when any test fails; each run adds a line to logs/tests.csv and writes every result to logs/tests_last.csv
+## Use: Rscript R/cs_tests.R [only=maths|data|app] [data=<dir>] [app=<app folder>]   exit status 1 when any test fails; each run adds a line to logs/tests.csv and writes every result to logs/tests_last.csv (the app group also logs logs/bad_inputs.csv and logs/latency.csv)
 ## Not: cs_live.R - that holds the live path to the batch numbers on 20 or more recordings and the app's answers to the pipeline's; these are the quick guarantees anyone reruns after a change
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages({ library(data.table); library(torch) })
@@ -174,12 +174,101 @@ tst("Live measures equal the batch rows on 3 real recordings (within 1e-6)", "da
   cols <- grep("^(mfcc[0-9]+_[ms]|aci|ndsi|entropy|snr_db|rms_db|crest_db|silent_share|n_events|cfar_hit|dur_s)$", names(R), value = TRUE)
   d <- unlist(lapply(seq_len(nrow(S)), function(i) { m <- suppressWarnings(cs_measure(S$file[i])); vapply(cols, function(cc) abs(as.numeric(m$row[[cc]]) - as.numeric(S[[cc]][i])), 0) }))
   ok(all(is.finite(d)) && max(d) < 1e-6, sprintf("%d measures, largest gap %.1e", length(d), max(d))) })
+tst("Fast ACI equals seewave's ACI on 5 real recordings, band-passed and cut to 20 s as the measure step does (relative gap below 1e-9)", "data", function() {
+  if (!have_items) return(skip("no items table")); x <- I[source %in% c("xeno-canto", "inaturalist") & tolower(tools::file_ext(file)) %in% c("mp3", "wav", "m4a", "flac", "ogg")]
+  x <- x[sample(.N, min(.N, 60))]; x <- head(x[file.exists(file)], 5)
+  g <- vapply(x$file, function(f) { y <- cs_bandpass(cs_read_audio(f, max_sec = 30)); w <- y[seq_len(min(length(y), CS$sr * 20))]
+    a <- seewave::ACI(w, f = CS$sr, wl = 512); b <- cs_aci(w, CS$sr); abs(a - b) / abs(a) }, 0)
+  ok(nrow(x) == 5 && all(is.finite(g)) && max(g) < 1e-9, sprintf("%d recordings, largest relative gap %.1e", nrow(x), max(g))) })
 tst("App answers are well formed: one of four verdicts, probabilities in [0, 1], one row per observation", "data", function() {
   f <- file.path(APP, "data", "obs.csv"); if (!file.exists(f)) return(skip("no app bundle")); o <- fread(f)
   p <- suppressWarnings(as.numeric(o$p_top)); ok(all(o$verdict %in% c("known", "ambiguous", "unfamiliar", "noise")) && all(is.na(p) | (p >= 0 & p <= 1)) && !anyDuplicated(o$obs_id), sprintf("%s observations", format(nrow(o), big.mark = ","))) })
 tst("Holm-adjusted p-values are never below the raw p in any trend family", "data", function() {
   fs <- file.path(DATA, "trends", c("cusum.csv", "mann_kendall.csv", "diversity_corr.csv", "kruger_diel.csv")); fs <- fs[file.exists(fs)]; if (!length(fs)) return(skip("no trend tables"))
   bad <- sum(vapply(fs, function(f) { x <- fread(f); if (!all(c("p", "p_holm") %in% names(x))) return(0L); sum(x$p_holm < x$p - 1e-12, na.rm = TRUE) }, 0L)); ok(bad == 0, sprintf("%d tables, %d rows below", length(fs), bad)) })
+
+tst("Audit trail: every app answer carries the model it came from, the time that model's output was written and the file's MD5", "data", function() {
+  f <- file.path(APP, "data", "obs.csv"); if (!file.exists(f)) return(skip("no app bundle")); o <- fread(f, colClasses = list(character = intersect(c("md5", "scored"), names(fread(f, nrows = 0)))))
+  if (!all(c("model", "scored", "md5") %in% names(o))) return(ok(FALSE, "the bundle has no model, time or MD5 column"))
+  miss <- o[is.na(model) | !nzchar(model) | is.na(scored) | !nzchar(scored) | is.na(md5) | !nzchar(md5)]
+  ok(nrow(miss) == 0, sprintf("%s answers, %d without a model, time or MD5%s", format(nrow(o), big.mark = ","), nrow(miss),
+                              if (nrow(miss)) paste0(" (", paste(miss[, .N, by = .(source, role)][, sprintf("%s %s %d", source, role, N)], collapse = ", "), ")") else "")) })
+
+## ================================================================== the live path as the app runs it (app/infer.R), on real files from the test split: offline, bad inputs, speed
+AUD <- c("mp3", "wav", "m4a", "flac", "ogg"); IMG <- c("jpg", "jpeg", "png"); V4 <- c("known", "ambiguous", "unfamiliar", "noise")
+app_ok <- file.exists(file.path(APP, "infer.R")) && file.exists(file.path(APP, "models", "live_sound.rds"))
+LV <- new.env()
+live_env <- function() { if (is.null(LV$ok)) LV$ok <- tryCatch({ if (dir.exists(file.path(DATA, "layers"))) Sys.setenv(CS_LAYERS = file.path(DATA, "layers"))
+    assign("APP", APP, envir = LV); sys.source(file.path(APP, "infer.R"), envir = LV); TRUE }, error = function(e) conditionMessage(e)); isTRUE(LV$ok) }
+real <- function(kind, n) { x <- I[split == "test" & role == "known" & !is.na(file) & nzchar(file)]; e <- tolower(tools::file_ext(x$file))
+  x <- switch(kind, sound = x[e %in% AUD], camera = x[e %in% IMG & source %in% c("ena24", "kruger")], photo = x[e %in% IMG & source == "inaturalist"])
+  x <- x[sample(.N)]; x <- x[file.exists(file)]; head(x, n) }
+plain <- function(m) is.character(m) && length(m) == 1 && grepl("^(The file|A \\.|A file with no type|This recording cannot|This picture cannot|The recording is silent|The recording lasts only)", m) &&
+  !grepl("FFmpeg|magick|[Ee]rror|NULL", m)
+
+tst("Offline: a real recording and a real camera frame are answered with every web request sent to a dead address, the models loading from disk", "app", function() {
+  if (!app_ok || !have_items) return(skip("no live models or items"))
+  pv <- c("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "no_proxy", "NO_PROXY"); old <- Sys.getenv(pv, unset = NA); dead <- "http://127.0.0.1:9"
+  Sys.setenv(http_proxy = dead, https_proxy = dead, HTTP_PROXY = dead, HTTPS_PROXY = dead, no_proxy = "", NO_PROXY = ""); op <- options(timeout = 5)
+  on.exit({ options(op); for (k in pv) if (is.na(old[[k]])) Sys.unsetenv(k) else do.call(Sys.setenv, setNames(list(old[[k]]), k)) })
+  blocked <- inherits(tryCatch(suppressWarnings(utils::download.file("https://example.com/", tempfile(), quiet = TRUE, method = "libcurl")), error = function(e) e), "error")
+  if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
+  s <- real("sound", 1); p <- real("camera", 1)
+  a <- tryCatch(LV$cs_infer(s$file, tools::file_ext(s$file)), error = function(e) list(err = conditionMessage(e)))
+  b <- tryCatch(LV$cs_infer(p$file, tools::file_ext(p$file), kind = "camera"), error = function(e) list(err = conditionMessage(e)))
+  ok(blocked && is.null(a$err) && is.null(b$err) && isTRUE(a$verdict %in% V4) && isTRUE(b$verdict %in% V4),
+     sprintf("web blocked %s; recording %s: %s; frame %s: %s", blocked, s$item_id, a$verdict %||% a$err, p$item_id, b$verdict %||% b$err)) })
+
+tst("Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, too-short and silent files each get a plain message or a flagged answer, never a crash", "app", function() {
+  if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
+  td <- file.path(tempdir(), "bad_inputs"); dir.create(td, showWarnings = FALSE); s <- real("sound", 1); p <- real("camera", 1); fp <- function(n) file.path(td, n)
+  y <- cs_read_audio(s$file, max_sec = 20)
+  wav <- function(v, n) { tuneR::writeWave(tuneR::Wave(left = as.integer(round(32767 * pmax(-1, pmin(1, v)))), samp.rate = CS$sr, bit = 16), fp(n)); fp(n) }
+  rawf <- function(f) readBin(f, "raw", file.size(f)); put <- function(b, n) { writeBin(b, fp(n)); fp(n) }
+  w <- wav(y, "recording.wav"); jb <- rawf(p$file); wb <- rawf(w)
+  im <- magick::image_read(p$file); magick::image_write(im, fp("frame.gif"), format = "gif"); magick::image_write(im, fp("frame.tif"), format = "tiff")
+  fwrite(I[1:20, .(item_id, source, licence)], fp("items.csv")); file.copy(s$file, fp("recording_no_ending"))
+  zb <- jb; zb[1:16] <- as.raw(0); hb <- wb; hb[1:44] <- as.raw(0)
+  ## what each case is and what it must get: a plain message, or an answer that says the file is damaged
+  C <- list(
+    list("empty recording (0 bytes)", put(raw(0), "empty.wav"), "message"),
+    list("empty picture (0 bytes)", put(raw(0), "empty.jpg"), "message"),
+    list("oversized: the real recording looped to 7 minutes as a WAV", wav(rep(y, length.out = 420 * CS$sr), "long.wav"), "message"),
+    list("odd format: the real frame as a GIF", fp("frame.gif"), "message"),
+    list("odd format: the real frame as a TIFF", fp("frame.tif"), "message"),
+    list("odd format: a table of the real items as CSV", fp("items.csv"), "message"),
+    list("odd format: the real recording with no type ending", fp("recording_no_ending"), "message"),
+    list("mislabelled: the real recording named .jpg", put(wb, "recording.jpg"), "message"),
+    list("mislabelled: the real frame named .mp3", put(jb, "frame.mp3"), "message"),
+    list("mislabelled: the real table named .wav", put(rawf(fp("items.csv")), "table.wav"), "message"),
+    list("damaged: the real frame with its first 16 bytes zeroed", put(zb, "damaged.jpg"), "message"),
+    list("damaged: the real recording's WAV header zeroed", put(hb, "damaged.wav"), "message or flagged"),
+    list("cut short: the real frame's first half only", put(jb[seq_len(length(jb) %/% 2)], "cut.jpg"), "flagged"),
+    list("cut short: the real recording's WAV, first 40% of its bytes", put(wb[seq_len(floor(length(wb) * 0.4))], "cut.wav"), "flagged"),
+    list("too short: the real recording's first 0.3 s", wav(y[seq_len(0.3 * CS$sr)], "short.wav"), "message"),
+    list("silent: a 5 s WAV of digital silence, as a recorder with no microphone gives", wav(numeric(5 * CS$sr), "silent.wav"), "message"))
+  R <- rbindlist(lapply(C, function(cc) { f <- cc[[2]]; e <- tools::file_ext(f); t0 <- Sys.time()
+    a <- tryCatch(LV$cs_infer(f, e, kind = if (e %in% IMG) "camera" else "photo"), error = function(err) list(crash = paste0(conditionMessage(err), " [in ", paste(deparse(conditionCall(err)), collapse = " "), "]")))
+    msg <- a$err %||% NA_character_; ans <- isTRUE(a$verdict %in% V4); dmg <- isTRUE(a$damaged)
+    pass <- is.null(a$crash) && switch(cc[[3]], message = plain(msg), flagged = (ans && dmg) || plain(msg), "message or flagged" = plain(msg) || (ans && dmg))
+    data.table(time = stamp(), case = cc[[1]], file = basename(f), bytes = file.size(f), expect = cc[[3]], crash = a$crash %||% "", message = msg,
+               verdict = a$verdict %||% NA_character_, damaged = dmg, reason1 = if (ans) a$reasons[1] else NA_character_,
+               secs = round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 2), pass = pass) }))
+  fl <- file.path(LG, "bad_inputs.csv"); fwrite(R, fl, append = file.exists(fl))
+  ok(all(R$pass), sprintf("%d cases, %d pass, %d crashes%s", nrow(R), sum(R$pass), sum(nzchar(R$crash)), if (any(!R$pass)) paste0("; not passed: ", paste(R$file[!R$pass], collapse = ", ")) else "")) })
+
+tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on one CPU thread, after one warm-up per kind", "app", function() {
+  if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
+  torch_set_num_threads(1L); n <- as.integer(Sys.getenv("CS_SPEED_N", "10"))
+  R <- rbindlist(lapply(c("sound", "camera", "photo"), function(k) { x <- real(k, n + 1L)
+    rbindlist(lapply(seq_len(nrow(x)), function(i) { f <- x$file[i]; mo <- suppressWarnings(as.integer(substr(as.character(x$date[i]), 6, 7))); t0 <- Sys.time()
+      a <- tryCatch(LV$cs_infer(f, tools::file_ext(f), lat = x$lat[i], lon = x$lon[i], month = mo, kind = if (k == "sound") "photo" else k), error = function(e) list(err = conditionMessage(e)))
+      data.table(kind = k, item_id = x$item_id[i], warm_up = i == 1L, mb = round(file.size(f) / 1024^2, 2), secs = round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 3),
+                 verdict = a$verdict %||% NA_character_, err = a$err %||% "", steps = if (length(a$steps)) paste(sprintf("%s %.3f", names(a$steps), a$steps), collapse = "; ") else NA_character_) })) }))
+  R[, `:=`(time = stamp(), threads = 1L, cpu = Sys.getenv("PROCESSOR_IDENTIFIER", R.version$platform))]
+  fl <- file.path(LG, "latency.csv"); fwrite(R, fl, append = file.exists(fl)); W <- R[warm_up == FALSE]
+  q <- W[, .(n = .N, median = median(secs), p95 = quantile(secs, 0.95, names = FALSE), max = max(secs)), by = kind]
+  ok(nrow(W) > 0 && all(W$err == "") && max(W$secs) <= 2, paste(sprintf("%s %d: median %.2f s, 95th %.2f s, max %.2f s", q$kind, q$n, q$median, q$p95, q$max), collapse = "; ")) })
 
 ## ------------------------------------------------------------------ result
 X <- rbindlist(RES); fwrite(X, file.path(LG, "tests_last.csv"))

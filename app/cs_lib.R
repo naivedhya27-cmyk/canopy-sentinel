@@ -2,6 +2,12 @@
 ## Use: source("R/cs_lib.R") from the pipeline (R/cs_build.R) and the app; Rscript R/cs_lib.R selftest
 suppressPackageStartupMessages({ library(data.table) })
 
+## R torch on Windows finds cuDNN only when its own lib folder is on PATH ("Could not locate cudnn_graph64_9.dll", 19 Dec 2026):
+## it goes on PATH before any convolution runs, which loads cuDNN at its first call
+cs_cuda_path <- function() { lib <- system.file("lib", package = "torch"); if (!nzchar(lib)) return(invisible(""))
+  w <- normalizePath(lib, winslash = "\\"); p <- Sys.getenv("PATH"); if (!grepl(w, p, fixed = TRUE)) Sys.setenv(PATH = paste(w, p, sep = ";")); invisible(w) }
+if (.Platform$OS.type == "windows") cs_cuda_path()
+
 ## ------------------------------------------------------------------ constants
 CS <- list(sr = 32000L, clip = 5, n_fft = 1024L, hop = 320L, n_mels = 128L, fmin = 150, fmax = 15000,
            img = 224L, mean = c(0.485, 0.456, 0.406), sd = c(0.229, 0.224, 0.225), alpha = 0.10)
@@ -14,11 +20,12 @@ cs_read_audio <- function(path, sr = CS$sr, max_sec = 60) {
   rd <- function(t) av::read_audio_bin(path, channels = 1, sample_rate = sr, end_time = t)
   x <- tryCatch(rd(max_sec), error = function(e) e)
   if (inherits(x, "error")) { e0 <- x
-    for (t in c(20, 10, 5)[c(20, 10, 5) < max_sec]) { x2 <- tryCatch(rd(t), error = function(e) NULL); if (!is.null(x2) && length(x2)) { x <- x2; break } }
-    ## an MP3 that FFmpeg still refuses goes to libmad (tuneR), which skips a broken frame instead of stopping; then mono, the same scale and sr
-    if (inherits(x, "error") && grepl("\\.mp3$", tolower(path))) {
+    ## a high-rate WAV cut at 3 MB can hold under 5 s (192 kHz, 24-bit, stereo is 1.1 MB a second), so the ladder goes on down to 1 s
+    for (t in c(20, 10, 5, 3, 2, 1)[c(20, 10, 5, 3, 2, 1) < max_sec]) { x2 <- tryCatch(rd(t), error = function(e) NULL); if (!is.null(x2) && length(x2)) { x <- x2; break } }
+    ## an MP3 (also named .mpga) that FFmpeg still refuses goes to libmad (tuneR), which skips a broken frame instead of stopping; then mono, the same scale and sr
+    if (inherits(x, "error") && grepl("\\.(mp3|mpga)$", tolower(path))) {
       w <- tryCatch(suppressWarnings(tuneR::readMP3(path)), error = function(e) NULL)
-      if (!is.null(w) && length(w@left)) { m <- if (w@stereo) (w@left + w@right) / 2 else w@left
+      if (!is.null(w) && length(w@left) && isTRUE(is.finite(w@samp.rate) && w@samp.rate > 0) && isTRUE(is.finite(w@bit)) && !is.na(w@stereo)) { m <- if (w@stereo) (w@left + w@right) / 2 else w@left
         m <- m[seq_len(min(length(m), round(max_sec * w@samp.rate)))] / 2^(w@bit - 1)
         if (w@samp.rate != sr) { g <- gcd2(sr, w@samp.rate); m <- signal::resample(m, sr / g, w@samp.rate / g) }
         return(as.numeric(m)) } }
@@ -69,14 +76,24 @@ cs_mfcc <- function(LM, n = 20L) {
   cc <- D %*% lm
   c(setNames(rowMeans(cc), sprintf("mfcc%02d_m", 0:(n - 1))), setNames(apply(cc, 1, sd), sprintf("mfcc%02d_s", 0:(n - 1))))
 }
+cs_aci <- function(w, sr = CS$sr, wl = 512L) {
+  ## seewave::ACI(w, f = sr, wl = 512) (Hamming window, no overlap, one time window) with every frame in one matrix FFT: the same frames, window and bins;
+  ## the global scaling seewave applies cancels in each row's ratio; cs_tests.R holds this to seewave's own value on real recordings
+  n <- length(w); if (n < wl) return(NA_real_)
+  st <- seq(1L, n + 1L - wl, wl); M <- matrix(w[outer(seq_len(wl) - 1L, st, "+")], wl)
+  Z <- Mod(stats::mvfft(M * seewave::ftwindow(wl = wl, wn = "hamming")))[2:(1 + wl / 2), , drop = FALSE]
+  if (ncol(Z) < 2) return(NA_real_)
+  sum(rowSums(abs(Z[, -1, drop = FALSE] - Z[, -ncol(Z), drop = FALSE])) / rowSums(Z))
+}
 cs_eco_indices <- function(y, sr = CS$sr) {
   ## acoustic complexity, normalised difference soundscape index, spectral and temporal entropy (seewave)
   w <- y[seq_len(min(length(y), sr * 30))]
-  aci <- tryCatch(seewave::ACI(w, f = sr, wl = 512), error = function(e) NA_real_)
-  ndsi <- tryCatch(seewave::NDSI(seewave::soundscapespec(w, f = sr, wl = 1024, plot = FALSE)), error = function(e) NA_real_)
-  H <- tryCatch(seewave::H(w, f = sr, wl = 512), error = function(e) NA_real_)
+  tk <- numeric(); t0 <- Sys.time(); lap <- function(k) { tk[[k]] <<- as.numeric(difftime(Sys.time(), t0, units = "secs")); t0 <<- Sys.time() }   # seconds per index, kept as an attribute
+  aci <- tryCatch(cs_aci(w, sr, 512L), error = function(e) NA_real_); lap("ACI")
+  ndsi <- tryCatch(seewave::NDSI(seewave::soundscapespec(w, f = sr, wl = 1024, plot = FALSE)), error = function(e) NA_real_); lap("NDSI")
+  H <- tryCatch(seewave::H(w, f = sr, wl = 512), error = function(e) NA_real_); lap("entropy")
   rms <- sqrt(mean(w^2)); peak <- max(abs(w)); clip <- mean(abs(w) > 0.999)
-  c(aci = aci, ndsi = ndsi, entropy = H, rms_db = 20 * log10(rms + 1e-12), crest_db = 20 * log10(peak / (rms + 1e-12)), clipped = clip)
+  structure(c(aci = aci, ndsi = ndsi, entropy = H, rms_db = 20 * log10(rms + 1e-12), crest_db = 20 * log10(peak / (rms + 1e-12)), clipped = clip), secs = tk)
 }
 cs_snr_db <- function(LM) {
   ## a simple signal-to-noise figure: loudest 10% of frames against the quietest 20% in the 1 to 10 kHz band (log-mel in dB)
@@ -107,7 +124,7 @@ cs_windows <- function(y, sr = CS$sr, clip = CS$clip, max_n = 6L, hop_s = NULL) 
 
 ## ------------------------------------------------------------------ pictures
 cs_read_image <- function(path, size = CS$img) {
-  im <- magick::image_read(path); im <- magick::image_convert(im, colorspace = "sRGB")
+  im <- magick::image_read(path)[1]; im <- magick::image_convert(im, colorspace = "sRGB")   # the first frame of a multi-frame file
   magick::image_scale(im, sprintf("%dx%d!", size, size))
 }
 cs_image_tensor <- function(im) {
@@ -118,7 +135,7 @@ cs_image_tensor <- function(im) {
 }
 cs_blur <- function(path) {
   ## variance of the Laplacian on a 512 px grey copy: low means blurred or obstructed
-  im <- magick::image_scale(magick::image_convert(magick::image_read(path), colorspace = "gray"), "512x512")
+  im <- magick::image_scale(magick::image_convert(magick::image_read(path)[1], colorspace = "gray"), "512x512")
   G <- as.integer(magick::image_data(im, channels = "gray"))[, , 1]   # [height, width]
   h <- nrow(G); w <- ncol(G)
   if (h < 3 || w < 3) return(NA_real_)
@@ -182,20 +199,40 @@ cs_conformal_fit <- function(S_cal, y_cal, K) {
   ## class-wise (Mondrian) calibration scores: S_cal is a nonconformity matrix [n, K] (higher = stranger), y_cal in 1..K
   lapply(seq_len(K), function(k) sort(S_cal[y_cal == k, k]))
 }
-cs_conformal_p <- function(S, cal) {
+cs_conformal_p <- function(S, cal, u = NULL) {
   ## p-value of each test item for each known class: (1 + #cal scores >= its score) / (n_k + 1)
+  ## with u (one uniform number per item, plan 3.7, version 6.0) the smoothed p-value (#cal > score + u * (#cal = score + 1)) / (n_k + 1), whose coverage is 1 - alpha for every class size;
+  ## the plain one never falls below 1 / (n_k + 1), so at alpha 0.05 a class with fewer than 19 calibration items is never ruled out
   P <- matrix(NA_real_, nrow(S), length(cal))
   for (k in seq_along(cal)) { s <- cal[[k]]; n <- length(s)
-    P[, k] <- if (n) (1 + n - findInterval(S[, k], s, left.open = TRUE)) / (n + 1) else 1 }
+    if (!n) { P[, k] <- 1; next }
+    le <- findInterval(S[, k], s); lt <- findInterval(S[, k], s, left.open = TRUE)
+    P[, k] <- if (is.null(u)) (1 + n - lt) / (n + 1) else (n - le + u * (le - lt + 1)) / (n + 1) }
   P
 }
-cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL) {
-  ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha),
-  ## ambiguous (two or more plausible), known (exactly one)
+## a fixed uniform number in [0, 1) for each key (an item id, or a file's md5 in the app), so the smoothed gate gives the same answer every time it sees the same item
+cs_unif_of <- function(keys) vapply(as.character(keys), function(k) strtoi(substr(digest::digest(k, algo = "md5", serialize = FALSE), 1, 7), 16L) / 16^7, 0, USE.NAMES = FALSE)
+cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL, P = NULL, name_thr = NULL) {
+  ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha), and for the rest known or ambiguous:
+  ## with no naming threshold, known means exactly one species plausible; with one (set on calibration so the names given are right 90% of the time),
+  ## known means the most probable species is plausible and its calibrated probability reaches the threshold (plan 3.7, version 6.0)
   n_in <- rowSums(Pv > alpha); top <- max.col(Pv, ties.method = "first")
-  v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous"))
+  if (is.null(P) || is.null(name_thr)) v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous")) else {
+    tp <- max.col(P, ties.method = "first"); ok <- Pv[cbind(seq_len(nrow(Pv)), tp)] > alpha & P[cbind(seq_len(nrow(P)), tp)] >= name_thr
+    v <- ifelse(n_in == 0, "unfamiliar", ifelse(ok, "known", "ambiguous")) }
   if (!is.null(noise_p)) v[noise_p >= noise_thr] <- "noise"
   data.table(verdict = v, top = if (is.null(classes)) top else classes[top], n_plausible = n_in, p_top = Pv[cbind(seq_len(nrow(Pv)), top)])
+}
+## the lowest threshold whose precision on calibration is target or more (the most recall at that precision); Inf when none reaches it
+cs_thr_at_precision <- function(score, pos, target = 0.90) {
+  o <- order(-score); tp <- cumsum(pos[o]); prec <- tp / seq_along(o); ok <- which(prec >= target)
+  if (!length(ok)) return(list(thr = Inf, precision = NA_real_, recall = 0))
+  i <- max(ok); list(thr = score[o][i], precision = prec[i], recall = tp[i] / sum(pos))
+}
+## a log row appended; when the columns changed, the old rows are kept and the new columns left empty for them
+cs_log_append <- function(lg, f) {
+  if (file.exists(f)) { old <- fread(f); if (!identical(names(old), names(lg))) { fwrite(rbind(old, lg, fill = TRUE), f); return(invisible(f)) } }
+  fwrite(lg, f, append = file.exists(f)); invisible(f)
 }
 
 ## ------------------------------------------------------------------ evidence fusion (Dempster-Shafer, singletons plus the whole frame)
@@ -226,8 +263,9 @@ cs_queue_lift <- function(score, is_target, frac = 0.05) {
 
 ## ------------------------------------------------------------------ clusters
 cs_cluster_scores <- function(cl, truth) {
-  ok <- cl > 0
-  c(nmi = aricode::NMI(cl[ok], truth[ok]), ari = aricode::ARI(cl[ok], truth[ok]), covered = mean(ok))
+  ## both sides as whole-number codes: the scores do not depend on the names, and aricode reads text labels as missing
+  ok <- cl > 0; a <- as.integer(factor(cl[ok])); b <- as.integer(factor(truth[ok]))
+  c(nmi = aricode::NMI(a, b), ari = aricode::ARI(a, b), covered = mean(ok))
 }
 cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
   ## bootstrap Jaccard: each original cluster against its best match in a refit on a resample (Hennig's clusterboot idea)
@@ -245,12 +283,13 @@ cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
 ## the same steps in the same order as cs_feats.R one(): decode, band-pass, log-mel, CFAR events, the most active 5 s windows stored 80 dB deep as 8 bits,
 ## MFCC and SNR on the (tiled when short) log-mel, eco-acoustic indices on the first 20 s; the app's live path calls this, and cs_live.R check holds it to the stored rows
 cs_measure <- function(path, max_win = 4L, top_db = 80, max_sec = 30) {
+  tk <- numeric(); t0 <- Sys.time(); lap <- function(k) { tk[[k]] <<- as.numeric(difftime(Sys.time(), t0, units = "secs")); t0 <<- Sys.time() }   # seconds per step, for the timing log
   info <- tryCatch(av::av_media_info(path), error = function(e) NULL)
   if (is.null(info) || is.null(info$audio) || !nrow(info$audio)) stop("no audio stream FFmpeg can read")
-  y <- cs_read_audio(path, max_sec = max_sec)
+  y <- cs_read_audio(path, max_sec = max_sec); lap("decode")
   if (length(y) < CS$sr * 0.5) stop(sprintf("only %.2f s of audio", length(y) / CS$sr))
   if (max(abs(y)) < 1e-5) stop("silent: the peak is below -100 dBFS")
-  yb <- cs_bandpass(y); LM <- cs_logmel(cs_melspec(yb)); sil <- cs_silent_share(LM); cf <- cs_cfar(LM)
+  yb <- cs_bandpass(y); lap("band-pass"); LM <- cs_logmel(cs_melspec(yb)); sil <- cs_silent_share(LM); lap("log-mel"); cf <- cs_cfar(LM); lap("call events")
   wfr <- as.integer(CS$sr * CS$clip / CS$hop) + 1L; nfr <- LM$shape[2]; hits <- numeric(nfr)
   for (i in seq_len(nrow(cf$events))) { a <- floor(cf$events$start_s[i] * CS$sr / CS$hop) + 1; b <- min(nfr, ceiling(cf$events$end_s[i] * CS$sr / CS$hop)); hits[a:b] <- 1 }
   if (nfr < wfr) { LM <- torch::torch_cat(rep(list(LM), ceiling(wfr / nfr)), dim = 2)[, 1:wfr]; hits <- rep(hits, length.out = wfr); starts <- 1L
@@ -258,10 +297,24 @@ cs_measure <- function(path, max_win = 4L, top_db = 80, max_sec = 30) {
   act <- vapply(starts, function(s) mean(hits[s:(s + wfr - 1L)]), 0)
   pick <- integer(); for (s in starts[order(-act)]) { if (length(pick) >= max_win) break; if (all(abs(s - pick) >= wfr)) pick <- c(pick, s) }
   W <- torch::torch_stack(lapply(pick, function(s) { w <- LM[, s:(s + wfr - 1L)]; w <- (w - w$max())$clamp(min = -top_db); ((w + top_db) / top_db * 255)$round()$to(dtype = torch::torch_uint8()) }))
-  mf <- cs_mfcc(LM); eco <- cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))])
+  lap("windows"); mf <- cs_mfcc(LM); lap("MFCC"); eco <- cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))]); lap("eco-acoustic indices")
+  tk <- c(tk, setNames(attr(eco, "secs"), paste("  of which", names(attr(eco, "secs")))))
   list(W = W, LM = LM, events = cf$events, win_start_s = (pick - 1) * CS$hop / CS$sr, codec = info$audio$codec[1],
-       row = c(list(dur_s = length(y) / CS$sr, snr_db = cs_snr_db(LM), silent_share = sil, cfar_hit = cf$hit_rate, n_events = nrow(cf$events)), as.list(eco), as.list(mf)))
+       row = c(list(dur_s = length(y) / CS$sr, snr_db = cs_snr_db(LM), silent_share = sil, cfar_hit = cf$hit_rate, n_events = nrow(cf$events)), as.list(eco), as.list(mf)), secs = tk)
 }
+
+## ------------------------------------------------------------------ splits and pattern tests shared by the pipeline and the tests
+## the split: md5 of "canopy|2026|<group>" (recordist, observer, site), first 7 hex digits as a fraction; train below 0.5, validation below 0.6, calibration below 0.8, test the rest
+cs_group_u <- function(g, seed = 2026L) { k <- unique(g); u <- vapply(paste0("canopy|", seed, "|", k), function(s) strtoi(substr(digest::digest(s, algo = "md5", serialize = FALSE), 1, 7), 16L) / 16^7, 0, USE.NAMES = FALSE); u[match(g, k)] }
+cs_split4 <- function(u) data.table::fcase(u < 0.5, "train", u < 0.6, "val", u < 0.8, "cal", default = "test")
+## two-sided CUSUM on a standardised series (slack k): the largest excursion and its path
+cs_cusum <- function(z, k = 0.5) { sp <- 0; sm <- 0; path <- numeric(length(z))
+  for (t in seq_along(z)) { sp <- max(0, sp + z[t] - k); sm <- max(0, sm - z[t] - k); path[t] <- max(sp, sm) }
+  list(stat = max(path), path = path) }
+## Rayleigh test of times of day against a uniform day (hours 0-24): mean resultant length, p (Zar's correction) and the peak hour
+cs_rayleigh <- function(h) { th <- 2 * pi * h / 24; n <- length(th); C1 <- mean(cos(th)); S1 <- mean(sin(th)); Rb <- sqrt(C1^2 + S1^2); Z <- n * Rb^2
+  p <- exp(-Z) * (1 + (2 * Z - Z^2) / (4 * n) - (24 * Z - 132 * Z^2 + 76 * Z^3 - 9 * Z^4) / (288 * n^2))
+  list(n = n, R = Rb, p = min(1, max(p, 0)), peak = (atan2(S1, C1) %% (2 * pi)) * 24 / (2 * pi)) }
 
 ## the log-mel picture of a measured recording with its call events boxed (Okabe-Ito orange on viridis), for the app and the bundle
 cs_spec_png <- function(m, file, width = 1000, height = 320) {

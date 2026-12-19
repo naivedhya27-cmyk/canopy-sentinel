@@ -3,13 +3,14 @@
 ## Not: cs_eval.R and cs_triage.R - those compute every number once; this only shows them, runs the light live path for uploads and records the expert's decisions
 suppressPackageStartupMessages({ library(shiny); library(bslib); library(data.table); library(leaflet); library(plotly) })
 APP <- if (file.exists("data/obs.csv")) "." else "app"
+options(shiny.maxRequestSize = 200 * 1024^2)   # uploads up to 200 MB arrive, so the live path's own 25 MB check gives the plain message
 D <- file.path(APP, "data"); RV <- Sys.getenv("CS_REVIEW_DIR", file.path(D, "reviews")); dir.create(RV, recursive = TRUE, showWarnings = FALSE)
 rd <- function(f) { p <- file.path(D, f); if (file.exists(p)) fread(p, encoding = "UTF-8") else NULL }
 OBS <- rd("obs.csv"); SPP <- rd("species.csv"); MET <- rd("metrics.csv"); TRD <- rd("trends.csv"); MON <- rd("monthly.csv"); CLU <- rd("clusters.csv"); MED <- rd("media.csv")
-FAM <- rd("trend_families.csv"); DIV <- rd("diversity.csv"); DIEL <- rd("diel.csv")
+FAM <- rd("trend_families.csv"); DIV <- rd("diversity.csv"); DIEL <- rd("diel.csv"); GRID <- rd("grid.csv")
 if (!is.null(OBS)) {
   if (!is.null(MED)) OBS <- merge(OBS, MED[, intersect(c("obs_id", "clip", "spec", "thumb", "day_night"), names(MED)), with = FALSE], by = "obs_id", all.x = TRUE)
-  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence"))
+  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "label", "role", "split", "s_item", "model", "md5"))
     if (!c %in% names(OBS)) OBS[, (c) := NA_character_] else set(OBS, j = c, value = as.character(OBS[[c]]))
   for (c in c("queue", "ux", "uy", "lat", "lon", "p_top")) if (!c %in% names(OBS)) OBS[, (c) := NA_real_]
   if (!"cluster" %in% names(OBS)) OBS[, cluster := NA_integer_]
@@ -45,11 +46,13 @@ ui <- page_navbar(
           div(fileInput("up", "Sound (MP3, WAV, M4A, FLAC, OGG) or picture (JPEG, PNG)", accept = c(".mp3", ".wav", ".m4a", ".flac", ".ogg", ".jpg", ".jpeg", ".png")),
               radioButtons("kind", "If a picture: what kind", c("Field photo" = "photo", "Camera-trap frame" = "camera"), inline = TRUE),
               numericInput("lat", "Latitude (optional)", NA, -90, 90, 0.0001), numericInput("lon", "Longitude (optional)", NA, -180, 180, 0.0001),
-              selectInput("month", "Month (optional)", c("not given" = "", setNames(1:12, month.name)), selectize = FALSE), actionButton("go", "Analyse", class = "btn-primary")),
+              selectInput("month", "Month (optional)", c("not given" = "", setNames(1:12, month.name)), selectize = FALSE), actionButton("go", "Analyse", class = "btn-primary"),
+              div(class = "mt-3", p(class = "small mb-1", "No file to hand? Try a real one from the test split:"),
+                  actionButton("demo_snd", "A real bird recording"), actionButton("demo_cam", "A real camera-trap frame"))),
           div(uiOutput("answer")))),
       uiOutput("spec_card"),
       card(card_header("How the answer is reached"),
-        p("The sound and the photo are each scored against the 40 known species. Where a place and month are given, a habitat model adds how plausible each species is there. The three are joined by Dempster's rule, which keeps how much they disagree. A conformal gate then counts the species that stay plausible at 95% coverage: one gives a known species, two or more give ambiguous, none gives unfamiliar. A separate detector catches rain, wind, engines and empty frames."),
+        p("The sound and the photo are each scored against the 40 known species. Where a place and month are given, a habitat model adds how plausible each species is there. The three are joined by the rule that scored best on validation (weighted log-linear pooling), and Dempster's rule measures how much they disagree. A conformal gate keeps the species that stay plausible at 95% coverage. A species is named only when it stays plausible and its calibrated probability clears the level at which names were right 90% of the time; otherwise the answer is ambiguous, and when no species stays plausible it is unfamiliar. A separate detector catches rain, wind, engines and empty frames."),
         uiOutput("live_note")))),
   nav_panel("Species",
     card(card_header("Species recognition"),
@@ -57,10 +60,16 @@ ui <- page_navbar(
         selectInput("sp_src", "Source", c("All" = "", "Xeno-canto" = "xeno-canto", "iNaturalist" = "inaturalist", "ENA24" = "ena24", "Snapshot Kruger" = "kruger", "ESC-50" = "esc50"), selectize = FALSE),
         selectInput("sp_ver", "Verdict", c("All" = "", setNames(names(VERDICT_TXT), VERDICT_TXT)), selectize = FALSE),
         sliderInput("sp_conf", "Lowest confidence shown", 0, 1, 0, 0.05)),
+      div(downloadButton("sp_csv", "Download these observations (CSV)"), downloadButton("sp_pdf", "Download a PDF report of them")),
       div(class = "tbl-wrap", tableOutput("sp_tab")), uiOutput("sp_note"))),
   nav_panel("Map",
-    card(card_header("Where the observations are, coloured by verdict"), leafletOutput("map", height = "520px"),
-      src_note("iNaturalist places marked obscured by the observer stay obscured. Click a point for the species, verdict and source page."))),
+    card(card_header("Where the observations are, where each species is plausible, and the unfamiliar clusters"),
+      layout_columns(col_widths = c(5, 3, 4), fill = FALSE,
+        selectInput("map_sp", "Plausibility layer: species", c("None" = ""), selectize = FALSE),
+        selectInput("map_month", "Month", setNames(1:12, month.name), selected = as.integer(format(Sys.Date(), "%m")), selectize = FALSE),
+        checkboxInput("map_clu", "Show the unfamiliar clusters", TRUE)),
+      leafletOutput("map", height = "520px"),
+      src_note("Plausibility is the habitat model's suitability for the chosen species and month on a 1-degree grid, drawn where it reaches the species' own 5th-percentile training suitability (the out-of-range line). Circles are observations coloured by verdict; ringed points are unfamiliar observations by cluster. iNaturalist places marked obscured by the observer stay obscured. Click a point for the species, verdict and source page."))),
   nav_panel("Sounds",
     layout_columns(col_widths = c(4, 8), fill = FALSE,
       card(card_header("Pick a recording"), selectizeInput("snd", "Recording", choices = NULL), uiOutput("snd_meta")),
@@ -106,13 +115,30 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   ## ------------------------------------------------ live analysis
-  res <- eventReactive(input$go, {
-    req(input$up); f <- input$up$datapath; ext <- tolower(tools::file_ext(input$up$name))
+  job <- reactiveVal(NULL)
+  observeEvent(input$go, { req(input$up)
+    job(list(f = input$up$datapath, name = input$up$name, kind = input$kind, lat = input$lat, lon = input$lon, month = suppressWarnings(as.integer(input$month)), ex = NULL)) })
+  ## a real item from the bundle for a first answer without a file of one's own: a known-species recording (with its place and month) or camera frame from the test split; its archive name is shown after the answer
+  demo <- function(snd) { if (!have(OBS)) return(NULL); col <- if (snd) "clip" else "thumb"
+    x <- OBS[!is.na(OBS[[col]]) & nzchar(OBS[[col]]) & role == "known" & split == "test"]
+    x <- if (snd) x[source %in% c("xeno-canto", "inaturalist") & !is.na(s_item)] else x[source %in% c("ena24", "kruger")]
+    x <- x[file.exists(file.path(APP, "www", x[[col]]))]; if (!nrow(x)) return(NULL); o <- x[sample.int(.N, 1)]
+    list(f = file.path(APP, "www", o[[col]]), name = basename(o[[col]]), kind = if (snd) "photo" else "camera", lat = if (snd) o$lat else NA, lon = if (snd) o$lon else NA,
+         month = if (snd) suppressWarnings(as.integer(substr(o$date, 6, 7))) else NA, ex = o) }
+  observeEvent(input$demo_snd, job(demo(TRUE) %||% list(err = "No example recording is in this build.")))
+  observeEvent(input$demo_cam, job(demo(FALSE) %||% list(err = "No example camera frame is in this build.")))
+  res <- reactive({ j <- job(); req(j); if (!is.null(j$err)) return(list(err = j$err))
+    f <- j$f; ext <- tolower(tools::file_ext(j$name))
     if (!live_ok) return(list(err = "The live models are not in this build yet."))
-    need <- if (ext %in% c("jpg", "jpeg", "png")) input$kind else "sound"
+    need <- if (ext %in% c("jpg", "jpeg", "png")) j$kind else "sound"
     if (!isTRUE(live_have[[need]])) return(list(err = sprintf("The %s model is not in this build yet; loaded now: %s.", LIVE_NAME[[need]], paste(LIVE_NAME[names(live_have)[live_have]], collapse = ", "))))
-    t0 <- Sys.time(); out <- tryCatch(cs_infer(f, ext, lat = input$lat, lon = input$lon, month = suppressWarnings(as.integer(input$month)), kind = input$kind), error = function(e) list(err = conditionMessage(e)))
-    out$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); out })
+    t0 <- Sys.time(); out <- tryCatch(cs_infer(f, ext, lat = j$lat, lon = j$lon, month = j$month, kind = j$kind), error = function(e) list(err = conditionMessage(e)))
+    out$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); out$ex <- j$ex
+    ## audit trail: every live answer is kept with the model version, the file's MD5 and the time
+    if (is.null(out$err)) { pf <- file.path(RV, "predictions.csv")
+      try(fwrite(data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), file = j$name, md5 = out$md5, kind = need, verdict = out$verdict, answer = out$top,
+                            p_top = round(out$p_top, 4), model = out$model, seconds = round(out$secs, 2)), pf, append = file.exists(pf)), silent = TRUE) }
+    out })
   ## the spectrogram card shows only once a sound has been answered
   output$spec_card <- renderUI({ r <- res(); req(is.null(r$err), !is.null(r$spec), file.exists(r$spec))
     uri <- paste0("data:image/png;base64,", jsonlite::base64_enc(readBin(r$spec, "raw", file.info(r$spec)$size)))
@@ -122,26 +148,50 @@ server <- function(input, output, session) {
     r <- res(); if (!is.null(r$err)) return(div(class = "alert alert-warning", r$err))
     tagList(badge(r$verdict), h4(class = "mt-3", if (r$verdict %in% c("known", "ambiguous")) r$top else ""),
       if (length(r$plausible)) p("Species still plausible: ", paste(r$plausible, collapse = ", ")),
-      tags$ul(lapply(r$reasons, tags$li)), src_note(sprintf("Answered in %.1f s on this server.", r$secs)))
+      tags$ul(lapply(r$reasons, tags$li)),
+      if (!is.null(r$ex)) div(class = "alert alert-light mt-2", sprintf("This example is %s from the test split, which no model learned from. The archive names it %s. ", r$ex$obs_id, fifelse(is.na(r$ex$label), "nothing", r$ex$label)),
+                              if (!is.na(r$ex$page_url)) tags$a(href = r$ex$page_url, target = "_blank", "Source page"), sprintf(" (%s, %s)", r$ex$rightsholder, r$ex$licence)),
+      src_note(sprintf("Answered in %.1f s on this server. Model: %s. File MD5 %s.", r$secs, r$model, r$md5)))
   })
   output$live_note <- renderUI(if (live_ok) src_note(sprintf("Live models in this build: %s.", paste(LIVE_NAME[names(live_have)[live_have]], collapse = ", "))) else src_note("The live models are not in this build yet; the results in the other tabs come from the full pipeline."))
 
   ## ------------------------------------------------ species table
+  sp_sel <- reactive({ if (!have(OBS)) return(NULL); x <- OBS
+    if (nzchar(input$sp_src)) x <- x[source == input$sp_src]; if (nzchar(input$sp_ver)) x <- x[verdict == input$sp_ver]; x[is.na(p_top) | p_top >= input$sp_conf] })
+  sel_cols <- function(x) x[, intersect(c("obs_id", "source", "split", "verdict", "top", "p_top", "n_plausible", "lat", "lon", "date", "country", "queue", "reason1", "reason2", "reason3", "rightsholder", "licence", "page_url"), names(x)), with = FALSE]
+  output$sp_csv <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.csv", format(Sys.Date())), content = function(f) fwrite(sel_cols(sp_sel()), f))
+  output$sp_pdf <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.pdf", format(Sys.Date())), content = function(f) {
+    x <- sp_sel(); grDevices::pdf(f, width = 8.27, height = 11.69); op <- par(mar = c(1, 1, 3, 1)); on.exit({ par(op); grDevices::dev.off() })
+    tb <- x[, .N, by = verdict][order(-N)]; per <- 40; rows <- seq_len(nrow(x)); pages <- split(rows, ceiling(rows / per)); if (!length(pages)) pages <- list(integer())
+    for (pg in seq_along(pages)) { plot.new(); title(main = sprintf("Canopy Sentinel: %s observations (page %d of %d)", format(nrow(x), big.mark = ","), pg, length(pages)), adj = 0)
+      if (pg == 1) text(0, 0.99, paste(sprintf("%s %s", tb$N, tb$verdict), collapse = "   "), adj = 0, cex = 0.8)
+      y <- 0.95; for (i in pages[[pg]]) { text(0, y, sprintf("%-24s %-11s %-11s %-30s %.2f", x$obs_id[i], x$source[i], x$verdict[i], substr(fifelse(is.na(x$top[i]), "", x$top[i]), 1, 30), fifelse(is.na(x$p_top[i]), NA_real_, x$p_top[i])), adj = 0, family = "mono", cex = 0.6); y <- y - 0.023 } } })
   output$sp_tab <- renderTable({
-    if (!have(OBS)) return(NULL); x <- OBS
-    if (nzchar(input$sp_src)) x <- x[source == input$sp_src]; if (nzchar(input$sp_ver)) x <- x[verdict == input$sp_ver]; x <- x[is.na(p_top) | p_top >= input$sp_conf]
+    x <- sp_sel(); if (is.null(x)) return(NULL)
     s <- x[verdict %in% c("known", "ambiguous") & !is.na(top), .(observations = .N, `known verdicts` = sum(verdict == "known"), `mean confidence` = round(mean(p_top, na.rm = TRUE), 2)), by = .(species = top)][order(-observations)]
     if (have(SPP) && "test_f1" %in% names(SPP)) s <- merge(s, SPP[, .(species, common, `test recall` = round(test_recall, 2), `test F1` = round(test_f1, 2))], by = "species", all.x = TRUE, sort = FALSE)
     s }, striped = TRUE, hover = TRUE, na = "")
   output$sp_note <- renderUI(if (!have(OBS)) empty_note("Species results") else src_note(sprintf("%s observations in the build. Confidence is the calibrated probability of the answer.", format(nrow(OBS), big.mark = ","))))
 
   ## ------------------------------------------------ map
-  output$map <- renderLeaflet({ m <- leaflet() |> addProviderTiles(providers$OpenStreetMap); if (!have(OBS) || !all(c("lat", "lon") %in% names(OBS))) return(m |> setView(76.7, 11.4, 5))
-    x <- OBS[is.finite(lat) & is.finite(lon)]
-    m |> addCircleMarkers(data = x, lng = ~lon, lat = ~lat, radius = 4, stroke = FALSE, fillOpacity = 0.75, color = ~unname(VERDICT_COL[verdict]),
+  observe({ if (have(GRID)) updateSelectInput(session, "map_sp", choices = c("None" = "", sort(unique(GRID$species)))) })
+  output$map <- renderLeaflet({ m <- leaflet() |> addProviderTiles(providers$OpenStreetMap); grp <- character()
+    if (have(GRID) && nzchar(input$map_sp)) { g <- GRID[species == input$map_sp & month == as.integer(input$map_month)]
+      if (nrow(g)) { h <- g$res / 2; pal <- colorNumeric("viridis", domain = c(0, max(g$suit))); grp <- c(grp, "Plausibility")
+        m <- m |> addRectangles(lng1 = g$lon - h, lat1 = g$lat - h, lng2 = g$lon + h, lat2 = g$lat + h, stroke = FALSE, fillColor = pal(g$suit), fillOpacity = 0.55, group = "Plausibility",
+                                label = sprintf("%s in %s: suitability %.2f", input$map_sp, month.name[as.integer(input$map_month)], g$suit)) |>
+          addLegend("bottomleft", pal = pal, values = g$suit, title = "Suitability", opacity = 0.8) } }
+    if (!have(OBS) || !all(c("lat", "lon") %in% names(OBS))) return(m |> setView(76.7, 11.4, 4))
+    x <- OBS[is.finite(lat) & is.finite(lon)]; grp <- c(grp, "Observations")
+    m <- m |> addCircleMarkers(data = x, lng = ~lon, lat = ~lat, radius = 4, stroke = FALSE, fillOpacity = 0.75, color = ~unname(VERDICT_COL[verdict]), group = "Observations",
                           popup = ~sprintf("<b>%s</b><br>%s<br>%s%s", htmltools::htmlEscape(fifelse(is.na(top), "", top)), htmltools::htmlEscape(VERDICT_TXT[verdict]), htmltools::htmlEscape(obs_id),
                                            fifelse(is.na(page_url), "", sprintf("<br><a href='%s' target='_blank'>source page</a>", page_url)))) |>
-      addLegend("bottomright", colors = unname(VERDICT_COL), labels = unname(VERDICT_TXT), opacity = 1) })
+      addLegend("bottomright", colors = unname(VERDICT_COL), labels = unname(VERDICT_TXT), opacity = 1)
+    y <- x[!is.na(cluster) & cluster > 0]
+    if (isTRUE(input$map_clu) && nrow(y)) { cp <- c("#000000", "#56B4E9", "#009E73", "#F0E442", "#CC79A7", "#0072B2", "#D55E00", "#E69F00"); grp <- c(grp, "Unfamiliar clusters")
+      m <- m |> addCircleMarkers(data = y, lng = ~lon, lat = ~lat, radius = 7, weight = 2, color = "#000000", fillOpacity = 0.9, fillColor = cp[(y$cluster - 1) %% length(cp) + 1], group = "Unfamiliar clusters",
+                                 popup = ~sprintf("Unfamiliar, cluster %s<br>%s", cluster, htmltools::htmlEscape(obs_id))) }
+    m |> addLayersControl(overlayGroups = grp, options = layersControlOptions(collapsed = TRUE)) })
 
   ## ------------------------------------------------ sounds
   observe({ if (have(OBS)) { s <- OBS[!is.na(clip) & nzchar(clip)]; updateSelectizeInput(session, "snd", choices = setNames(s$obs_id, sprintf("%s | %s | %s", s$obs_id, fifelse(is.na(s$top), "", s$top), s$verdict)), server = TRUE) } })

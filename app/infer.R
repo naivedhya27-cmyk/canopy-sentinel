@@ -36,7 +36,8 @@ NETS <- new.env()
 snd_net <- function(L) {
   if (!is.null(NETS$snd)) return(NETS$snd); sp <- enc_spec(L$enc)
   if (sp$kind == "emb" && sp$from == "random") torch_manual_seed(sp$seed)
-  bb <- nn_backbone(sp$bb, pretrained = sp$kind == "tune" || sp$from != "random"); net <- bb$net
+  ## a saved network (self-supervised or fine-tuned) replaces every weight, so the ImageNet start is fetched only when the encoder is ImageNet itself: nothing is downloaded at answer time
+  bb <- nn_backbone(sp$bb, pretrained = is.null(sp$net) && !identical(sp$from, "random")); net <- bb$net
   if (!is.null(sp$net)) net$load_state_dict(torch_load(file.path(LIVE, sp$net)))
   head <- NULL; if (sp$kind == "tune") { head <- nn_linear(bb$dim, length(L$classes)); head$load_state_dict(torch_load(file.path(LIVE, sp$head))); head$eval() }
   net$eval(); NETS$snd <- list(net = net, head = head); NETS$snd }
@@ -54,7 +55,8 @@ place_H <- function(lat, lon, month, keys) {
   b <- as.numeric(terra::extract(bi, v)[1, -1]); D <- data.frame(lat = lat, lon = lon, elev_wc = as.numeric(terra::extract(el, v)[1, 2]), bio1 = b[1], bio4 = b[2], bio12 = b[3], bio15 = b[4],
                                                                 msin = sin(2 * pi * month / 12), mcos = cos(2 * pi * month / 12))
   if (anyNA(D)) return(list(H = NULL, why = "the place has no climate value (sea or the edge of the map), so place was not used"))
-  P <- stats::predict(HAB, D)$predictions; colnames(P) <- HAB$forest$levels; hk <- paste0("k", keys)
+  if (!requireNamespace("ranger", quietly = TRUE)) return(list(H = NULL, why = "the habitat model's package is not installed on this server, so place was not used"))
+  P <- stats::predict(HAB, D, num.threads = 1L)$predictions; colnames(P) <- HAB$forest$levels; hk <- paste0("k", keys)
   if (!all(hk %in% colnames(P))) return(list(H = NULL, why = "the habitat model does not cover every class, so place was not used"))
   H <- P[1, hk]; if (sum(H) <= 0) return(list(H = NULL, why = "no known species fits this place at all, so place was not used"))
   list(H = H / sum(H), why = NULL)
@@ -62,6 +64,26 @@ place_H <- function(lat, lon, month, keys) {
 
 ## ------------------------------------------------------------ spectrogram with the call events boxed
 spec_png <- function(m) cs_spec_png(m, tempfile(fileext = ".png"))
+
+## ------------------------------------------------------------ input checks: an empty, oversized, odd-format, damaged or silent file gets a plain message, never a crash
+CS_MAX_MB <- as.numeric(Sys.getenv("CS_MAX_MB", "25")); SND_EXT <- c("mp3", "wav", "m4a", "flac", "ogg"); PIC_EXT <- c("jpg", "jpeg", "png")
+cs_check_input <- function(path, ext) {
+  sz <- file.size(path)
+  if (is.na(sz)) return("The file did not arrive; please send it again.")
+  if (sz == 0) return("The file is empty (0 bytes), so there is nothing to analyse.")
+  if (sz > CS_MAX_MB * 1024^2) return(sprintf("The file is %.0f MB, above the %.0f MB limit; please send a shorter recording or a smaller picture.", sz / 1024^2, CS_MAX_MB))
+  if (!ext %in% c(SND_EXT, PIC_EXT)) return(sprintf("%s is not read here; please send a recording (MP3, WAV, M4A, FLAC or OGG) or a picture (JPEG or PNG).",
+                                                     if (nzchar(ext)) sprintf("A .%s file", ext) else "A file with no type ending"))
+  if (ext %in% PIC_EXT) { b <- readBin(path, "raw", 8L)
+    jpg <- length(b) >= 3 && identical(b[1:3], as.raw(c(0xFF, 0xD8, 0xFF))); png <- length(b) >= 8 && identical(b[1:8], as.raw(c(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)))
+    if (!jpg && !png) return(plain_read("", "picture")) }
+  NULL
+}
+plain_read <- function(m, what) {
+  if (grepl("^silent", m)) return("The recording is silent (its loudest point is below -100 dB), so there is no call to name.")
+  if (grepl("^only [0-9.]+ s of audio", m)) return(sprintf("The recording lasts only %s; at least half a second is needed to hear a call.", sub("^only ([0-9.]+ s).*$", "\\1", m)))
+  if (what == "sound") "This recording cannot be read: the file is damaged, cut short or not a sound file inside." else "This picture cannot be read: the file is damaged, cut short or not a JPEG or PNG inside."
+}
 
 ## ------------------------------------------------------------ the answer
 answer_of <- function(P, CP, cls, np, thr, nt = NULL) {
@@ -72,22 +94,37 @@ pct <- function(x) sprintf("%.0f%%", 100 * x)
 
 cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") {
   t0 <- Sys.time(); ext <- tolower(ext); lat <- suppressWarnings(as.numeric(lat)); lon <- suppressWarnings(as.numeric(lon)); month <- suppressWarnings(as.numeric(month))
-  u1 <- cs_unif_of(digest::digest(file = path, algo = "md5"))   # the smoothed gate's number for this file: the same file always gets the same answer
-  if (ext %in% c("jpg", "jpeg", "png")) {
+  bad <- cs_check_input(path, ext); if (!is.null(bad)) return(list(err = bad, secs = as.numeric(difftime(Sys.time(), t0, units = "secs"))))
+  md5 <- digest::digest(file = path, algo = "md5"); u1 <- cs_unif_of(md5)   # the smoothed gate's number for this file: the same file always gets the same answer
+  mver <- function(L) sprintf("%s %s, seed %s, fitted %s", L$mod, L$enc, L$seed, L$made)
+  if (ext %in% PIC_EXT) {
     L <- if (kind == "camera") L_CAM else L_PHO; if (is.null(L)) stop("The picture model is not in this build yet.")
-    x <- with_no_grad(as.numeric(pic_net()(torch_stack(list(cs_image_tensor(cs_read_image(path)))))$to(dtype = torch_float())))
+    ## a picture that ends early still decodes (the missing part reads grey): it is answered, with the decoder's finding said plainly
+    wn <- character(); hw <- function(w) { wn <<- c(wn, conditionMessage(w)); invokeRestart("muffleWarning") }
+    keep <- function(expr) withCallingHandlers(tryCatch(expr, error = function(e) { wn <<- c(wn, conditionMessage(e)); NULL }), warning = hw)
+    xt <- keep(cs_image_tensor(cs_read_image(path)))
+    ## ImageMagick refuses a JPEG that ends early; libjpeg on its own keeps the rows it could read and greys the rest
+    if (is.null(xt) && identical(readBin(path, "raw", 3L), as.raw(c(0xFF, 0xD8, 0xFF)))) xt <- keep(cs_image_tensor(cs_read_image(jpeg::readJPEG(path))))
+    if (is.null(xt)) return(list(err = plain_read("", "picture"), secs = as.numeric(difftime(Sys.time(), t0, units = "secs"))))
+    cut <- any(grepl("premature end|truncat|corrupt|insufficient image data", wn, ignore.case = TRUE))
+    x <- with_no_grad(as.numeric(pic_net()(torch_stack(list(xt)))$to(dtype = torch_float())))
     P <- lin_p(L$head, x, L$temperature); S <- if (L$score == "prob") 1 - P else knn_d(L, x); CP <- as.numeric(cs_conformal_p(matrix(S, 1), L$conformal, u = u1))
     nz <- noise_of(L, x); a <- answer_of(P, CP, L$classes, nz$p, nz$thr, L$name_thr)
     if (kind == "camera" && a$verdict %in% c("known", "ambiguous") && a$top == "empty") a$verdict <- "noise"
-    bl <- cs_blur(path)
-    a$reasons <- c(sprintf("Picture: the closest known species is %s, with probability %.2f after calibration.", a$top, a$p_top),
+    bl <- suppressWarnings(tryCatch(cs_blur(path), error = function(e) NA_real_))
+    a$reasons <- c(if (cut) "The picture file is damaged or cut short, so part of it reads as grey; this answer is less sure than usual.",
+                   sprintf("Picture: the closest known species is %s, with probability %.2f after calibration.", a$top, a$p_top),
                    if (a$verdict == "noise") sprintf("The empty-frame detector scores this %.2f, at or above its threshold of %.2f.", nz$p, nz$thr),
                    sprintf("%d known species stay plausible at 95%% coverage.", a$n_plausible),
-                   sprintf("Sharpness (variance of the Laplacian) %.0f.", bl))
-    a$spec <- NULL; a$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); return(a)
+                   if (is.finite(bl)) sprintf("Sharpness (variance of the Laplacian) %.0f.", bl)); a$damaged <- cut
+    a$spec <- NULL; a$md5 <- md5; a$model <- mver(L); a$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); return(a)
   }
   if (is.null(L_SND)) stop("The sound model is not in this build yet.")
-  m <- cs_measure(path); sp <- enc_spec(L_SND$enc); eco <- unlist(m$row[c("aci", "ndsi", "entropy")])
+  m <- tryCatch(suppressWarnings(cs_measure(path)), error = function(e) e)
+  if (inherits(m, "error")) return(list(err = plain_read(conditionMessage(m), "sound"), secs = as.numeric(difftime(Sys.time(), t0, units = "secs"))))
+  ## a file that stops before the length it declares (a broken download, a damaged card) is answered on what was heard, and said so
+  dec <- tryCatch(as.numeric(av::av_media_info(path)$duration), error = function(e) NA_real_); cut <- isTRUE(is.finite(dec) && m$row$dur_s < min(dec, 30) - 1)
+  sp <- enc_spec(L_SND$enc); eco <- unlist(m$row[c("aci", "ndsi", "entropy")]); tn <- Sys.time()
   if (sp$kind == "hand") { x <- vapply(L_SND$feat_names, function(n) { v <- m$row[[n]]; if (is.null(v) || !is.finite(v)) NA_real_ else as.numeric(v) }, 0)
     x[is.na(x)] <- L_SND$feat_median[is.na(x)]; Ps <- lin_p(L_SND$head, x, L_SND$temperature)
   } else { nn <- snd_net(L_SND)
@@ -95,6 +132,7 @@ cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") 
       if (sp$kind == "tune") { z <- colMeans(as.matrix(nnf_log_softmax(nn$head(e), dim = 2)$to(dtype = torch_float()))); l <- z / L_SND$temperature; Ps <- exp(l - max(l)); Ps <- Ps / sum(Ps) }
       else Ps <- lin_p(L_SND$head, x, L_SND$temperature) }) }
   D <- knn_d(L_SND, x); CPs <- as.numeric(cs_conformal_p(matrix(if (L_SND$score == "prob") 1 - Ps else D, 1), L_SND$conformal, u = u1)); nz <- noise_of(L_SND, x, eco)
+  t_net <- as.numeric(difftime(Sys.time(), tn, units = "secs")); tp <- Sys.time()
   q_s <- if (!is.null(L_FUS)) qfac1(m$row$snr_db, L_FUS$snr_ref) else NA_real_
   pl <- place_H(lat, lon, month, if (is.null(L_FUS)) NULL else L_FUS$label_key)
   if (!is.null(pl$H) && !is.null(L_FUS) && identical(L_FUS$classes, L_SND$classes)) {
@@ -105,8 +143,10 @@ cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") 
     else { B <- c2$m[1, 1:K] + c2$m[1, K + 1] / K; B <- B / sum(B); l <- log(pmax(B, 1e-9)) / L_FUS$temperature; P <- exp(l - max(l)); P <- P / sum(P) }
     CP <- as.numeric(cs_conformal_p(matrix(1 - P, 1), L_FUS$conformal, u = u1)); joined <- TRUE; conflict <- c2$conflict
   } else { P <- Ps; CP <- CPs; joined <- FALSE; conflict <- NA_real_ }
+  t_place <- as.numeric(difftime(Sys.time(), tp, units = "secs"))
   a <- answer_of(P, CP, L_SND$classes, nz$p, nz$thr, if (joined) L_FUS$name_thr else L_SND$name_thr); s_top <- L_SND$classes[which.max(Ps)]
-  a$reasons <- c(sprintf("Sound: the closest known species is %s, with probability %.2f after calibration.", s_top, max(Ps)),
+  a$reasons <- c(if (cut) sprintf("The file stops at %.1f s though it declares %.1f s: it is damaged or cut short, so the answer rests on the first %.1f s only.", m$row$dur_s, dec, m$row$dur_s),
+                 sprintf("Sound: the closest known species is %s, with probability %.2f after calibration.", s_top, max(Ps)),
                  if (joined) sprintf("Place and month: %s ranks %d of %d known species here; joined with the sound, %s leads with %.2f (disagreement between the two: %.2f).",
                                      s_top, match(s_top, L_SND$classes[order(-pl$H)]), length(pl$H), a$top, a$p_top, conflict) else paste0("Place: ", pl$why, "."),
                  if (a$verdict == "noise") sprintf("The noise detector scores this %.2f, at or above its threshold of %.2f (rain, wind, engines, insects and the like).", nz$p, nz$thr)
@@ -114,5 +154,8 @@ cs_infer <- function(path, ext, lat = NA, lon = NA, month = NA, kind = "photo") 
                  else sprintf("%d known species stay plausible at 95%% coverage.", a$n_plausible),
                  sprintf("Recording: %.1f s, signal-to-noise %.1f dB%s, %d call events found.", m$row$dur_s, m$row$snr_db,
                          if (is.finite(q_s)) sprintf(" (better than %s of training recordings)", pct(2 * q_s - 1)) else "", m$row$n_events))
-  a$spec <- spec_png(m); a$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); a
+  tg <- Sys.time(); a$spec <- spec_png(m)
+  a$steps <- round(c(m$secs, "network, neighbours and noise" = t_net, "place and joining" = t_place, "spectrogram picture" = as.numeric(difftime(Sys.time(), tg, units = "secs"))), 3)
+  a$damaged <- cut; a$md5 <- md5; a$model <- if (joined) sprintf("joined %s (%s), fitted %s", L_FUS$tag, L_FUS$rule, L_FUS$made) else mver(L_SND)
+  a$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); a
 }

@@ -76,14 +76,24 @@ cs_mfcc <- function(LM, n = 20L) {
   cc <- D %*% lm
   c(setNames(rowMeans(cc), sprintf("mfcc%02d_m", 0:(n - 1))), setNames(apply(cc, 1, sd), sprintf("mfcc%02d_s", 0:(n - 1))))
 }
+cs_aci <- function(w, sr = CS$sr, wl = 512L) {
+  ## seewave::ACI(w, f = sr, wl = 512) (Hamming window, no overlap, one time window) with every frame in one matrix FFT: the same frames, window and bins;
+  ## the global scaling seewave applies cancels in each row's ratio; cs_tests.R holds this to seewave's own value on real recordings
+  n <- length(w); if (n < wl) return(NA_real_)
+  st <- seq(1L, n + 1L - wl, wl); M <- matrix(w[outer(seq_len(wl) - 1L, st, "+")], wl)
+  Z <- Mod(stats::mvfft(M * seewave::ftwindow(wl = wl, wn = "hamming")))[2:(1 + wl / 2), , drop = FALSE]
+  if (ncol(Z) < 2) return(NA_real_)
+  sum(rowSums(abs(Z[, -1, drop = FALSE] - Z[, -ncol(Z), drop = FALSE])) / rowSums(Z))
+}
 cs_eco_indices <- function(y, sr = CS$sr) {
   ## acoustic complexity, normalised difference soundscape index, spectral and temporal entropy (seewave)
   w <- y[seq_len(min(length(y), sr * 30))]
-  aci <- tryCatch(seewave::ACI(w, f = sr, wl = 512), error = function(e) NA_real_)
-  ndsi <- tryCatch(seewave::NDSI(seewave::soundscapespec(w, f = sr, wl = 1024, plot = FALSE)), error = function(e) NA_real_)
-  H <- tryCatch(seewave::H(w, f = sr, wl = 512), error = function(e) NA_real_)
+  tk <- numeric(); t0 <- Sys.time(); lap <- function(k) { tk[[k]] <<- as.numeric(difftime(Sys.time(), t0, units = "secs")); t0 <<- Sys.time() }   # seconds per index, kept as an attribute
+  aci <- tryCatch(cs_aci(w, sr, 512L), error = function(e) NA_real_); lap("ACI")
+  ndsi <- tryCatch(seewave::NDSI(seewave::soundscapespec(w, f = sr, wl = 1024, plot = FALSE)), error = function(e) NA_real_); lap("NDSI")
+  H <- tryCatch(seewave::H(w, f = sr, wl = 512), error = function(e) NA_real_); lap("entropy")
   rms <- sqrt(mean(w^2)); peak <- max(abs(w)); clip <- mean(abs(w) > 0.999)
-  c(aci = aci, ndsi = ndsi, entropy = H, rms_db = 20 * log10(rms + 1e-12), crest_db = 20 * log10(peak / (rms + 1e-12)), clipped = clip)
+  structure(c(aci = aci, ndsi = ndsi, entropy = H, rms_db = 20 * log10(rms + 1e-12), crest_db = 20 * log10(peak / (rms + 1e-12)), clipped = clip), secs = tk)
 }
 cs_snr_db <- function(LM) {
   ## a simple signal-to-noise figure: loudest 10% of frames against the quietest 20% in the 1 to 10 kHz band (log-mel in dB)
@@ -273,12 +283,13 @@ cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
 ## the same steps in the same order as cs_feats.R one(): decode, band-pass, log-mel, CFAR events, the most active 5 s windows stored 80 dB deep as 8 bits,
 ## MFCC and SNR on the (tiled when short) log-mel, eco-acoustic indices on the first 20 s; the app's live path calls this, and cs_live.R check holds it to the stored rows
 cs_measure <- function(path, max_win = 4L, top_db = 80, max_sec = 30) {
+  tk <- numeric(); t0 <- Sys.time(); lap <- function(k) { tk[[k]] <<- as.numeric(difftime(Sys.time(), t0, units = "secs")); t0 <<- Sys.time() }   # seconds per step, for the timing log
   info <- tryCatch(av::av_media_info(path), error = function(e) NULL)
   if (is.null(info) || is.null(info$audio) || !nrow(info$audio)) stop("no audio stream FFmpeg can read")
-  y <- cs_read_audio(path, max_sec = max_sec)
+  y <- cs_read_audio(path, max_sec = max_sec); lap("decode")
   if (length(y) < CS$sr * 0.5) stop(sprintf("only %.2f s of audio", length(y) / CS$sr))
   if (max(abs(y)) < 1e-5) stop("silent: the peak is below -100 dBFS")
-  yb <- cs_bandpass(y); LM <- cs_logmel(cs_melspec(yb)); sil <- cs_silent_share(LM); cf <- cs_cfar(LM)
+  yb <- cs_bandpass(y); lap("band-pass"); LM <- cs_logmel(cs_melspec(yb)); sil <- cs_silent_share(LM); lap("log-mel"); cf <- cs_cfar(LM); lap("call events")
   wfr <- as.integer(CS$sr * CS$clip / CS$hop) + 1L; nfr <- LM$shape[2]; hits <- numeric(nfr)
   for (i in seq_len(nrow(cf$events))) { a <- floor(cf$events$start_s[i] * CS$sr / CS$hop) + 1; b <- min(nfr, ceiling(cf$events$end_s[i] * CS$sr / CS$hop)); hits[a:b] <- 1 }
   if (nfr < wfr) { LM <- torch::torch_cat(rep(list(LM), ceiling(wfr / nfr)), dim = 2)[, 1:wfr]; hits <- rep(hits, length.out = wfr); starts <- 1L
@@ -286,9 +297,10 @@ cs_measure <- function(path, max_win = 4L, top_db = 80, max_sec = 30) {
   act <- vapply(starts, function(s) mean(hits[s:(s + wfr - 1L)]), 0)
   pick <- integer(); for (s in starts[order(-act)]) { if (length(pick) >= max_win) break; if (all(abs(s - pick) >= wfr)) pick <- c(pick, s) }
   W <- torch::torch_stack(lapply(pick, function(s) { w <- LM[, s:(s + wfr - 1L)]; w <- (w - w$max())$clamp(min = -top_db); ((w + top_db) / top_db * 255)$round()$to(dtype = torch::torch_uint8()) }))
-  mf <- cs_mfcc(LM); eco <- cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))])
+  lap("windows"); mf <- cs_mfcc(LM); lap("MFCC"); eco <- cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))]); lap("eco-acoustic indices")
+  tk <- c(tk, setNames(attr(eco, "secs"), paste("  of which", names(attr(eco, "secs")))))
   list(W = W, LM = LM, events = cf$events, win_start_s = (pick - 1) * CS$hop / CS$sr, codec = info$audio$codec[1],
-       row = c(list(dur_s = length(y) / CS$sr, snr_db = cs_snr_db(LM), silent_share = sil, cfar_hit = cf$hit_rate, n_events = nrow(cf$events)), as.list(eco), as.list(mf)))
+       row = c(list(dur_s = length(y) / CS$sr, snr_db = cs_snr_db(LM), silent_share = sil, cfar_hit = cf$hit_rate, n_events = nrow(cf$events)), as.list(eco), as.list(mf)), secs = tk)
 }
 
 ## ------------------------------------------------------------------ splits and pattern tests shared by the pipeline and the tests

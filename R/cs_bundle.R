@@ -20,12 +20,19 @@ if (verb == "build") {
   ftag <- kv("fused"); if (is.null(ftag)) stop("give fused=<fused tag>"); qtag <- kv("queue", ""); ctag <- kv("clusters", ""); mtag <- kv("camera", "")
   I <- fread(file.path(DATA, "items", "items.csv"))
   F <- chr(fread(file.path(PR, paste0(ftag, ".csv"))), c("s_item", "p_item", "top"))
-  O <- F[, .(obs_id, s_item, p_item, source, split, role, verdict, top, p_top = round(p_top, 4), n_plausible)]
+  ## audit trail: each answer carries the frozen output it came from and when that output was written
+  when <- function(tag) format(file.mtime(file.path(PR, paste0(tag, ".csv"))), "%Y-%m-%d %H:%M:%S")
+  O <- F[, .(obs_id, s_item, p_item, source, split, role, verdict, top, p_top = round(p_top, 4), n_plausible, model = ftag, scored = when(ftag))]
   if (nzchar(mtag)) { Cm <- chr(fread(file.path(PR, paste0(mtag, ".csv"))), "top"); ci <- I[match(Cm$item_id, item_id)]
     O <- rbind(O, data.table(obs_id = Cm$item_id, s_item = NA_character_, p_item = Cm$item_id, source = ci$source, split = ci$split, role = ci$role, verdict = Cm$verdict,
-                             top = Cm$top, p_top = round(Cm$p_top, 4), n_plausible = Cm$n_plausible)) }
+                             top = Cm$top, p_top = round(Cm$p_top, 4), n_plausible = Cm$n_plausible, model = mtag, scored = when(mtag))) }
   it <- I[match(fcoalesce(O$s_item, O$p_item), item_id)]
-  O[, `:=`(date = it$date, country = it$country, rightsholder = it$rightsholder, licence = it$licence, lat = it$lat, lon = it$lon, page_url = page_of(source, s_item, p_item, obs_id))]
+  O[, `:=`(date = it$date, country = it$country, rightsholder = it$rightsholder, licence = it$licence, lat = it$lat, lon = it$lon, page_url = page_of(source, s_item, p_item, obs_id),
+           label = it$label)]
+  ## the input hash: the recording's stored MD5, else the picture's; an item with none stored (clips unpacked from one archive) gets its own file's MD5 here, so every answer names the exact bytes it came from
+  ip <- I[match(O$p_item, item_id)]; hs <- function(m) { m <- as.character(m); m[!is.na(m) & !nzchar(m)] <- NA_character_; m }
+  fh <- function(f) vapply(f, function(x) if (!is.na(x) && file.exists(x)) digest::digest(file = x, algo = "md5") else NA_character_, "", USE.NAMES = FALSE)
+  O[, md5 := fcoalesce(hs(it$md5), hs(ip$md5))]; nm <- which(is.na(O$md5)); if (length(nm)) O[nm, md5 := fcoalesce(fh(it$file[nm]), fh(ip$file[nm]))]
   ## the game's answer: the name the recordist or observer gave, for field recordings the gate did not place; its group is the archive's family
   X <- fread(file.path(M, "xc_meta.csv"), select = c("xc", "speciesKey", "species", "vernacular", "family"))[, item := paste0("xc:", gsub("[^A-Za-z0-9]", "", xc))]
   O[, answer := fifelse(role %in% c("heldout", "unlabelled", "unfamiliar_bio") & source == "xeno-canto", fcoalesce(fifelse(nzchar(it$label_hidden), it$label_hidden, NA_character_), it$label), NA_character_)]
@@ -67,12 +74,20 @@ if (verb == "build") {
     fam[[5]] <- famrow("Day-night activity (Rayleigh), per camera-trap species", dl, "p below 0.05: 5% per test", sum(dl$p < 0.05)) }
   if (length(tr)) fwrite(rbindlist(tr), file.path(AD, "trends.csv")); if (length(fam)) fwrite(rbindlist(fam), file.path(AD, "trend_families.csv"))
   if (file.exists(file.path(TD, "monthly.csv"))) { mo <- fread(file.path(TD, "monthly.csv")); fwrite(mo[, intersect(c("species", "year", "month", "n", "all", "share"), names(mo)), with = FALSE], file.path(AD, "monthly.csv")) }
+  ## the map's plausibility layer: derived suitability values only (cs_place.R grid); the climate rasters never enter the app
+  gf <- file.path(DATA, "items", "place_grid.csv"); if (file.exists(gf)) file.copy(gf, file.path(AD, "grid.csv"), overwrite = TRUE)
   ## live models under fixed names, and the library files the live path sources
   cp <- function(from, to) if (file.exists(from)) file.copy(from, file.path(AM, to), overwrite = TRUE) else FALSE
   stag <- sub("^fused_(.+?)_(nophoto|photo_.+?)(_noplace)?_s[0-9]+$", "\\1", ftag)
   got <- c(sound = cp(file.path(MD, paste0("live_", stag, ".rds")), "live_sound.rds"), fused = cp(file.path(MD, paste0("live_", ftag, ".rds")), "live_fused.rds"),
            camera = if (nzchar(mtag)) cp(file.path(MD, paste0("live_", mtag, ".rds")), "live_camera.rds") else FALSE, habitat = cp(file.path(MD, "habitat_rf.rds"), "habitat_rf.rds"))
   ph <- regmatches(ftag, regexpr("photo_[A-Za-z0-9_]+?_s[0-9]+(?=(_noplace)?_s[0-9]+$)", ftag, perl = TRUE)); if (length(ph)) got["photo"] <- cp(file.path(MD, paste0("live_", ph, ".rds")), "live_photo.rds")
+  ## the sound network's own weights (fine-tuned net and head, or the self-supervised net), named as app/infer.R's enc_spec() looks for them
+  if (isTRUE(got[["sound"]])) { e <- readRDS(file.path(AM, "live_sound.rds"))$enc; nf <- character()
+    if (startsWith(e, "tune:")) nf <- paste0(sub("^tune:", "", e), c("_net.pt", "_head.pt"))
+    if (startsWith(e, "emb:")) { f <- basename(sub("\\.pt$", "", sub("^emb:", "", e))); m <- regmatches(f, regexec("^(.*?)emb_([a-z]+)_(.+)_s([0-9]+)$", f))[[1]]
+      if (length(m) == 5 && m[3] == "ssl") nf <- sprintf("%sssl_%s_s%s.pt", m[2], m[4], m[5]) }
+    if (length(nf)) got["sound_net"] <- all(vapply(nf, function(f) isTRUE(cp(file.path(MD, f), f)), TRUE)) }
   file.copy(file.path(here, c("cs_lib.R", "cs_nn.R")), APP, overwrite = TRUE)
   writeLines(c(sprintf("built %s from %s", stamp(), ftag), sprintf("queue %s; clusters %s; camera %s", qtag, ctag, mtag), sprintf("live %s: %s", names(got), got)), file.path(AD, "about.txt"))
   say("BUILD %s: %d observations (%s); %d species; %d evidence rows; live models %s -> %s", ftag, nrow(O), paste(names(table(O$verdict)), table(O$verdict), sep = " ", collapse = ", "), nrow(SP), nrow(MET),

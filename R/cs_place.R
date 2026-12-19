@@ -1,6 +1,6 @@
 ## cs_place.R - Canopy Sentinel place layers: pulls WorldClim 2.1 elevation (2.5 arc-minutes) and its 19 bioclimatic variables (5 arc-minutes) once, with their manifest rows, and joins elevation and four climate values (annual mean temperature, temperature seasonality, annual precipitation, precipitation seasonality) to every item and every pooled record that has a place
 ## Also the place prior (plan 3.4): one class-balanced probability forest over the 40 known species and "other", learnt on training and validation groups, read on test groups once
-## Use: Rscript R/cs_place.R layers | join | habitat [threads=2] | habitat_test   [data=<dir>; default the CS_DATA variable, else ./data]
+## Use: Rscript R/cs_place.R layers | join | habitat [threads=2] | habitat_test | grid [res=1] [top=300] [threads=2]   [data=<dir>; default the CS_DATA variable, else ./data]
 ## Not: o26_data.R / o26_get.R - those pull the sound and picture records; this pulls the two raster layers and joins them to the records by place
 suppressPackageStartupMessages({ library(data.table); library(terra); library(httr2) })
 args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "join"
@@ -127,6 +127,29 @@ if (verb == "habitat") {
   say("  records left out: held-out species %d, inside the strip %d, a missing value %d, obscured %d", R[key %in% S[role == "heldout", speciesKey], .N], R[(strip), .N],
       sum(!complete.cases(R[, ..FE])), R[use & obscured & split %in% c("train", "val"), .N])
   print(H[order(oob_auc)][1:8, .(species, stratum, n_train, oob_auc = round(oob_auc, 3), q05 = signif(q05, 3))])
+}
+
+## the plausibility layer for the app's map: the forest's suitability for each known species and month on a land grid, kept where it reaches the species' own
+## 5th-percentile training suitability (q05, the out-of-range line of plan 3.4), the top cells only; these derived values are all that leaves this machine (WorldClim's terms)
+if (verb == "grid") {
+  suppressPackageStartupMessages(library(ranger)); t0 <- Sys.time()
+  fit <- readRDS(file.path(MD, "habitat_rf.rds")); H <- fread(file.path(LG, "habitat_oob.csv")); S <- fread(file.path(M, "species_plan.csv"))
+  rs <- as.numeric(kv("res", "1")); top <- as.integer(kv("top", "300")); nt <- as.integer(kv("threads", "2"))
+  el <- rast(list.files(file.path(LY, "elev"), "\\.tif$", full.names = TRUE)[1]); bf <- list.files(file.path(LY, "bio"), "\\.tif$", full.names = TRUE)
+  want <- paste0("_", sub("bio", "bio_", names(BIO)), ".tif"); ix <- vapply(want, function(w) which(endsWith(basename(bf), w))[1], 1L)
+  if (anyNA(ix)) stop("climate layer missing: ", paste(want[is.na(ix)], collapse = ", ")); bi <- rast(bf[ix]); names(bi) <- names(BIO)
+  G <- CJ(lat = seq(-60 + rs / 2, 75 - rs / 2, by = rs), lon = seq(-180 + rs / 2, 180 - rs / 2, by = rs))
+  v <- vect(as.data.frame(G[, .(lon, lat)]), geom = c("lon", "lat"), crs = "EPSG:4326")
+  G <- cbind(G, elev_wc = as.numeric(extract(el, v, ID = FALSE)[[1]]), as.data.table(extract(bi, v, ID = FALSE))); G <- G[complete.cases(G)]
+  out <- list()
+  for (m in 1:12) { Gm <- copy(G)[, `:=`(msin = sin(2 * pi * m / 12), mcos = cos(2 * pi * m / 12))]
+    P <- predict(fit, as.data.frame(Gm[, ..FE]), num.threads = nt)$predictions; colnames(P) <- fit$forest$levels
+    for (k in intersect(colnames(P), H$cls)) { q <- H$q05[H$cls == k][1]; keep <- which(P[, k] >= q & P[, k] > 0); keep <- head(keep[order(-P[keep, k])], top)
+      if (length(keep)) out[[length(out) + 1]] <- data.table(cls = k, month = m, lat = G$lat[keep], lon = G$lon[keep], suit = round(P[keep, k], 4)) } }
+  O <- rbindlist(out); O[, species := S$species[match(as.integer(sub("^k", "", cls)), S$speciesKey)]]; O[, res := rs]
+  fwrite(O[, .(species, month, lat, lon, res, suit)], file.path(DATA, "items", "place_grid.csv"))
+  say("GRID %g-degree: %d land cells; %d species-month-cell rows (at most %d per species and month, each at or above its species' 5th-percentile training suitability) in %.1f min",
+      rs, nrow(G), nrow(O), top, as.numeric(difftime(Sys.time(), t0, units = "mins")))
 }
 
 ## the test read (once, logged): per-species AUC on test-group records with a group bootstrap CI of the mean, and out-of-range precision on a half-swapped label set
