@@ -2,7 +2,7 @@
 ## Use: Rscript R/cs_deploy.R deps                                    the packages app/*.R loads, this machine's version of each and what each needs on Linux -> logs/deploy_deps.csv
 ##      Rscript R/cs_deploy.R live [dir=../canopy-live] [r=4.6.0]     fills the live worktree (made once with: git worktree add ../canopy-live -b live, then git merge main in it): app/data and app/www/media mirrored from this folder, app/manifest.json written for R r= (the host's highest); then, in that worktree: git add -f app/data app/www/media app/manifest.json, commit, push
 ##      Rscript R/cs_deploy.R judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1]   n sessions one after another, each timed from opening the page to the first answer on screen and then (cam=1) from a click on the camera-frame example to its answer, Shiny errors counted; the server's peak memory when it runs on this machine -> logs/judge_sessions.csv
-##      Rscript R/cs_deploy.R walk [url=http://127.0.0.1:8081] [tabs="Analyse;Species;..."] [wait=60] [shots=<dir>]   one session through the screens in the order the demo shows them, each timed from its click until nothing is busy or recalculating, Shiny errors counted, a picture of each when shots= is given -> logs/walk.csv
+##      Rscript R/cs_deploy.R walk [url=http://127.0.0.1:8081] [tabs="Analyse;Species;..."] [wait=60] [shots=<dir>]   one session through the screens in the order the demo shows them, each timed from its click until nothing is busy or recalculating, Shiny errors counted, a picture of each when shots= is given; when this machine serves the app, the Game's saved picks counted (none on opening the screen, one on a press of Check, the walk's own pick then taken out) -> logs/walk.csv
 ## Not: cs_bundle.R - that builds app/data and app/www/media and serves the app here; this only checks and ships what it built
 suppressPackageStartupMessages({ library(data.table) })
 a <- commandArgs(trailingOnly = TRUE); verb <- if (length(a)) a[1] else ""
@@ -134,6 +134,9 @@ if (verb == "walk") {
   settle <- function(t0) { repeat { Sys.sleep(0.25); st <- tryCatch(jsonlite::fromJSON(s$Runtime$evaluate(JS)$result$value), error = function(e) NULL)
       el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
       if (!is.null(st) && el > 1 && !isTRUE(st$busy) && st$recalc == 0) return(list(ok = TRUE, st = st, secs = el)); if (el > wait) return(list(ok = FALSE, st = st, secs = el)) } }
+  ## the Game screen's saved picks, counted when this machine serves the app (its own file, as it was before the walk)
+  gl <- file.path(ROOT, "app", "data", "reviews", "game_labels.csv"); here <- grepl("^https?://(127\\.0\\.0\\.1|localhost)[:/]", paste0(url, "/")) && file.exists(gl)
+  B0 <- if (here) readBin(gl, "raw", file.size(gl)) else NULL; n_gl <- function() length(readLines(gl, warn = FALSE)); N0 <- if (here) n_gl() else NA_integer_
   out <- list(); t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE); a0 <- settle(t0)
   for (i in seq_along(tabs)) { tb <- tabs[i]
     t1 <- Sys.time(); hit <- tryCatch(s$Runtime$evaluate(sprintf("(function(){var a=Array.from(document.querySelectorAll('.nav-link')).find(function(x){return x.innerText.trim()===%s});if(!a)return false;a.click();return true;})()",
@@ -143,11 +146,27 @@ if (verb == "walk") {
     out[[i]] <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), url = url, step = i, screen = tb, found = isTRUE(hit), settled = isTRUE(r$ok), secs = round(r$secs, 2),
                            shiny_errors = if (is.null(r$st)) NA_integer_ else as.integer(r$st$err))
     cat(sprintf("%2d %-14s %s in %s s, %s Shiny errors\n", i, tb, if (!isTRUE(hit)) "NOT FOUND" else if (r$ok) "settled" else "STILL BUSY", out[[i]]$secs, out[[i]]$shiny_errors)) }
+  ## then the Game's own rule: opening the screen saves no pick, one press of Check shows its answer and saves one; the walk's own pick is taken out again
+  gm <- NULL; ig <- match("Game", tabs)
+  if (here && !is.na(ig) && isTRUE(out[[ig]]$found)) {
+    on_open <- n_gl() - N0; out[[ig]] <- cbind(out[[ig]], picks_saved = on_open); t2 <- Sys.time()
+    pressed <- isTRUE(tryCatch(s$Runtime$evaluate("(function(){var b=document.getElementById('game_check');if(!b)return false;b.click();return true;})()")$result$value, error = function(e) FALSE))
+    seen <- FALSE; if (pressed) repeat { Sys.sleep(0.25); seen <- isTRUE(tryCatch(s$Runtime$evaluate("document.querySelector('#game_res .alert')!==null")$result$value, error = function(e) FALSE))
+      if (seen || as.numeric(difftime(Sys.time(), t2, units = "secs")) > wait) break }
+    Sys.sleep(0.5); on_check <- n_gl() - N0 - on_open; writeBin(B0, gl)
+    st <- tryCatch(jsonlite::fromJSON(s$Runtime$evaluate(JS)$result$value), error = function(e) NULL)
+    gm <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), url = url, step = length(tabs) + 1L, screen = "Game: Check", found = pressed, settled = seen,
+                     secs = round(as.numeric(difftime(Sys.time(), t2, units = "secs")), 2), shiny_errors = if (is.null(st)) NA_integer_ else as.integer(st$err), picks_saved = on_check)
+    out[[length(out) + 1L]] <- gm
+    cat(sprintf("   Game: opening the screen saved %d pick(s) (0 expected); Check %s, its answer %s, %d pick(s) saved (1 expected); the walk's own pick taken out again\n",
+                on_open, if (pressed) "pressed" else "NOT FOUND", if (seen) "on screen" else "NOT SHOWN", on_check)) }
   try(s$close(), silent = TRUE)
-  R <- rbindlist(out); f <- file.path(LOGS, "walk.csv"); fwrite(if (file.exists(f)) rbind(fread(f), R, fill = TRUE) else R, f)
-  pass <- isTRUE(a0$ok) && all(R$found) && all(R$settled) && sum(R$shiny_errors, na.rm = TRUE) == 0
-  cat(sprintf("RESULT: %s | opening answer settled in %.2f s; %d of %d screens found and settled, slowest %s s; Shiny errors %d -> %s\n", if (pass) "PASS" else "FAIL", a0$secs,
-              sum(R$found & R$settled), nrow(R), suppressWarnings(max(R$secs, na.rm = TRUE)), sum(R$shiny_errors, na.rm = TRUE), f))
+  R <- rbindlist(out, fill = TRUE); f <- file.path(LOGS, "walk.csv"); fwrite(if (file.exists(f)) rbind(fread(f), R, fill = TRUE) else R, f)
+  game_ok <- is.null(gm) || (out[[ig]]$picks_saved == 0 && gm$found && gm$settled && gm$picks_saved == 1)
+  pass <- isTRUE(a0$ok) && all(R$found) && all(R$settled) && sum(R$shiny_errors, na.rm = TRUE) == 0 && game_ok
+  cat(sprintf("RESULT: %s | opening answer settled in %.2f s; %d of %d screens found and settled, slowest %s s; Shiny errors %d; Game picks %s -> %s\n", if (pass) "PASS" else "FAIL", a0$secs,
+              sum(R$found & R$settled), nrow(R), suppressWarnings(max(R$secs, na.rm = TRUE)), sum(R$shiny_errors, na.rm = TRUE),
+              if (is.null(gm)) "not counted (another machine serves the app)" else sprintf("%d on opening, %d on one Check", out[[ig]]$picks_saved, gm$picks_saved), f))
   quit(save = "no", status = if (pass) 0 else 1)
 }
 usage()
