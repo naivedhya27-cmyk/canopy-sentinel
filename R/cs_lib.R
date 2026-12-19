@@ -7,9 +7,22 @@ CS <- list(sr = 32000L, clip = 5, n_fft = 1024L, hop = 320L, n_mels = 128L, fmin
            img = 224L, mean = c(0.485, 0.456, 0.406), sd = c(0.229, 0.224, 0.225), alpha = 0.10)
 
 ## ------------------------------------------------------------------ audio
+gcd2 <- function(a, b) { a <- as.integer(a); b <- as.integer(b); while (b) { t <- b; b <- a %% b; a <- t }; a }
 cs_read_audio <- function(path, sr = CS$sr, max_sec = 60) {
   ## any format FFmpeg reads (mp3, wav, m4a, ogg, flac); mono at sr; int32 PCM to [-1, 1]
-  x <- av::read_audio_bin(path, channels = 1, sample_rate = sr, end_time = max_sec)
+  ## a file cut short by a partial download can end in a broken packet: the read then stops earlier (20, 10, then 5 s) so the broken end is never reached
+  rd <- function(t) av::read_audio_bin(path, channels = 1, sample_rate = sr, end_time = t)
+  x <- tryCatch(rd(max_sec), error = function(e) e)
+  if (inherits(x, "error")) { e0 <- x
+    for (t in c(20, 10, 5)[c(20, 10, 5) < max_sec]) { x2 <- tryCatch(rd(t), error = function(e) NULL); if (!is.null(x2) && length(x2)) { x <- x2; break } }
+    ## an MP3 that FFmpeg still refuses goes to libmad (tuneR), which skips a broken frame instead of stopping; then mono, the same scale and sr
+    if (inherits(x, "error") && grepl("\\.mp3$", tolower(path))) {
+      w <- tryCatch(suppressWarnings(tuneR::readMP3(path)), error = function(e) NULL)
+      if (!is.null(w) && length(w@left)) { m <- if (w@stereo) (w@left + w@right) / 2 else w@left
+        m <- m[seq_len(min(length(m), round(max_sec * w@samp.rate)))] / 2^(w@bit - 1)
+        if (w@samp.rate != sr) { g <- gcd2(sr, w@samp.rate); m <- signal::resample(m, sr / g, w@samp.rate / g) }
+        return(as.numeric(m)) } }
+    if (inherits(x, "error")) stop(conditionMessage(e0)) }
   y <- as.numeric(x) / 2147483648
   if (!length(y)) stop("no audio samples in ", basename(path))
   y

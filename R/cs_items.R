@@ -1,5 +1,5 @@
 ## cs_items.R - Canopy Sentinel item table: every sound, picture and record from the five sources (Xeno-canto, iNaturalist, ESC-50, LILA ENA24, LILA Snapshot Kruger) in one table with its label, GBIF Backbone key, role, split, group, place, date, quality, licence and rights holder; an audit of missing fields, duplicates and label reconciliation; a check that no group and no held-out species crosses splits
-## Use: Rscript R/cs_items.R taxa | build | check | audit   [data=<dir>; default the CS_DATA variable, else ./data]
+## Use: Rscript R/cs_items.R taxa | build | check | audit | ready [out=<csv>] | pool   [data=<dir>; default the CS_DATA variable, else ./data]
 ## Not: cs_lib.R / cs_feats.R - those turn files into numbers; this is the one table of what each file is, where it came from and where it may be used
 suppressPackageStartupMessages({ library(data.table) })
 args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "check"
@@ -24,12 +24,25 @@ split4 <- function(u) fcase(u < 0.5, "train", u < 0.6, "val", u < 0.8, "cal", de
 num1 <- function(s) { m <- regmatches(as.character(s), gregexpr("[0-9]+(\\.[0-9]+)?", as.character(s)))
   vapply(m, function(v) if (length(v)) mean(as.numeric(v[seq_len(min(2, length(v)))])) else NA_real_, 0) }
 ext_of <- function(u) { e <- tolower(sub("^.*\\.([A-Za-z0-9]+)(\\?.*)?$", "\\1", u)); ifelse(nchar(e) > 5 | e == tolower(u), "bin", e) }
+## the manifest holds rows of 11 fields (pulled files) and 14 fields (camera frames, with a pixel hash and the size); the first 8 fields
+## and the last 3 (licence, rights holder, source) sit in the same places in both; a refused pull can carry a reason over several lines
+read_manifest <- function(mf) {
+  e <- data.table(file = character(), status = character(), ok = logical(), bytes = numeric(), md5 = character(), licence = character(), rightsholder = character(), source = character())
+  if (!file.exists(mf)) return(e)
+  L <- readLines(mf, warn = FALSE, encoding = "UTF-8")[-1]
+  keep <- grepl("^[A-Za-z]:/", L) & (nchar(gsub('[^"]', "", L)) %% 2L == 0L)
+  if (!any(keep)) return(e)
+  X <- as.matrix(fread(text = L[keep], header = FALSE, fill = TRUE, colClasses = "character", sep = ","))
+  nf <- apply(!is.na(X), 1, function(r) max(which(r))); i <- seq_len(nrow(X))
+  data.table(file = X[, 1], status = X[, 3], ok = X[, 4] == "TRUE", bytes = suppressWarnings(as.numeric(X[, 7])), md5 = X[, 8],
+             licence = X[cbind(i, nf - 2L)], rightsholder = X[cbind(i, nf - 1L)], source = X[cbind(i, nf)])
+}
 
 ## ---------------------------------------------------------------- camera labels to the GBIF Backbone
 if (verb == "taxa") {
   suppressPackageStartupMessages(library(httr2))
-  T <- fread(file.path(REF, "camera_taxa.csv")); q <- T[nzchar(scientific)]
   g <- function(x, d = NA) if (is.null(x)) d else x
+  for (nm in c("camera_taxa", "esc50_taxa")) { T <- fread(file.path(REF, paste0(nm, ".csv"))); q <- T[nzchar(scientific)]
   m <- rbindlist(lapply(seq_len(nrow(q)), function(i) {
     r <- tryCatch(request("https://api.gbif.org/v1/species/match") |> req_url_query(name = q$scientific[i], rank = toupper(q$rank[i]), kingdom = "Animalia") |>
       req_user_agent(UA) |> req_retry(max_tries = 4) |> req_perform() |> resp_body_json(), error = function(e) list())
@@ -37,11 +50,11 @@ if (verb == "taxa") {
                g_accepted_key = as.integer(g(r$acceptedUsageKey, g(r$usageKey))), g_name = g(r$canonicalName, NA_character_), g_rank = g(r$rank, NA_character_),
                g_status = g(r$status, NA_character_), g_match = g(r$matchType, NA_character_), g_conf = as.numeric(g(r$confidence)),
                g_class = g(r$class, NA_character_), g_order = g(r$order, NA_character_), g_family = g(r$family, NA_character_)) }))
-  fwrite(m, file.path(REF, "camera_taxa_gbif.csv"))
+  fwrite(m, file.path(REF, paste0(nm, "_gbif.csv")))
   ok <- m$g_match %in% c("EXACT", "FUZZY") & !is.na(m$g_key)
-  say("TAXA camera labels to the GBIF Backbone: %d of %d matched (%.1f%%); match types %s; statuses %s", sum(ok), nrow(m), 100 * mean(ok), tab(m$g_match), tab(m$g_status))
+  say("TAXA %s labels to the GBIF Backbone: %d of %d matched (%.1f%%); match types %s; statuses %s", nm, sum(ok), nrow(m), 100 * mean(ok), tab(m$g_match), tab(m$g_status))
   odd <- m[!ok | g_status != "ACCEPTED" | toupper(rank_asked) != g_rank]
-  if (nrow(odd)) print(odd[, .(dataset, label, scientific, g_name, g_rank, g_status, g_match, g_accepted_key)])
+  if (nrow(odd)) print(odd[, .(dataset, label, scientific, g_name, g_rank, g_status, g_match, g_accepted_key)]) }
 }
 
 ## ---------------------------------------------------------------- the item table
@@ -49,9 +62,11 @@ if (verb == "build") {
   S <- fread(file.path(M, "species_plan.csv"))
   xi <- ii <- ei <- ci <- NULL; he <- hk <- character(); have <- function(f) file.exists(file.path(M, f))
   ## Xeno-canto through GBIF
-  if (have("xc_get.csv")) { X <- fread(file.path(M, "xc_get.csv")); X[, xid := gsub("[^A-Za-z0-9]", "", xc)]
+  ## the wider unlabelled pool (South Asia outside the strip, names hidden) joins from its own list when present
+  if (have("xc_get.csv")) { X <- rbindlist(list(fread(file.path(M, "xc_get.csv")), if (have("xc_more_get.csv")) fread(file.path(M, "xc_more_get.csv"))), fill = TRUE)
+  X <- X[!duplicated(xc)]; X[, xid := gsub("[^A-Za-z0-9]", "", xc)]
   xi <- X[, .(item_id = paste0("xc:", xid), obs_id = paste0("xc:", xid), modality = "sound", source = "xeno-canto",
-              file = file.path(RAW, "xc", paste0(xid, ".mp3")), label = fifelse(role == "unlabelled", NA_character_, species), label_hidden = species,
+              file = file.path(RAW, "xc", paste0(xid, fifelse(grepl("wav", tolower(format)) | grepl("\\.wav$", tolower(url)), ".wav", ".mp3"))), label = fifelse(role == "unlabelled", NA_character_, species), label_hidden = species,
               label_key = as.integer(speciesKey), role, stratum, u = grp_u(recordist), group = paste0("rec:", recordist),
               lat = as.numeric(lat), lon = as.numeric(lon), date = substr(as.character(date), 1, 10), year = as.integer(year), month = as.integer(month),
               elev_m = num1(elev), country = as.character(country), quality = as.numeric(rating), licence = as.character(licence), rightsholder = recordist, url)] }
@@ -78,6 +93,8 @@ if (verb == "build") {
               stratum = "esc50", u = NA_real_, group = paste0("esc:", src_file), lat = NA_real_, lon = NA_real_, date = NA_character_, year = NA_integer_,
               month = NA_integer_, elev_m = NA_real_, country = NA_character_, quality = NA_real_,
               licence = paste0("CC BY-NC 3.0 (ESC-50); source clip ", fcoalesce(clip_lic, "not listed")), rightsholder = author, url = src_url, esc_fold = fold)]
+  ef <- file.path(REF, "esc50_taxa_gbif.csv")              # animal classes get their GBIF key as taxon_key only: they are not named classes of any head
+  if (file.exists(ef)) ei <- merge(ei, fread(ef)[!duplicated(label), .(label, taxon_key = as.integer(g_accepted_key))], by = "label", all.x = TRUE, sort = FALSE)
   ## camera traps (LILA), labels mapped to the GBIF Backbone by the taxa step
   if (have("cam_get.csv")) { C <- fread(file.path(M, "cam_get.csv"), colClasses = list(character = "image_id"))
   K <- fread(file.path(M, "cam_kruger.csv"), select = c("image_id", "location", "datetime", "seq_id"), colClasses = list(character = c("image_id", "location")))
@@ -102,6 +119,8 @@ if (verb == "build") {
               quality = NA_real_, licence = "CDLA-Permissive-1.0",
               rightsholder = fifelse(dataset == "ena24", "Yousif, Kays and He, University of Missouri (ENA24-detection, LILA)", "Snapshot Safari, Snapshot Kruger season 1 (LILA)"), url)] }
   I <- rbind(xi, ii, ei, ci, fill = TRUE)
+  if (!"taxon_key" %in% names(I)) I[, taxon_key := NA_integer_]
+  I[is.na(taxon_key), taxon_key := label_key]
   ## inside the Western Ghats strip, by the point; known species never learn from the strip (plan 1.2)
   I[, wg := FALSE]; has <- which(!is.na(I$lat) & !is.na(I$lon))
   if (length(has)) { pts <- sf::st_as_sf(I[has, .(lon, lat)], coords = c("lon", "lat"), crs = 4326); poly <- sf::st_as_sfc(WG_WKT, crs = 4326)
@@ -153,10 +172,34 @@ if (verb == "audit") {
   fwrite(miss, file.path(OUT, "audit_missing.csv"))
   dup_id <- I[duplicated(item_id)]
   mf <- file.path(DATA, "manifest.csv"); md <- data.table()
-  if (file.exists(mf)) { m <- fread(mf); m <- m[ok == TRUE & !is.na(md5)]; md <- m[, .(n = .N, files = paste(basename(file), collapse = " ")), by = md5][n > 1] }
+  if (file.exists(mf)) { m <- read_manifest(mf); m <- m[ok == TRUE & !is.na(md5) & nzchar(md5)][!duplicated(file, fromLast = TRUE)]
+    md <- m[, .(n = .N, files = paste(basename(file), collapse = " ")), by = md5][n > 1] }
   rec <- I[source == "inaturalist" & !is.na(inat_name) & inat_name != label, .N, by = .(inat_name, label)]
   fwrite(rec, file.path(OUT, "audit_names_reconciled.csv")); fwrite(md, file.path(OUT, "audit_same_content.csv"))
   say("AUDIT missing values by source written (%s)", file.path(OUT, "audit_missing.csv")); print(miss)
   say("AUDIT duplicate item keys %d; files with the same content hash %d groups; iNaturalist names merged into the GBIF Backbone name %d pairs", nrow(dup_id), nrow(md), nrow(rec))
   if (nrow(rec)) print(rec)
+}
+
+## ---------------------------------------------------------------- ready: items whose file is whole on disk (a pulled file counts once the manifest holds it at the same size)
+if (verb == "ready") {
+  I <- fread(file.path(OUT, "items.csv")); np <- function(p) tolower(normalizePath(p, winslash = "/", mustWork = FALSE))
+  mf <- file.path(DATA, "manifest.csv")
+  Mf <- read_manifest(mf)[ok == TRUE][, file := np(file)][, .(bytes = bytes[.N]), by = file]
+  I[, f_ := np(file)][, sz_ := file.size(file)]
+  pulled <- I$source %in% c("xeno-canto", "inaturalist")
+  I[, ready := !is.na(sz_) & (!pulled | (f_ %in% Mf$file & sz_ == Mf$bytes[match(f_, Mf$file)]))]
+  out <- kv("out", file.path(OUT, "items_ready.csv")); R <- I[ready == TRUE]; R[, c("f_", "sz_", "ready") := NULL]; fwrite(R, out)
+  say("READY %d of %d items whole on disk: %s -> %s", nrow(R), nrow(I), tab(paste(R$source, R$modality)), out)
+}
+
+## ---------------------------------------------------------------- the self-supervised pool (plan 2.5): sound items of the training and validation splits; held-out species and left-out items never in it
+if (verb == "pool") {
+  I <- fread(file.path(OUT, "items.csv"))[modality == "sound" & split %in% c("train", "val") & !(role %in% c("heldout", "excluded", "unused"))]
+  wf <- file.path(DATA, "feats", "audio", "audio_rows.csv")
+  if (file.exists(wf)) I <- merge(I, fread(wf, select = c("item_id", "n_win")), by = "item_id", all.x = TRUE) else I[, n_win := NA_integer_]
+  print(I[, .(items = .N, read = sum(!is.na(n_win)), windows = sum(n_win, na.rm = TRUE)), by = .(role, source)][order(role, source)])
+  u <- I[role == "unlabelled"]; w_all <- sum(I$n_win, na.rm = TRUE); w_u <- sum(u$n_win, na.rm = TRUE)
+  say("POOL %d sound items, %d of them unlabelled (%.1f%%); windows read so far %d, %d of them unlabelled (%.1f%%)",
+      nrow(I), nrow(u), 100 * nrow(u) / max(1, nrow(I)), w_all, w_u, 100 * w_u / max(1, w_all))
 }

@@ -1,0 +1,13 @@
+dataset,label,scientific,rank,role_hint
+esc50,dog,Canis familiaris,species,unfamiliar_bio
+esc50,rooster,Gallus gallus,species,unfamiliar_bio
+esc50,hen,Gallus gallus,species,unfamiliar_bio
+esc50,pig,Sus scrofa,species,unfamiliar_bio
+esc50,cow,Bos taurus,species,unfamiliar_bio
+esc50,cat,Felis catus,species,unfamiliar_bio
+esc50,sheep,Ovis aries,species,unfamiliar_bio
+esc50,frog,Anura,order,unfamiliar_bio
+esc50,insects,Insecta,class,unfamiliar_bio
+esc50,crickets,Gryllidae,family,unfamiliar_bio
+esc50,crow,Corvus,genus,possibly_known
+esc50,chirping_birds,Aves,class,possibly_known

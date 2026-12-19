@@ -1,5 +1,5 @@
 ## cs_feats.R - Canopy Sentinel sound features: decodes every recording (mp3, wav, m4a, ogg, flac) at 32 kHz mono, band-passes it, finds call events with a CFAR detector, keeps the most active 5 s windows as 8-bit log-mel shards for training, and writes one feature row per recording (MFCC, eco-acoustic indices, SNR, events, decode status and reason)
-## Use: Rscript R/cs_feats.R audio in=<items.csv with item_id,file> out=<dir> [max_win=4] [threads=2] [every=2000] | check file=<one audio file>
+## Use: Rscript R/cs_feats.R audio in=<items.csv with item_id,file> out=<dir> [part=i/n] [max_win=4] [threads=2] [every=400] | merge out=<dir> | check file=<one audio file> | prof files=<f1,f2> | summary out=<dir> | unfail out=<dir>
 ## Not: cs_lib.R - that file is the function library the pipeline and the app source; this is the batch step that runs those functions over thousands of files with shards, resume after a stop, and a refusal reason per file
 suppressPackageStartupMessages({ library(data.table); library(torch) })
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
@@ -44,32 +44,88 @@ if (verb == "check") {
   cat("window tensor", paste(r$W$shape, collapse = "x"), "range", as.numeric(r$W$min()), "to", as.numeric(r$W$max()), "\n")
 }
 
+## the item ids already done in the main folder and in every part folder (rows and refusals), so no recording is read twice
+done_ids <- function(out) { fs <- c(list.files(out, "^audio_(rows|fail)\\.csv$", full.names = TRUE), list.files(list.dirs(out, recursive = FALSE), "^audio_(rows|fail)\\.csv$", full.names = TRUE))
+  unique(unlist(lapply(fs, function(f) fread(f, select = "item_id")$item_id))) }
 if (verb == "audio") {
-  I <- fread(kv("in")); out <- kv("out"); dir.create(out, recursive = TRUE, showWarnings = FALSE)
-  max_win <- as.integer(kv("max_win", "4")); every <- as.integer(kv("every", "2000"))
-  done_f <- file.path(out, "audio_rows.csv"); idx_f <- file.path(out, "audio_windows.csv")
-  done <- if (file.exists(done_f)) fread(done_f, select = "item_id")$item_id else character()
+  ## part=i/n: this process takes the items whose stable hash falls in slice i of n and writes to <out>/p<i>; merge joins the parts
+  I <- fread(kv("in")); out <- kv("out"); part <- kv("part", "1/1"); pi_ <- as.integer(sub("/.*$", "", part)); pn <- as.integer(sub("^.*/", "", part))
+  dir.create(out, recursive = TRUE, showWarnings = FALSE); od <- if (pn > 1) file.path(out, sprintf("p%d", pi_)) else out; dir.create(od, showWarnings = FALSE)
+  max_win <- as.integer(kv("max_win", "4")); every <- as.integer(kv("every", "400"))
+  rows_f <- file.path(od, "audio_rows.csv"); fail_f <- file.path(od, "audio_fail.csv"); idx_f <- file.path(od, "audio_windows.csv")
   if ("modality" %in% names(I)) I <- I[modality == "sound"]
   if ("role" %in% names(I)) I <- I[role != "unused"]
-  I <- I[!(item_id %in% done) & file.exists(file)]
-  sh <- length(list.files(out, "^shard_\\d+\\.pt$")); buf <- list(); bidx <- list(); nbuf <- 0L
+  I <- I[!(item_id %in% done_ids(out)) & file.exists(file)]
+  if (pn > 1) I <- I[vapply(item_id, function(s) strtoi(substr(digest::digest(s, algo = "md5", serialize = FALSE), 1, 7), 16L) %% pn, 0) == pi_ - 1]
+  sh <- length(list.files(od, "^shard_\\d+\\.pt$")); buf <- list(); bidx <- list(); brow <- list(); nbuf <- 0L
   flush <- function() {
-    if (!nbuf) return(invisible())
-    sh <<- sh + 1L; X <- torch_cat(buf, dim = 1); torch_save(X, file.path(out, sprintf("shard_%04d.pt", sh)))
-    ix <- rbindlist(bidx); ix[, `:=`(shard = sh, row = seq_len(.N))]; fwrite(ix, idx_f, append = file.exists(idx_f))
-    buf <<- list(); bidx <<- list(); nbuf <<- 0L }
-  t0 <- Sys.time()
+    ## rows and windows land together, so a stop loses only the batch in hand, and those items are read again on the next run
+    if (length(buf)) { sh <<- sh + 1L; torch_save(torch_cat(buf, dim = 1), file.path(od, sprintf("shard_%04d.pt", sh)))
+      ix <- rbindlist(bidx); ix[, `:=`(shard = sh, row = seq_len(.N))]; fwrite(ix, idx_f, append = file.exists(idx_f)) }
+    if (length(brow)) fwrite(rbindlist(brow), rows_f, append = file.exists(rows_f))
+    buf <<- list(); bidx <<- list(); brow <<- list(); nbuf <<- 0L }
+  t0 <- Sys.time(); nf <- 0L
+  cat(sprintf("AUDIO part %s: %d recordings to read into %s, %s\n", part, nrow(I), od, format(Sys.time(), "%H:%M:%S")))
   for (i in seq_len(nrow(I))) {
     r <- tryCatch(one(I$file[i], max_win), error = function(e) e)
-    if (inherits(r, "error")) { row <- data.table(item_id = I$item_id[i], ok = FALSE, why = substr(conditionMessage(r), 1, 200)) }
-    else { row <- cbind(data.table(item_id = I$item_id[i], ok = TRUE, why = ""), r$row)
+    if (inherits(r, "error")) { nf <- nf + 1L
+      fwrite(data.table(item_id = I$item_id[i], ok = FALSE, why = substr(gsub("[\r\n]+", " ", conditionMessage(r)), 1, 200)), fail_f, append = file.exists(fail_f)) }
+    else { brow[[length(brow) + 1]] <- cbind(data.table(item_id = I$item_id[i], ok = TRUE, why = ""), r$row)
       buf[[length(buf) + 1]] <- r$W; bidx[[length(bidx) + 1]] <- data.table(item_id = I$item_id[i], win = seq_along(r$win_start_s), start_s = r$win_start_s, act = r$act)
       nbuf <- nbuf + r$W$shape[1]; if (nbuf >= every) flush() }
-    fwrite(row, done_f, append = file.exists(done_f))
-    if (i %% 250 == 0) cat(sprintf("%d of %d, %.1f min\n", i, nrow(I), as.numeric(difftime(Sys.time(), t0, units = "mins"))))
+    if (i %% 250 == 0) cat(sprintf("%d of %d, %d refused, %.1f min\n", i, nrow(I), nf, as.numeric(difftime(Sys.time(), t0, units = "mins"))))
   }
   flush()
-  R <- fread(done_f)
-  cat(sprintf("AUDIO features: %d recordings, %d read, %d refused (%s); %d windows in %d shards; %.1f min\n", nrow(R), sum(R$ok), sum(!R$ok),
-      paste(head(names(sort(-table(R$why[!R$ok]))), 3), collapse = " | "), nrow(fread(idx_f)), sh, as.numeric(difftime(Sys.time(), t0, units = "mins"))))
+  cat(sprintf("AUDIO part %s done: %d read, %d refused, %d shards in %s; %.1f min\n", part, nrow(I) - nf, nf, sh, od, as.numeric(difftime(Sys.time(), t0, units = "mins"))))
+}
+
+if (verb == "merge") {
+  ## the part folders into the main one: shards renumbered after the main folder's own, windows re-pointed, rows and refusals appended
+  out <- kv("out"); parts <- list.dirs(out, recursive = FALSE); parts <- parts[grepl("[/\\\\]p\\d+$", parts)]
+  sh <- length(list.files(out, "^shard_\\d+\\.pt$")); main_cols <- if (file.exists(file.path(out, "audio_rows.csv"))) names(fread(file.path(out, "audio_rows.csv"), nrows = 0)) else NULL
+  for (p in parts) {
+    shards <- sort(list.files(p, "^shard_\\d+\\.pt$")); map <- integer()
+    for (s in shards) { sh <- sh + 1L; file.rename(file.path(p, s), file.path(out, sprintf("shard_%04d.pt", sh))); map[as.integer(gsub("\\D", "", s))] <- sh }
+    if (file.exists(file.path(p, "audio_windows.csv"))) { W <- fread(file.path(p, "audio_windows.csv")); W[, shard := map[shard]]
+      fwrite(W, file.path(out, "audio_windows.csv"), append = file.exists(file.path(out, "audio_windows.csv"))) }
+    if (file.exists(file.path(p, "audio_rows.csv"))) { R <- fread(file.path(p, "audio_rows.csv"))
+      if (!is.null(main_cols)) { stopifnot(setequal(names(R), main_cols)); setcolorder(R, main_cols) }
+      fwrite(R, file.path(out, "audio_rows.csv"), append = file.exists(file.path(out, "audio_rows.csv"))); main_cols <- names(R) }
+    if (file.exists(file.path(p, "audio_fail.csv"))) fwrite(fread(file.path(p, "audio_fail.csv")), file.path(out, "audio_fail.csv"), append = file.exists(file.path(out, "audio_fail.csv")))
+    unlink(p, recursive = TRUE); cat(sprintf("MERGED %s: %d shards\n", basename(p), length(shards)))
+  }
+  cat(sprintf("MERGE done: %d shards, %d recordings with windows, %d refused\n", sh, nrow(fread(file.path(out, "audio_rows.csv"), select = 1L)),
+      if (file.exists(file.path(out, "audio_fail.csv"))) nrow(fread(file.path(out, "audio_fail.csv"))) else 0L))
+}
+
+if (verb == "prof") {
+  ## the seconds each front-end step takes on real files, so a long run is sized before it starts
+  for (f in strsplit(kv("files"), ",")[[1]]) {
+    tm <- list(); tt <- function(k, expr) { t0 <- Sys.time(); v <- force(expr); tm[[k]] <<- as.numeric(difftime(Sys.time(), t0, units = "secs")); v }
+    y <- tt("decode", cs_read_audio(f, max_sec = 30)); yb <- tt("bandpass", cs_bandpass(y))
+    M <- tt("mel", cs_melspec(yb)); LM <- tt("logmel", cs_logmel(M)); s <- tt("silent", cs_silent_share(LM)); cf <- tt("cfar", cs_cfar(LM))
+    mf <- tt("mfcc", cs_mfcc(LM)); eco <- tt("eco", cs_eco_indices(yb[seq_len(min(length(yb), CS$sr * 20))])); sn <- tt("snr", cs_snr_db(LM))
+    cat(sprintf("%s: %.1f s of audio; %s; total %.2f s\n", basename(f), length(y) / CS$sr, paste(sprintf("%s %.2f", names(tm), unlist(tm)), collapse = ", "), sum(unlist(tm))))
+  }
+}
+
+## refusals set aside under a dated name, so the next audio run reads those recordings again after a reader fix; every refusal stays on file
+if (verb == "unfail") { out <- kv("out"); f <- file.path(out, "audio_fail.csv")
+  if (file.exists(f)) { to <- file.path(out, sprintf("audio_fail_%s.csv", format(Sys.time(), "%Y%m%d_%H%M%S"))); file.rename(f, to)
+    cat(sprintf("UNFAIL %d refusals kept in %s; the next audio run reads them again\n", nrow(fread(to)), basename(to))) } else cat("UNFAIL nothing to set aside\n") }
+
+if (verb == "summary") {
+  out <- kv("out"); R <- fread(file.path(out, "audio_rows.csv")); W <- fread(file.path(out, "audio_windows.csv"))
+  if (file.exists(file.path(out, "audio_fail.csv"))) R <- rbind(R, fread(file.path(out, "audio_fail.csv")), fill = TRUE)
+  R[, src := sub(":.*$", "", item_id)]; q <- function(x, p = c(.05, .5, .95)) paste(round(quantile(x, p, na.rm = TRUE), 2), collapse = " / ")
+  for (s in unique(R$src)) { r <- R[src == s]; ok <- r[ok == TRUE]; w <- W[item_id %in% ok$item_id]
+    cat(sprintf("%s: %d recordings, %d read, %d refused; codecs %s; sample rates %s\n", s, nrow(r), nrow(ok), sum(!r$ok),
+        paste(names(table(ok$codec)), table(ok$codec), sep = ":", collapse = " "), paste(names(table(ok$sr_orig)), table(ok$sr_orig), sep = ":", collapse = " ")))
+    if (any(!r$ok)) print(r[ok == FALSE, .N, by = why][order(-N)][seq_len(min(.N, 5))])
+    sh <- ok[dur_s < pmin(dur_file, 30) - 0.05]
+    cat(sprintf("  decoded seconds (5%%/50%%/95%%) %s; file header seconds %s; read shorter than the header allows: %d (median gap %.2f s)\n",
+        q(ok$dur_s), q(ok$dur_file), nrow(sh), if (nrow(sh)) median(pmin(sh$dur_file, 30) - sh$dur_s) else 0))
+    cat(sprintf("  windows per recording %s; SNR dB %s; silent share %s (%d at 5%% or more); CFAR events %s\n",
+        paste(names(table(ok$n_win)), table(ok$n_win), sep = ":", collapse = " "), q(ok$snr_db), q(ok$silent_share), sum(ok$silent_share >= 0.05), q(ok$n_events)))
+  }
 }
