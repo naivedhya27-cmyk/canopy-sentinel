@@ -9,13 +9,13 @@ It listens to forest recordings and looks at photos and camera-trap frames. It n
 16,534 public records from five sources: Xeno-canto and iNaturalist for sounds and photos, ESC-50 for environmental noise, and LILA's ENA24 and Snapshot Kruger for camera traps. There are 40 known species and 12 held-out species that no model ever saw. Nothing is simulated.
 
 **3. How accurate is it on species it knows?**
-On 1,233 test observations, read once, the joined answer has a macro-F1 of 0.852 (95% CI 0.826 to 0.871). Five seeds give 0.851 to 0.854. The species it does worst on is still recalled 63% of the time.
+On 1,233 test observations with a recording, read once, the joined answer has a macro-F1 of 0.852 (95% CI 0.826 to 0.871). Five seeds give 0.851 to 0.854. The species it does worst on is still recalled 63% of the time. The 124 known test observations with a photo and no recording were left out of that reading; scored apart from the same saved answers, they reach a macro-F1 of 0.922 over 39 species.
 
 **4. How does it find species it has never seen?**
 A novelty gate scores how far an observation sits from everything the models learned: a Mahalanobis distance on the sound network's features, and the max-logit for pictures. Each score was chosen on validation stand-ins and turned into a conformal p-value. On 1,240 held-out test items, the gate flags held-out species with an AUROC of 0.748.
 
 **5. Why not threshold the softmax?**
-A softmax is confident about things it has never seen. Temperature scaling makes the confidence honest (calibration error 0.040), the conformal set says which species stay plausible, and the novelty score looks at the features, not at the probabilities.
+We measured it after the test reading, and it does better than our gate. A plain max-softmax threshold flags held-out species with an AUROC of 0.792 against our gate's 0.748 (difference -0.044, 95% CI -0.073 to -0.019), and on validation 0.888 against 0.795. Our validation compared the gate only with the conformal score, which the gate does beat on test (AUROC 0.033 higher, 95% CI 0.001 to 0.061). At the same naming rate the two give about the same wrong names: 39.2 against 39.9 per 100. Switching now would be choosing on test, so the next model chooses between them on validation. Temperature scaling keeps the confidence honest either way (calibration error 0.040). docs/REPORT.md has the full comparison.
 
 **6. How are sound, photo and place joined?**
 By weighted log-linear pooling, with the weights chosen on validation. Dempster's rule was the alternative and scored 0.798 on validation, against 0.853. On test, joining adds 13.9 points of macro-F1 over the sound alone on the same observations (permutation p 0.0005).
@@ -48,16 +48,16 @@ A logistic score on six signals, fitted on calibration items, the way banks rank
 A habitat forest gives each species' likelihood at a place and month: test AUC median 0.960, lowest 0.804, over 40 species. The Trends tab shows monthly activity change points (CUSUM), Mann-Kendall trends with Holm correction, richness and Shannon diversity against a permutation band, and camera-trap activity by hour of day.
 
 **16. How fast is it?**
-On two CPU threads: median 0.91 s per recording, 1.44 s per photo and 1.59 s per camera frame, including the animal finder.
+On two CPU threads: median 0.99 s per recording, 1.47 s per photo and 1.61 s per camera frame, including the animal finder. On one thread a photo takes 2.49 s and a camera frame 2.48 s, over the 2 s bar. Both were timed on the build laptop, not on the free host.
 
 **17. How do we know you did not tune on the test set?**
 The analysis plan fixed the bars, splits and methods first. Every setting was chosen on validation or calibration. The test split is read once per frozen model, logged with the model's and the data's MD5 (19 readings so far), and a second reading is refused. Splits are drawn by recordist, observer or camera site, so no person or site sits on both sides.
 
 **18. Can I check the numbers myself?**
-Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: data 15 of 15, maths 42 of 42, app 3 of 3.
+Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: data 15 of 15, maths 43 of 43, app 3 of 3.
 
 **19. What does not work yet?**
-The README lists every bar we missed. The biggest misses: 45% of held-out items still get a known name, camera-trap species naming is weak, and the review queue's top 5% caught none of the held-out species on test (lift 0.000).
+The README lists every bar we missed. The biggest misses: 45% of held-out items still get a known name, a plain softmax threshold flags held-out species better than our gate, camera-trap species naming is weak, and the review queue's top 5% caught none of the held-out species on test (lift 0.000).
 
 **20. What would you do next?**
 Feed the review queue's answers back as labels, so the Western Ghats pool teaches the models its own species. Fine-tune the picture network on the camera frames instead of reading frozen features. Fit the queue on held-out stand-ins as well as on the pool, so it ranks every kind of unfamiliar observation.

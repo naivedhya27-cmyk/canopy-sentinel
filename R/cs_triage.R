@@ -50,7 +50,7 @@ if (verb == "queue") {
             implaus = "out of the species' range for the place and month", quality = "poor recording or photo", csize = "part of a recurring unfamiliar group")
   X <- F[, .(top_p = 1 - cp_max, novelty = fcoalesce(novelty, 0), conflict = fcoalesce(conflict, 0), implaus = fcoalesce(implaus, 0), quality = 1 - fcoalesce(q_s, q_p, 0.75), csize = log1p(csize))]
   ## target "not a known species", on calibration observations only (plan 1.2 and 3.9); the pool's hidden names are read for calibration rows alone
-  I <- fread(ITEMS, select = c("item_id", "label_hidden")); hid <- I$label_hidden[match(fcoalesce(F$s_item, F$p_item), I$item_id)]
+  I <- fread(ITEMS, select = c("item_id", "label_hidden")); hid <- I$label_hidden[match(cs_first_item(F$s_item, F$p_item), I$item_id)]
   ## field observations only (Xeno-canto, iNaturalist): ESC-50 clips carry no place, so conflict and implausibility would tell the archive apart instead of the animal
   field <- F$source %in% c("xeno-canto", "inaturalist"); ca <- F$split == "cal" & F$verdict != "noise" & field
   tgt <- rep(NA_integer_, nrow(F)); tgt[ca] <- fcase(F$role[ca] == "known", 0L, F$role[ca] %in% c("heldout", "unfamiliar_bio"), 1L,
@@ -85,7 +85,7 @@ if (verb == "test") {
   ftag <- sub("_cl$", "", sub("^queue_", "fused_", qtag)); cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt"))); budget <- 0.05
   mh <- unname(digest::digest(file = qf, algo = "md5")); dh <- unname(digest::digest(file = ITEMS, algo = "md5")); tr_f <- file.path(LG, "test_reads.csv")
   if (file.exists(tr_f) && kv("again", "no") != "yes") { R0 <- fread(tr_f); if (any(R0$model_md5 == mh)) stop("this frozen queue was already scored on test (", qtag, ")") }
-  I <- fread(ITEMS, select = c("item_id", "label_hidden", "role")); hid <- I$label_hidden[match(fcoalesce(Q$s_item, Q$p_item), I$item_id)]
+  I <- fread(ITEMS, select = c("item_id", "label_hidden", "role")); hid <- I$label_hidden[match(cs_first_item(Q$s_item, Q$p_item), I$item_id)]
   te <- which(Q$split == "test" & !is.na(Q$score) & Q$source %in% c("xeno-canto", "inaturalist")); res <- list()
   add <- function(metric, est, bar = "", pass = NA, n = NA_integer_) res[[length(res) + 1]] <<- data.table(metric, est = round(est, 4), bar, pass, n)
   ## two readings of "unfamiliar": the design roles alone, and with the pool's species outside the known 40 (hidden names read for scoring only)

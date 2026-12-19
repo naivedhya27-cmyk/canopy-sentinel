@@ -1,4 +1,44 @@
 test,group,status,detail,secs
-"Offline: a real recording and a real camera frame are answered with every web request sent to a dead address, the models loading from disk",app,pass,web blocked TRUE; recording xc:XC405274: ambiguous; frame ena:2198: known,13.03
-"Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, too-short and silent files each get a plain message or a flagged answer, never a crash",app,pass,"16 cases, 16 pass, 0 crashes",4.73
-"Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset; the free host has two), after one warm-up per kind",app,pass,"sound 10: median 0.91 s, 95th 1.48 s, max 1.51 s; camera 10: median 1.59 s, 95th 1.67 s, max 1.72 s; photo 10: median 1.44 s, 95th 1.56 s, max 1.64 s",46.6
+"AUROC: a perfect ranking gives 1, a reversed one 0, all ties 0.5",maths,pass,"1.000, 0.000, 0.500",0.01
+Macro-F1 equals the hand-worked 0.8222 on a five-item example,maths,pass,0.8222,0.01
+Macro-F1 scores a class that is never predicted as 0,maths,pass,0.3333,0
+Softmax rows sum to 1 and adding a constant to a row changes nothing,maths,pass,"",0
+Temperature scaling recovers a known temperature of 3,maths,pass,T = 3.03,0.04
+"Ledoit-Wolf shrinkage: near zero with many rows, positive definite with more columns than rows",maths,pass,"shrinkage 0.0024 with 4,000 rows (largest relative gap to the sample covariance 0.0011); 0.814 with 20 rows and 50 columns, smallest eigenvalue 0.806",0.04
+"Mahalanobis to the nearest class mean, and relative to the training mean, equal stats::mahalanobis under the fitted covariances",maths,pass,largest gap 2.1e-14 over 10 new rows and 3 classes,0.04
+"Energy and largest raw score: hand-worked values, and no overflow at raw scores of 1,000",maths,pass,"energy -0.693147, -1.38629, -1000.69; minus the largest 0, -1.09861, -1000",0.01
+Novelty p-value: 5% of new items from the calibration distribution fall at or below 0.05 (200 calibration draws),maths,pass,0.0470 at or below 0.05,0.03
+"Fisher's combination: minus twice the sum of the logarithms, an absent modality left out",maths,pass,"1.38629, 7.82405",0
+"Verdict: a novelty p at or below alpha makes an item unfamiliar, and noise still comes first",maths,pass,"known, unfamiliar, noise",0.02
+"Expected calibration error: 0 for sure and right, 1 for sure and wrong",maths,pass,"0.000, 1.000",0.03
+"False-alarm rate at 95% recall: 0 when the scores separate, 1 when they are all equal",maths,pass,"0.00, 1.00",0
+"Bootstrap interval holds its estimate, by item and by whole group",maths,pass,"5.012 [4.863, 5.155]",0.03
+Paired permutation test: two identical models give p = 1,maths,pass,p = 1.000,0.02
+Paired permutation test: all right against all wrong on 30 items gives p below 0.001,maths,pass,p = 0.00050,0.06
+Paired permutation test on macro-F1: identical predictions give p = 1,maths,pass,"",0.02
+"Conformal p-value: 1 below every calibration score, 1/(n+1) above all, ties counted",maths,pass,"1, 0.2, 0.6",0
+Conformal gate keeps the true class at least 95% of the time on exchangeable scores,maths,pass,coverage 0.9505 at alpha 0.05,0.02
+"Four-way verdict: none plausible is unfamiliar, one known, two ambiguous, the noise model overrides",maths,pass,"unfamiliar, known, ambiguous, noise",0.01
+"Naming threshold: a plausible top species at or above it is known, below it ambiguous, none plausible unfamiliar",maths,pass,"known, ambiguous, unfamiliar",0
+Threshold at 90% precision: the lowest score whose names at or above it are right 90% of the time,maths,pass,"thr 0.10, precision 0.900, recall 1.000",0.01
+"Smoothed conformal p-value: coverage 0.95 with 10 calibration items, where the plain one never rules the class out",maths,pass,"smoothed 0.952, plain 1.000",0.4
+"Smoothed conformal p-value at u = 1 equals the plain one, and the fixed uniform numbers are in [0, 1) and repeat",maths,pass,1 0.833 0.333 0.167 | 0.05 0.574 0.05,0.03
+Evidence masses sum to 1 for any reliability,maths,pass,"",0
+Dempster's rule: a silent second source leaves the first unchanged,maths,pass,"",0.01
+Dempster's rule: fused masses sum to 1 and the order of the sources does not matter,maths,pass,"",0.02
+Dempster's rule: two sure sources naming different species conflict by more than 0.5,maths,pass,conflict 0.5248,0
+"Reason codes name the features that raise the score most, largest first",maths,pass,c>b,0
+"Queue lift: a perfect ranking puts only targets on top, lift = 1 / base rate",maths,pass,lift 10.0,0
+"Cluster scores: matching partitions score 1, noise points are left out of coverage",maths,pass,"",0.71
+"Split hash: the same group always gets the same fraction, spread evenly in [0, 1)",maths,pass,mean 0.4990,0.52
+"Split shares: train 50%, validation 10%, calibration 20%, test 20% within 1 point",maths,pass,"cal 0.193, test 0.199, train 0.504, val 0.103",0.28
+"CUSUM: a flat series never alarms, a two-sd step after 50 months reaches 75",maths,pass,75.0,0.01
+"Rayleigh test: hours spread evenly give p = 1, hours bunched at 22:00 give a tiny p and a 22:00 peak",maths,pass,"p 8.18e-82, peak 22.01 h",0.02
+"Mel filter bank: 128 bands over 513 bins, never negative, every band in use",maths,pass,"",0.02
+Hertz to mel and back returns the same frequency,maths,pass,"",0
+Band-pass keeps a 3 kHz call and removes a 50 Hz hum,maths,pass,"3 kHz kept 1.000, 50 Hz kept 0.00015",0.07
+"Call detector finds a 0.1 s call at 2.0 s that is 40 dB above steady noise, and stays quiet on the noise alone",maths,pass,"1 events, quiet hit rate 0.000",0.09
+"Five-second windows: a short sound is repeated to 5 s, a long one gives at most the cap",maths,pass,"",0.28
+Blur measure falls by more than half on a blurred copy of the same picture,maths,pass,879 vs 6,0.45
+"Picture tensor: 3 x 224 x 224, scaled with the ImageNet mean and spread",maths,pass,"",0.04
+"Item join: an empty recording id (a photo-only observation) falls through to the photo id, an empty photo id to nothing",maths,pass,"xc:1, in:2, NA",0.01

@@ -67,16 +67,16 @@ The answers go to batch_out/answers.csv. When the folder carries species names (
 | Biodiversity trends and ecological correlations | alone macro-F1, place | 0.387 |  |  | species test |
 |  | before-2022 head against the random-split head | 0.665 | 0.90 to 1.10 (within 10%) | no | time test |
 |  | habitat model, test AUC over 40 species: median (lowest) | 0.960 (0.804) | 0.80 or more | yes | habitat test |
-| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 15 of 15; maths 42 of 42; app 3 of 3 | all pass | yes | test suite |
-|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.909 (1.507) | 2 s or less each | yes | speed log |
-|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.590 (1.717) | 2 s or less each | yes | speed log |
-|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.437 (1.641) | 2 s or less each | yes | speed log |
+| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 15 of 15; maths 43 of 43; app 3 of 3 | all pass | yes | test suite |
+|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.991 (1.830) | 2 s or less each | yes | speed log |
+|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.614 (1.861) | 2 s or less each | yes | speed log |
+|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.466 (1.575) | 2 s or less each | yes | speed log |
 | Prediction confidence and investigation priorities | expected calibration error | 0.040 | <= 0.05 | yes | species test |
 |  | conformal coverage | 0.959 | 0.93 to 0.97 | yes | species test |
 |  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | >= 3 | no | queue test |
 |  | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | >= 3 | no | queue test |
 
-18 of the 36 measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md.
+18 of the 36 measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.
 
 Sources:
 
@@ -130,6 +130,10 @@ Sources:
 - frames called noise, precision (five seeds): mean 0.779, SD 0.061, 0.735 to 0.854, against a bar of SD <= 0.02 (logs/test_seeds_camera_crops_0_3_both_sx.csv).
 - Why the head trained on recordings made before 2022 falls short, read on validation only: on the 263 validation recordings made from 2023 on, it scores a macro-F1 of 0.345, random draws of the same size 0.398 and the whole random split 0.495. So 65% of the gap is the smaller training set; on the 35 species it heard before 2022 it trails a same-size draw by 0.014 (logs/temporal_why.csv).
 - Five sound networks together reach a validation macro-F1 of 0.739 against 0.716 for one, but take up to 3.640 s per recording against the 2 s bar, so the app runs one (logs/ensemble_decision.csv).
+- A plain baseline matches or beats the system, the max-softmax threshold: held-out species flagged, AUROC: ours 0.748, the baseline 0.792, difference -0.044, 95% CI -0.073 to -0.019; held-out species, FPR at 95% TPR: ours 0.603, the baseline 0.588; validation: unfamiliar pool species flagged, AUROC: ours 0.795, the baseline 0.888 (logs/report_baselines.csv; docs/REPORT.md).
+- A plain baseline matches or beats the system, the max-softmax threshold (0.574, naming 81.8% of known items as ours does): held-out items given a known name: ours 0.449, the baseline 0.440; names right among known items named: ours 0.933, the baseline 0.937; wrong names per 100 names given: ours 39.911, the baseline 39.228 (logs/report_baselines.csv; docs/REPORT.md).
+- The species test read covers the 1,233 known test observations with a recording; the 124 with a photo and no recording were left out of it. Scored apart from the same saved answers, they reach a macro-F1 of 0.922 and an accuracy of 0.919 over 39 species (logs/report_photo_only.csv).
+- On one CPU thread the live path is slower than the 2 s bar: median sound 1.03 s, camera 2.48 s, photo 2.49 s per observation (run of 2026-12-20 02:13:28). The speed above is read on two threads, the free host's count, on the build laptop's CPU; the free host's own cores were not timed (logs/latency.csv).
 - The unlabelled pool holds the Western Ghats strip alone: the wider South Asian part the plan adds (section 1.2) was never fetched (docs/DATA_CARD.md).
 
 <!-- misses:end -->

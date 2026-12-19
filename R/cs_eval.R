@@ -149,7 +149,8 @@ if (verb == "test") {
   if (!("nov_p" %in% names(F))) stop("this fused output has no novelty p-value (plan 7.0, 3.5); fuse it again with the version 7.0 heads")
   mh <- unname(digest::digest(file = ff, algo = "md5")); dh <- unname(digest::digest(file = ITEMS, algo = "md5")); tr_f <- file.path(LG, "test_reads.csv")
   if (file.exists(tr_f) && kv("again", "no") != "yes") { R0 <- fread(tr_f); if (any(R0$model_md5 == mh)) stop("this frozen output was already scored on test (", ftag, "); a frozen model is scored on test once (plan 5)") }
-  I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); F[, label := I$label[match(fcoalesce(s_item, p_item), I$item_id)]]
+  ## a photo-only observation has an empty recording id: the test read logged before this fix joined the raw ids, so photo-only observations got no label and were left out of it (docs/REPORT.md scores the 124 known ones separately)
+  I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); F[, label := I$label[match(cs_first_item(s_item, p_item), I$item_id)]]
   ## test observations and the held-out species (their own split, never used before this read, plan 2.4)
   te <- F[split %in% c("test", "heldout")]; tk <- te[split == "test" & role == "known" & label %in% cls]; y <- match(tk$label, cls)
   res <- list(); add <- function(metric, est, lo = NA_real_, hi = NA_real_, bar = "", pass = NA, n = NA_integer_) res[[length(res) + 1]] <<- data.table(metric, est = round(est, 4), lo = round(lo, 4), hi = round(hi, 4), bar, pass, n)

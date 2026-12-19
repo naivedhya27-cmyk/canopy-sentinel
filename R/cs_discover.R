@@ -213,7 +213,7 @@ if (verb %in% c("run", "dev")) {
   add("variant flag names the right species", mean(te[variant == TRUE & in_known == TRUE, near == truth]), "", NA, sum(te$variant & te$in_known))
   if (any(te$in_known) && any(!te$in_known)) add("nearness to a known species (distance over its radius) tells known from outside species, AUROC", cs_auroc(-te$ratio, te$in_known), "", NA, nrow(te))
   ## known species before and after: the fused answer on test (named only when the verdict is known or ambiguous); the update answers only what the gate called unfamiliar
-  Ft <- F[split == "test" & role == "known"]; Ft[, truth := as.character(gi(fcoalesce(s_item, p_item), "label"))]; Ft <- Ft[truth %in% cls]
+  Ft <- F[split == "test" & role == "known"]; Ft[, truth := as.character(gi(cs_first_item(s_item, p_item), "label"))]; Ft <- Ft[truth %in% cls]
   before <- fifelse(Ft$verdict %in% c("known", "ambiguous"), Ft$top, "none"); after <- before
   f_b <- cs_macro_f1(before, Ft$truth, sort(unique(Ft$truth))); f_a <- cs_macro_f1(after, Ft$truth, sort(unique(Ft$truth)))
   add("known species, named-species macro-F1 before the update (fused, test)", f_b, "", NA, nrow(Ft)); add("known species, named-species macro-F1 after the update", f_a, "drop <= 0.005", (f_b - f_a) <= 0.005, nrow(Ft))

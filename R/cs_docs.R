@@ -159,6 +159,15 @@ dict <- function() {
     for (j in 1:3) { r <- Hd[tag == c(ST, PT, CT)[j]]; k <- c("sound", "photo", "camera")[j]; if (nrow(r)) { put(paste0("val_", k, "_f1"), f3(r$val_macro_f1)); put(paste0("nov_", k), r$nov_score) } } }
   Ts <- rdl("tests.csv"); if (!is.null(Ts)) { Ts <- Ts[only != "all", .SD[.N], by = only]; put("tests_line", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = ", ")) }
   TR <- rdl("test_reads.csv"); if (!is.null(TR)) put("n_test_reads", nrow(TR))
+  ## the report's plain baselines, the photo-only observations and the speed on one thread (R/cs_report.R, logs/latency.csv)
+  Rb <- rdl("report_baselines.csv")
+  if (!is.null(Rb)) { gb <- function(b, m) Rb[baseline == b & measure == m][1]
+    ra <- gb("max-softmax threshold", "held-out species flagged, AUROC"); if (!is.na(ra$ours)) { put("rep_ours_auroc", f3(ra$ours)); put("rep_msp_auroc", f3(ra$base)); put("rep_msp_diff", f3(ra$diff)); put("rep_msp_lo", f3(ra$lo)); put("rep_msp_hi", f3(ra$hi)) }
+    rv <- gb("max-softmax threshold", "validation: unfamiliar pool species flagged, AUROC"); if (!is.na(rv$ours)) { put("rep_ours_val", f3(rv$ours)); put("rep_msp_val", f3(rv$base)) }
+    rw <- Rb[grepl("^max-softmax threshold \\(", baseline) & grepl("^wrong names per 100", measure)][1]; if (!is.na(rw$ours)) { put("rep_ours_wrong", sprintf("%.1f", rw$ours)); put("rep_msp_wrong", sprintf("%.1f", rw$base)) }
+    rk <- gb("conformal set alone", "held-out species flagged, AUROC"); if (!is.na(rk$ours)) { put("rep_conf_diff", f3(rk$diff)); put("rep_conf_lo", f3(rk$lo)); put("rep_conf_hi", f3(rk$hi)) } }
+  Po <- rdl("report_photo_only.csv"); if (!is.null(Po)) { Po <- Po[.N]; put("po_n", Po$n_photo_only); put("po_f1", f3(Po$macro_f1)); put("po_species", Po$species) }
+  L1 <- rdl("latency.csv"); if (!is.null(L1)) { L1 <- L1[threads == 1 & !(warm_up %in% TRUE)]; if (nrow(L1)) { L1 <- L1[time == max(time)]; for (k1 in unique(L1$kind)) put(paste0("speed1_", k1, "_median"), sprintf("%.2f", median(L1[kind == k1, secs]))) } }
   ## the 12th-hour discovery measures (docs/PLAN_12TH_HOUR.md), from the app's copies: version 1 fixed by the plan, version 2 chosen on batch 1 alone (amendment 4)
   AD <- file.path(ROOT, "app", "data"); rda <- function(f) { f <- file.path(AD, f); if (file.exists(f)) fread(f) else NULL }
   for (v in c("v1", "v2")) { Dm <- rda(sprintf("discover_metrics_%s.csv", v)); if (is.null(Dm)) next
@@ -289,7 +298,7 @@ if (verb %in% c("readme", "all")) {
   N[, o := match(crit, CRIT)]; setorder(N, o); N[, What := fifelse(rowid(crit) == 1L, crit, "")]
   nb <- N[Met %in% c("yes", "no")]; leg <- unique(N[, .(Source, File)])
   body <- c("", md_table(N[, .(`What the brief asks` = What, Measure, Result, Bar, Met, Source)]), "",
-            sprintf("%d of the %d measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md.", nb[Met == "yes", .N], nrow(nb)), "",
+            sprintf("%d of the %d measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.", nb[Met == "yes", .N], nrow(nb)), "",
             "Sources:", "", sprintf("- %s: %s", leg$Source, leg$File), "")
   miss <- bars_missed()
   M <- if (nrow(miss)) sprintf("- %s: %s, against a bar of %s (%s).", miss$Measure, miss$Estimate, miss$Bar, miss$Source) else "- Every bar read so far is met."
@@ -301,6 +310,23 @@ if (verb %in% c("readme", "all")) {
   ed <- file.path(LG, "ensemble_decision.csv")
   if (file.exists(ed)) { E <- fread(ed)[.N]
     if (!(E$a_holds && E$b_holds)) M <- c(M, sprintf("- Five sound networks together reach a validation macro-F1 of %s against %s for one, but take up to %s s per recording against the 2 s bar, so the app runs one (%s).", f3(E$val_macro_f1_five), f3(E$val_macro_f1_one), f3(E$sound_max_s), rel(ed))) }
+  ## the report's plain baselines that do as well or better (docs/REPORT.md), one line per baseline
+  rb <- file.path(LG, "report_baselines.csv")
+  if (file.exists(rb)) { Bn <- fread(rb)[beaten %in% FALSE]
+    if (nrow(Bn)) { Bn[, ci := fifelse(is.na(lo), "", sprintf(", difference %s, 95%% CI %s to %s", f3(diff), f3(lo), f3(hi)))]
+      Bl <- Bn[, .(t = paste(sprintf("%s: ours %s, the baseline %s%s", measure, f3(ours), f3(base), ci), collapse = "; ")), by = baseline]
+      M <- c(M, sprintf("- A plain baseline matches or beats the system, the %s: %s (%s; docs/REPORT.md).", Bl$baseline, Bl$t, rel(rb))) } }
+  ## the known test observations with a photo and no recording, which the species test read left out
+  po <- file.path(LG, "report_photo_only.csv")
+  if (file.exists(po)) { P <- fread(po)[.N]
+    if (P$n_photo_only > 0) M <- c(M, sprintf("- The species test read covers the %s known test observations with a recording; the %d with a photo and no recording were left out of it. Scored apart from the same saved answers, they reach a macro-F1 of %s and an accuracy of %s over %d species (%s).",
+                                               format(P$n_with_recording, big.mark = ","), P$n_photo_only, f3(P$macro_f1), f3(P$accuracy), P$species, rel(po))) }
+  ## the live path on one CPU thread, when its last timed run there misses the bar
+  lt1 <- file.path(LG, "latency.csv")
+  if (file.exists(lt1)) { L1 <- fread(lt1)[threads == 1 & !(warm_up %in% TRUE)]
+    if (nrow(L1)) { L1 <- L1[time == max(time)]; S1 <- L1[, .(md = median(secs)), by = kind]
+      if (any(S1$md > 2)) M <- c(M, sprintf("- On one CPU thread the live path is slower than the 2 s bar: median %s per observation (run of %s). The speed above is read on two threads, the free host's count, on the build laptop's CPU; the free host's own cores were not timed (%s).",
+                                            paste(sprintf("%s %.2f s", S1$kind, S1$md), collapse = ", "), L1$time[1], rel(lt1))) } }
   if (!file.exists(file.path(DATA, "meta", "xc_more_get.csv")) && U[role == "unlabelled" & !(wg %in% TRUE), .N] == 0)
     M <- c(M, "- The unlabelled pool holds the Western Ghats strip alone: the wider South Asian part the plan adds (section 1.2) was never fetched (docs/DATA_CARD.md).")
   fill <- function(x, tag, body) { a <- grep(sprintf("<!-- %s:start -->", tag), x, fixed = TRUE); b <- grep(sprintf("<!-- %s:end -->", tag), x, fixed = TRUE)

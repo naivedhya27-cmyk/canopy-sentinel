@@ -225,22 +225,22 @@ Source: logs/novelty_dig.csv
 
 ## Speed and tests
 
-Live path on Intel64 Family 6 Model 198 Stepping 2, GenuineIntel, 2 CPU thread, 2026-12-20 00:38:20:
+Live path on Intel64 Family 6 Model 198 Stepping 2, GenuineIntel, 2 CPU thread, 2026-12-20 02:15:45:
 
 | Kind | Observations | Median | 95th | Highest |
 |---|---|---|---|---|
-| sound | 10 | 0.909 | 1.476 | 1.507 |
-| camera | 10 | 1.590 | 1.672 | 1.717 |
-| photo | 10 | 1.437 | 1.558 | 1.641 |
+| sound | 10 | 0.991 | 1.785 | 1.830 |
+| camera | 10 | 1.614 | 1.826 | 1.861 |
+| photo | 10 | 1.466 | 1.560 | 1.575 |
 
 Source: logs/latency.csv
 
 | Group | Run | Tests | Pass | Fail | Skipped |
 |---|---|---|---|---|---|
-| all | 2026-12-19 19:44:02 | 54 | 52 | 2 | 0 |
+| all | 2026-12-20 02:09:33 | 60 | 59 | 1 | 0 |
 | data | 2026-12-19 21:36:16 | 15 | 15 | 0 | 0 |
-| maths | 2026-12-19 21:36:23 | 42 | 42 | 0 | 0 |
-| app | 2026-12-20 00:38:20 |  3 |  3 | 0 | 0 |
+| maths | 2026-12-20 02:17:28 | 43 | 43 | 0 | 0 |
+| app | 2026-12-20 02:15:45 |  3 |  3 | 0 | 0 |
 
 Source: logs/tests.csv
 

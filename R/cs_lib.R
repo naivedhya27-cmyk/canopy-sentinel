@@ -156,6 +156,8 @@ cs_ece <- function(P, y, bins = 15) {
   d <- data.table(b, conf, acc)[, .(n = .N, conf = mean(conf), acc = mean(acc)), by = b]
   sum(d$n / length(y) * abs(d$acc - d$conf))
 }
+## an observation's first item: its recording, else its photo; an empty id read from a CSV is no id (fread reads an empty character cell as "", and fcoalesce keeps "")
+cs_first_item <- function(s, p) { nz <- function(v) { v <- as.character(v); v[!is.na(v) & !nzchar(v)] <- NA_character_; v }; fcoalesce(nz(s), nz(p)) }
 cs_macro_f1 <- function(pred, truth, levels = NULL) {
   if (is.null(levels)) levels <- sort(unique(truth))
   f <- vapply(levels, function(k) { tp <- sum(pred == k & truth == k); fp <- sum(pred == k & truth != k); fn <- sum(pred != k & truth == k)

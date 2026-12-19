@@ -11,7 +11,8 @@ for (d in c(AD, AM, WM)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
 stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
 safe <- function(x) gsub("[^A-Za-z0-9_-]+", "_", x)
-chr <- function(D, cols) { for (c in intersect(cols, names(D))) set(D, j = c, value = as.character(D[[c]])); D }
+## character columns from fread: an empty cell is a missing value (a photo-only observation has no sound item, and an empty id must never join to an item)
+chr <- function(D, cols) { for (c in intersect(cols, names(D))) { v <- as.character(D[[c]]); v[!is.na(v) & !nzchar(v)] <- NA_character_; set(D, j = c, value = v) }; D }
 page_of <- function(source, s_item, p_item, obs_id) fcase(source == "xeno-canto", paste0("https://xeno-canto.org/", sub("^xc:XC", "", s_item)),
   source == "inaturalist", paste0("https://www.inaturalist.org/observations/", sub("^in:", "", obs_id)), source == "esc50", "https://doi.org/10.1145/2733373.2806390",
   source == "ena24", "https://lila.science/datasets/ena24detection", source == "kruger", "https://lila.science/datasets/snapshot-kruger", default = NA_character_)
@@ -42,7 +43,15 @@ if (verb == "build") {
   if (nzchar(ctag)) { C <- fread(file.path(PR, paste0(ctag, ".csv"))); O <- merge(O, C[, .(obs_id, cluster, ux, uy)], by = "obs_id", all.x = TRUE)
     CL <- O[!is.na(cluster) & cluster > 0, .(size = .N, nearest_known = names(sort(table(top), decreasing = TRUE))[1]), by = cluster][order(-size)]; fwrite(CL, file.path(AD, "clusters.csv")) }
   else O[, `:=`(cluster = NA_integer_, ux = NA_real_, uy = NA_real_)]
-  fwrite(O, file.path(AD, "obs.csv"))
+  ## the last build's obs.csv is kept in data/bundle_prev and every changed cell is counted by column, so a rebuild shows exactly what it changed
+  of <- file.path(AD, "obs.csv")
+  if (file.exists(of)) { bk <- file.path(DATA, "bundle_prev"); dir.create(bk, showWarnings = FALSE); file.copy(of, file.path(bk, "obs.csv"), overwrite = TRUE)
+    P0 <- fread(of, colClasses = "character"); fwrite(O, of); P1 <- fread(of, colClasses = "character")
+    dif <- function(a, b) sum(xor(is.na(a), is.na(b)) | (!is.na(a) & !is.na(b) & a != b))
+    if (nrow(P0) == nrow(P1) && identical(P0$obs_id, P1$obs_id)) { ch <- vapply(intersect(names(P0), names(P1)), function(c) dif(P0[[c]], P1[[c]]), 0L); ch <- ch[ch > 0]
+      say("  obs.csv against the last build (kept in %s): %d rows; changed cells by column: %s", bk, nrow(P1), if (length(ch)) paste(sprintf("%s %d", names(ch), ch), collapse = ", ") else "none")
+    } else say("  obs.csv against the last build (kept in %s): %d rows before, %d now", bk, nrow(P0), nrow(P1))
+  } else fwrite(O, of)
   ## species: common name from the archive, test recall and F1 from the single logged test read when it exists
   cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt")))
   SP <- data.table(species = cls, common = X$vernacular[match(cls, X$species)])

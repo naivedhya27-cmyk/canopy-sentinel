@@ -151,6 +151,9 @@ tst("Blur measure falls by more than half on a blurred copy of the same picture"
 tst("Picture tensor: 3 x 224 x 224, scaled with the ImageNet mean and spread", "maths", function() {
   f <- tempfile(fileext = ".png"); magick::image_write(magick::image_blank(300, 200, "white"), f); x <- cs_image_tensor(cs_read_image(f)); v <- as.array(x)
   ok(all(dim(v) == c(3, 224, 224)) && max(abs(v[, 1, 1] - (1 - CS$mean) / CS$sd)) < 1e-5) })
+tst("Item join: an empty recording id (a photo-only observation) falls through to the photo id, an empty photo id to nothing", "maths", function() {
+  f <- tempfile(fileext = ".csv"); fwrite(data.table(s_item = c("xc:1", "", ""), p_item = c("in:9", "in:2", "")), f); D <- fread(f, colClasses = "character"); id <- cs_first_item(D$s_item, D$p_item)
+  ok(identical(id, c("xc:1", "in:2", NA_character_)), paste(id, collapse = ", ")) })
 
 ## ================================================================== the data and pipeline guarantees, on the real files
 IT <- file.path(DATA, "items", "items.csv"); have_items <- file.exists(IT)

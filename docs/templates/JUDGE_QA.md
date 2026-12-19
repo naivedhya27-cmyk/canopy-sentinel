@@ -9,13 +9,13 @@ It listens to forest recordings and looks at photos and camera-trap frames. It n
 {{n_items}} public records from five sources: Xeno-canto and iNaturalist for sounds and photos, ESC-50 for environmental noise, and LILA's ENA24 and Snapshot Kruger for camera traps. There are {{n_known_species}} known species and {{n_heldout_species}} held-out species that no model ever saw. Nothing is simulated.
 
 **3. How accurate is it on species it knows?**
-On {{test_known_obs}} test observations, read once, the joined answer has a macro-F1 of {{fused_f1}} (95% CI {{fused_f1_lo}} to {{fused_f1_hi}}). Five seeds give {{seeds_fused_lo}} to {{seeds_fused_hi}}. The species it does worst on is still recalled {{worst_recall_pct}} of the time.
+On {{test_known_obs}} test observations with a recording, read once, the joined answer has a macro-F1 of {{fused_f1}} (95% CI {{fused_f1_lo}} to {{fused_f1_hi}}). Five seeds give {{seeds_fused_lo}} to {{seeds_fused_hi}}. The species it does worst on is still recalled {{worst_recall_pct}} of the time. The {{po_n}} known test observations with a photo and no recording were left out of that reading; scored apart from the same saved answers, they reach a macro-F1 of {{po_f1}} over {{po_species}} species.
 
 **4. How does it find species it has never seen?**
 A novelty gate scores how far an observation sits from everything the models learned: a Mahalanobis distance on the sound network's features, and the max-logit for pictures. Each score was chosen on validation stand-ins and turned into a conformal p-value. On {{test_heldout_obs}} held-out test items, the gate flags held-out species with an AUROC of {{heldout_auroc}}.
 
 **5. Why not threshold the softmax?**
-A softmax is confident about things it has never seen. Temperature scaling makes the confidence honest (calibration error {{fused_ece}}), the conformal set says which species stay plausible, and the novelty score looks at the features, not at the probabilities.
+We measured it after the test reading, and it does better than our gate. A plain max-softmax threshold flags held-out species with an AUROC of {{rep_msp_auroc}} against our gate's {{rep_ours_auroc}} (difference {{rep_msp_diff}}, 95% CI {{rep_msp_lo}} to {{rep_msp_hi}}), and on validation {{rep_msp_val}} against {{rep_ours_val}}. Our validation compared the gate only with the conformal score, which the gate does beat on test (AUROC {{rep_conf_diff}} higher, 95% CI {{rep_conf_lo}} to {{rep_conf_hi}}). At the same naming rate the two give about the same wrong names: {{rep_msp_wrong}} against {{rep_ours_wrong}} per 100. Switching now would be choosing on test, so the next model chooses between them on validation. Temperature scaling keeps the confidence honest either way (calibration error {{fused_ece}}). docs/REPORT.md has the full comparison.
 
 **6. How are sound, photo and place joined?**
 By weighted log-linear pooling, with the weights chosen on validation. Dempster's rule was the alternative and scored {{val_ds}} on validation, against {{val_fused}}. On test, joining adds {{gain_points}} points of macro-F1 over the sound alone on the same observations (permutation p {{gain_p}}).
@@ -48,7 +48,7 @@ A logistic score on six signals, fitted on calibration items, the way banks rank
 A habitat forest gives each species' likelihood at a place and month: test AUC median {{habitat_median}}, lowest {{habitat_min}}, over {{habitat_n}} species. The Trends tab shows monthly activity change points (CUSUM), Mann-Kendall trends with Holm correction, richness and Shannon diversity against a permutation band, and camera-trap activity by hour of day.
 
 **16. How fast is it?**
-On {{speed_threads_words}}: median {{speed_sound_median}} s per recording, {{speed_photo_median}} s per photo and {{speed_camera_median}} s per camera frame, including the animal finder.
+On {{speed_threads_words}}: median {{speed_sound_median}} s per recording, {{speed_photo_median}} s per photo and {{speed_camera_median}} s per camera frame, including the animal finder. On one thread a photo takes {{speed1_photo_median}} s and a camera frame {{speed1_camera_median}} s, over the 2 s bar. Both were timed on the build laptop, not on the free host.
 
 **17. How do we know you did not tune on the test set?**
 The analysis plan fixed the bars, splits and methods first. Every setting was chosen on validation or calibration. The test split is read once per frozen model, logged with the model's and the data's MD5 ({{n_test_reads}} readings so far), and a second reading is refused. Splits are drawn by recordist, observer or camera site, so no person or site sits on both sides.
@@ -57,7 +57,7 @@ The analysis plan fixed the bars, splits and methods first. Every setting was ch
 Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: {{tests_line}}.
 
 **19. What does not work yet?**
-The README lists every bar we missed. The biggest misses: {{heldout_known_pct}} of held-out items still get a known name, camera-trap species naming is weak, and the review queue's top 5% caught none of the held-out species on test (lift {{queue_lift_design}}).
+The README lists every bar we missed. The biggest misses: {{heldout_known_pct}} of held-out items still get a known name, a plain softmax threshold flags held-out species better than our gate, camera-trap species naming is weak, and the review queue's top 5% caught none of the held-out species on test (lift {{queue_lift_design}}).
 
 **20. What would you do next?**
 Feed the review queue's answers back as labels, so the Western Ghats pool teaches the models its own species. Fine-tune the picture network on the camera frames instead of reading frozen features. Fit the queue on held-out stand-ins as well as on the pool, so it ranks every kind of unfamiliar observation.
