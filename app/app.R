@@ -408,7 +408,8 @@ server <- function(input, output, session) {
   output$game_q <- renderUI({ g <- gq(); if (is.null(g)) return(empty_note("Game recordings"))
     opts <- unique(c(g$answer_group, OBS[!is.na(answer_group), sample(unique(answer_group), min(3, uniqueN(answer_group)))]))
     tagList(tags$audio(src = g$clip, controls = NA, style = "width:100%"), radioButtons("game_pick", "Closest group", sample(opts)), actionButton("game_check", "Check")) })
-  output$game_res <- renderUI({ input$game_check; g <- isolate(gq()); if (is.null(g) || is.null(isolate(input$game_pick))) return(NULL)
+  ## only a press of Check answers and saves a pick: the button's own first value as it appears (0, on opening the screen and after Next) is no press
+  output$game_res <- renderUI({ n <- input$game_check; g <- isolate(gq()); if (is.null(n) || n < 1 || is.null(g) || is.null(isolate(input$game_pick))) return(NULL)
     f <- file.path(RV, "game_labels.csv"); fwrite(data.table(time = format(Sys.time()), obs_id = g$obs_id, pick = isolate(input$game_pick)), f, append = file.exists(f))
     ok <- identical(isolate(input$game_pick), g$answer_group)
     div(class = if (ok) "alert alert-success mt-2" else "alert alert-secondary mt-2", sprintf("%s The recordist named it %s (%s).", if (ok) "Right." else "Not quite.", g$answer, g$answer_group)) })
