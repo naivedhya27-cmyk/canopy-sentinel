@@ -1,16 +1,19 @@
 ## cs_mem.R - where the app's memory goes: resident memory (and its peak) after each step of what the server does, from loading app.R to answering a recording and camera frames, with garbage collected after each, and the size of each big object it keeps
-## Use: Rscript R/cs_mem.R [frames=3] [threads=0] [parts=0]   one line per step -> logs/memory_steps.csv (threads=0 keeps torch's own thread count, as the server does; parts=1 first runs the animal finder and the picture network alone, twice each)
+## Use: Rscript R/cs_mem.R [frames=3] [threads=0] [parts=0] [note=<label>]   one line per step, labelled note= -> logs/memory_steps.csv (threads=0 keeps torch's own thread count, as the server does; parts=1 first runs the animal finder and the picture network alone, twice each; the peak is Windows' peak working set or Linux's VmHWM)
 ## Not: cs_deploy.R judge - that reads the running server from outside, as a judge's browser sees it; this opens the app's own code in one process and steps through it
 suppressPackageStartupMessages({ library(data.table) })
 me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 ROOT <- normalizePath(file.path(dirname(me), ".."), winslash = "/"); setwd(ROOT)
 a <- commandArgs(trailingOnly = TRUE); arg <- function(k, d) { v <- sub(paste0("^", k, "="), "", grep(paste0("^", k, "="), a, value = TRUE)[1]); if (is.na(v)) d else v }
-frames <- as.integer(arg("frames", "3")); threads <- as.integer(arg("threads", "0"))
+frames <- as.integer(arg("frames", "3")); threads <- as.integer(arg("threads", "0")); note <- arg("note", "")
 Sys.setenv(CS_WARM = "0")   # the steps below do the warm-up's work one piece at a time
 h <- ps::ps_handle(); rows <- list(); T0 <- Sys.time()
+## the peak: Windows keeps it as peak_wset; Linux keeps it as VmHWM in /proc/self/status, in kB
+hwm <- function() { f <- "/proc/self/status"; x <- if (file.exists(f)) grep("^VmHWM:", readLines(f, warn = FALSE), value = TRUE) else character()
+  if (length(x)) as.numeric(gsub("[^0-9]", "", x[1])) / 1024 else NA_real_ }
 step <- function(what) { m <- ps::ps_memory_info(h)
   r <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), step = what, secs = round(as.numeric(difftime(Sys.time(), T0, units = "secs")), 1),
-                  rss_mb = round(m[["rss"]] / 2^20, 1), peak_mb = if ("peak_wset" %in% names(m)) round(m[["peak_wset"]] / 2^20, 1) else NA_real_)
+                  rss_mb = round(m[["rss"]] / 2^20, 1), peak_mb = round(if ("peak_wset" %in% names(m)) m[["peak_wset"]] / 2^20 else hwm(), 1), note = note)
   rows[[length(rows) + 1]] <<- r; cat(sprintf("%-50s rss %7.1f MB   peak %7.1f MB\n", what, r$rss_mb, r$peak_mb)) }
 gcq <- function() invisible(gc(verbose = FALSE))
 step("R started")
