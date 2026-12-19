@@ -77,3 +77,6 @@ time,file,md5,kind,verdict,answer,p_top,model,seconds
 2026-12-20 03:47:27,ena_7490.jpg,b33c29aab8965b0c605bcae3c495a6ec,camera,known,Bobcat,0.9456,"camera crops:0.3:both, seed 2026, fitted 2026-12-19 20:09:20",1.38
 2026-12-20 03:47:29,in_214963884.mp3,8c169326626a4bd7b9c06aef3ef7e99d,sound,known,Rupornis magnirostris,0.7139,"joined fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026 (loglinear), fitted 2026-12-19 20:32:13",0.87
 2026-12-20 03:47:31,ena_843.jpg,299959ae0dd95a25eb64008ee4d9b19b,camera,ambiguous,Eastern Cottontail,0.3636,"camera crops:0.3:both, seed 2026, fitted 2026-12-19 20:09:20",1.23
+2026-12-20 03:53:58,in_150650184.mp3,32a5835aa4df64b8c3b910dcd3b911c7,sound,known,Psilopogon haemacephalus,0.9941,"joined fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026 (loglinear), fitted 2026-12-19 20:32:13",1.23
+2026-12-20 04:05:57,in_273490886.mp3,7174587987f572851aca31908f11a36d,sound,known,Hypsipetes leucocephalus,0.9075,"joined fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026 (loglinear), fitted 2026-12-19 20:32:13",0.9
+2026-12-20 04:15:50,xc_XC1061224.mp3,e019781d0a274e7a77221a3559d8da78,sound,ambiguous,Dicrurus paradiseus,0.2502,"sound tune:tune_resnet18_ssl_s2026, seed 2026, fitted 2026-12-19 20:29:25",0.84
