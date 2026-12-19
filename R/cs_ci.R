@@ -5,7 +5,8 @@
 ##      Rscript R/cs_ci.R measure note=<label> [port=8081] [n=10] [frames=3] [up=900] [settle=30]   serve started with this process's environment, its first page awaited, cs_deploy.R judge n= cam=1 note= run against it, the server's own VmHWM read, the server stopped, then cs_mem.R frames= note= -> logs/judge_sessions.csv, logs/memory_steps.csv, logs/ci_serve_<label>.log
 ## Not: cs_deploy.R - that ships the live branch and judges a server; this only stages the same checks on a Linux machine
 a <- commandArgs(trailingOnly = TRUE); verb <- if (length(a)) a[1] else ""
-rest <- a[-1]; opt <- list(); for (x in rest[grepl("^[a-z_]+=", rest)]) opt[[sub("=.*$", "", x)]] <- sub("^[a-z_]+=", "", x)
+## the options live in an environment: on a list, opt$n with no n= given would return note= (R completes a partial name), and the judge got n=linux_t2
+rest <- a[-1]; opt <- new.env(); for (x in rest[grepl("^[a-z_]+=", rest)]) opt[[sub("=.*$", "", x)]] <- sub("^[a-z_]+=", "", x)
 `%or%` <- function(x, y) if (is.null(x) || length(x) == 0 || is.na(x[1]) || !nzchar(x[1])) y else x
 me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 ROOT <- normalizePath(file.path(dirname(me), ".."), winslash = "/"); APP <- file.path(ROOT, "app"); LOGS <- file.path(ROOT, "logs"); dir.create(LOGS, showWarnings = FALSE)
