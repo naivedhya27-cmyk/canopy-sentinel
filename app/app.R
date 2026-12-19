@@ -31,7 +31,7 @@ if (!is.null(OBS)) {
   if (!"cluster" %in% names(OBS)) OBS[, cluster := NA_integer_]
 }
 if (file.exists(file.path(APP, "infer.R"))) source(file.path(APP, "infer.R"), local = TRUE)
-## torch takes every core it sees (24 on the laptop; a container sees its host's cores while it may use two): two threads, as on the free host and in the Speed test (CS_THREADS sets another number)
+## torch takes every core it sees (24 on the laptop; a container sees its host's cores while it may use fewer): two threads unless CS_THREADS sets another number (the free host gives one CPU, so it runs with CS_THREADS=1)
 if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as.integer(Sys.getenv("CS_THREADS", "2"))), na.rm = TRUE))
 ## which live models this build carries: the answer box only promises what is loaded
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)

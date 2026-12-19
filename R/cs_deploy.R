@@ -6,7 +6,8 @@
 ## Not: cs_bundle.R - that builds app/data and app/www/media and serves the app here; this only checks and ships what it built
 suppressPackageStartupMessages({ library(data.table) })
 a <- commandArgs(trailingOnly = TRUE); verb <- if (length(a)) a[1] else ""
-rest <- a[-1]; kv <- grepl("^[a-z_]+=", rest); opt <- list(); for (x in rest[kv]) opt[[sub("=.*$", "", x)]] <- sub("^[a-z_]+=", "", x)
+## the options live in an environment: on a list, opt$n with no n= given would return note= (R completes a partial name)
+rest <- a[-1]; kv <- grepl("^[a-z_]+=", rest); opt <- new.env(); for (x in rest[kv]) opt[[sub("=.*$", "", x)]] <- sub("^[a-z_]+=", "", x)
 `%or%` <- function(x, y) if (is.null(x) || length(x) == 0 || is.na(x[1]) || !nzchar(x[1])) y else x
 me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 ROOT <- normalizePath(file.path(dirname(me), ".."), winslash = "/")
