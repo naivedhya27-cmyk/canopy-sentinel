@@ -1,0 +1,58 @@
+class,n_test,recall,precision,f1
+aardvarkantbear,0,,,
+aardwolf,0,,,
+American Crow,33,0.9697,0.8889,0.9275
+Bird,35,0.6286,0.9565,0.7586
+birdother,4,0.75,1,0.8571
+birdsofprey,1,0,,
+Bobcat,39,0.6154,0.9231,0.7385
+buffalo,0,,0,
+caracal,0,,,
+cheetah,0,,,
+Chicken,43,0.8837,0.9268,0.9047
+civet,0,,0,
+Coyote,34,0.9706,0.8462,0.9041
+dikdik,2,0,0,0
+Dog,28,0.8214,0.8846,0.8518
+duikercommongrey,1,0,0,0
+duikerrednatal,0,,,
+Eastern Chipmunk,2,1,0.3333,0.5
+Eastern Cottontail,42,0.7857,0.9706,0.8684
+Eastern Fox Squirrel,40,0.925,0.6727,0.7789
+Eastern Gray Squirrel,16,0.1875,1,0.3158
+empty,14,0.5714,0.6667,0.6154
+foxbateared,0,,,
+genetcommonsmallspotted,0,,,
+giraffe,1,1,1,1
+Grey Fox,20,0.85,0.5667,0.68
+hare,9,0.4444,0.4,0.421
+harespring,1,0,,
+Horse,7,1,0.7778,0.875
+hyenaspotted,1,0,,
+impala,1,0,0,0
+jackalblackbacked,0,,,
+jackalsidestriped,0,,,
+klipspringer,0,,,
+leopard,0,,,
+lionfemale,0,,,
+monkeyvervet,0,,,
+Northern Raccoon,39,0.8462,0.7674,0.8049
+nyala,0,,,
+oribi,0,,,
+porcupine,1,0,0,0
+rabbitredrock,2,0,,
+reedbuck,0,,,
+rhinoceros,0,,,
+roan,0,,,
+serval,0,,,
+steenbok,2,0.5,0.3333,0.4
+Striped Skunk,27,0.8519,0.8214,0.8364
+Virginia Opossum,43,1,1,1
+warthog,6,0.5,1,0.6667
+waterbuck,3,0.6667,1,0.8
+White_Tailed_Deer,36,0.9444,0.8947,0.9189
+Wild Turkey,26,1,0.963,0.9812
+wildcat,0,,,
+wilddog,0,,,
+Woodchuck,35,0.8857,0.9118,0.8986
+zebraburchells,5,0.6,1,0.75

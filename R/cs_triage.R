@@ -67,11 +67,17 @@ if (verb == "queue") {
   ## validation lift on the design roles only (held-out species and the ESC-50 animals against known species); the pool's names are not read for validation here
   va <- which(F$split == "val" & F$verdict != "noise" & field & F$role %in% c("known", "heldout", "unfamiliar_bio"))
   ql <- if (length(va) && any(F$role[va] != "known")) cs_queue_lift(sc[va], F$role[va] != "known", budget) else c(top_rate = NA, base_rate = NA, lift = NA)
+  ## the held-out species sit in test alone, so validation also reads the pool's species outside the known classes, whose hidden names plan 1.2 lets validation read (a report; nothing is chosen on it)
+  vb <- which(F$split == "val" & F$verdict != "noise" & field & (F$role %in% c("known", "heldout", "unfamiliar_bio") | (F$role == "unlabelled" & !is.na(hid))))
+  tb <- F$role[vb] %in% c("heldout", "unfamiliar_bio") | (F$role[vb] == "unlabelled" & !(hid[vb] %in% cls))
+  ql2 <- if (length(vb) && any(tb)) cs_queue_lift(sc[vb], tb, budget) else c(top_rate = NA, base_rate = NA, lift = NA)
   lg <- data.table(time = stamp(), tag, fused = ftag, clusters = ctag, fit_rows = length(fit_rows), fit_pos = sum(tgt[fit_rows]), budget,
-                   t(round(b, 4)), val_n = length(va), val_top_rate = round(ql["top_rate"], 4), val_base_rate = round(ql["base_rate"], 4), val_lift = round(ql["lift"], 3))
-  fwrite(lg, file.path(LG, "queue.csv"), append = file.exists(file.path(LG, "queue.csv")))
+                   t(round(b, 4)), val_n = length(va), val_top_rate = round(ql["top_rate"], 4), val_base_rate = round(ql["base_rate"], 4), val_lift = round(ql["lift"], 3),
+                   val_pool_n = length(vb), val_pool_top_rate = round(ql2["top_rate"], 4), val_pool_base_rate = round(ql2["base_rate"], 4), val_pool_lift = round(ql2["lift"], 3))
+  cs_log_append(lg, file.path(LG, "queue.csv"))
   say("QUEUE %s: fitted on %d calibration observations (%d not a known species); weights %s", tag, length(fit_rows), sum(tgt[fit_rows]), paste(names(b), round(b, 2), sep = " ", collapse = ", "))
   say("  validation, design roles: top %.0f%% of the queue %.3f unfamiliar against %.3f overall, lift %.2f (%d observations)", 100 * budget, ql["top_rate"], ql["base_rate"], ql["lift"], length(va))
+  say("  validation, with the pool's other species: top %.0f%% of the queue %.3f unfamiliar against %.3f overall, lift %.2f (%d observations)", 100 * budget, ql2["top_rate"], ql2["base_rate"], ql2["lift"], length(vb))
 }
 
 if (verb == "test") {
@@ -93,7 +99,7 @@ if (verb == "test") {
     cc <- C[cluster > 0, .N, by = .(cluster, kind)][, .(m = max(N), n = sum(N)), by = cluster]; pur <- sum(cc$m) / sum(cc$n); add("artefact against biological clusters, purity", pur, ">= 0.90", pur >= 0.90, sum(cc$n))
     st <- fread(file.path(LG, "clusters.csv"))[tag == ctag][.N, stability]; add("cluster stability (bootstrap Jaccard)", st, ">= 0.75", st >= 0.75) }
   R <- rbindlist(res); R[, `:=`(time = stamp(), queue = qtag)]; fwrite(R, file.path(LG, paste0("test_", qtag, ".csv")))
-  fwrite(data.table(time = stamp(), what = paste("queue test", qtag, ctag), model_md5 = mh, data_md5 = dh, n = length(te), plan = "4.0"), tr_f, append = file.exists(tr_f))
+  fwrite(data.table(time = stamp(), what = paste("queue test", qtag, ctag), model_md5 = mh, data_md5 = dh, n = length(te), plan = "9.0"), tr_f, append = file.exists(tr_f))
   print(R[, .(metric, est, bar, pass, n)])
 }
 

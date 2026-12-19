@@ -106,18 +106,41 @@ if (verb == "fit") {
   ## naming threshold (plan 3.7, version 6.0): the lowest calibrated top probability at which the names given on calibration are right 90% of the time or more
   pc <- P[ca$item_id, , drop = FALSE]; tc <- max.col(pc, ties.method = "first"); ptc <- pc[cbind(seq_len(nrow(pc)), tc)]
   nt <- thr_at_precision(ptc, cls[tc] == ca$label, 0.90); nt$named <- mean(ptc >= nt$thr)
-  V <- cs_verdict(CP, alpha = ALPHA, noise_p = noise_p, noise_thr = nz$thr, classes = cls, P = P, name_thr = nt$thr)
+  ## the novelty gate (plan 3.7, version 8.0): six scores, higher = stranger; the best is picked on validation by AUROC for the stand-ins against known items, then the pair of the best two;
+  ## a modality with no stand-ins on validation (photos, camera frames) uses minus the largest raw score
+  if (!is.null(Zt)) { Lw <- as.matrix(torch_load(file.path(MD, paste0(sub("^tune:", "", enc), "_logits.pt")))$to(dtype = torch_float()))
+    ew <- nn_rec(cbind(energy = cs_energy(Lw), maxlogit = cs_neg_maxlogit(Lw)), idx$item_id)[ids, , drop = FALSE]
+  } else { hl <- attr(Z, "live"); RL <- sweep(sweep(sweep(E[ids, , drop = FALSE], 2, hl$mu), 2, hl$sd, "/") %*% t(hl$W), 2, hl$b, "+")
+    ew <- cbind(energy = cs_energy(RL), maxlogit = cs_neg_maxlogit(RL)) }
+  mfit <- cs_maha_fit(E[tr$item_id, , drop = FALSE], match(tr$label, cls), K); msc <- cs_maha_score(mfit, E[ids, , drop = FALSE])
+  ## the same two on features scaled to unit length first (plan 14.1)
+  l2r <- function(M) M / sqrt(rowSums(M^2) + 1e-12)
+  mfit2 <- cs_maha_fit(l2r(E[tr$item_id, , drop = FALSE]), match(tr$label, cls), K); msc2 <- cs_maha_score(mfit2, l2r(E[ids, , drop = FALSE]))
+  NS <- cbind(prob = 1 - apply(P, 1, max), energy = ew[, "energy"], maxlogit = ew[, "maxlogit"], knn = apply(S2, 1, min, na.rm = TRUE), maha = msc$maha, rmaha = msc$rmaha,
+              maha_l2 = msc2$maha, rmaha_l2 = msc2$rmaha); rownames(NS) <- ids
+  vi <- match(c(vn, vk), ids); vpos <- c(rep(TRUE, length(vn)), rep(FALSE, length(vk)))
+  nov_auc <- setNames(rep(NA_real_, ncol(NS) + 1), c(colnames(NS), "pair")); nv <- list(score = "maxlogit", refs = NULL)
+  if (length(vk) >= 10 && length(vn) >= 10) {
+    for (s in colnames(NS)) nov_auc[s] <- cs_auroc(NS[vi, s], vpos)
+    b2 <- names(sort(nov_auc[colnames(NS)], decreasing = TRUE))[1:2]
+    pr2 <- list(score = paste0("pair:", b2[1], "+", b2[2]), refs = list(NS[match(vk, ids), b2[1]], NS[match(vk, ids), b2[2]]))
+    nov_auc["pair"] <- cs_auroc(cs_novel_score(NS[vi, , drop = FALSE], pr2), vpos)
+    nv <- if (isTRUE(nov_auc[["pair"]] > max(nov_auc[b2]))) pr2 else list(score = b2[1], refs = NULL) }
+  nov_s <- cs_novel_score(NS, nv); nov_cal <- sort(nov_s[match(ca$item_id, ids)]); nov_p <- cs_novel_p(nov_s, nov_cal, u = cs_unif_of(ids))
+  nv_parts <- strsplit(sub("^pair:", "", nv$score), "+", fixed = TRUE)[[1]]   # the candidate scores the gate uses, so the app carries the fits they need
+  V <- cs_verdict(CP, alpha = ALPHA, noise_p = noise_p, noise_thr = nz$thr, classes = cls, P = P, name_thr = nt$thr, novel_p = nov_p)
   ## the answer is the most probable class; the gate's verdict comes from how many classes stay plausible
   ti <- max.col(P, ties.method = "first")
   if (mod == "camera") V[verdict %in% c("known", "ambiguous") & cls[ti] == "empty", verdict := "noise"]
   tag <- sprintf("%s_%s_s%d", mod, gsub("[^A-Za-z0-9_]+", "_", enc), seed)
   out <- cbind(data.table(item_id = ids, verdict = V$verdict, top = cls[ti], n_plausible = V$n_plausible, cp_top = CP[cbind(seq_along(ids), ti)], cp_max = V$p_top, p_top = apply(P, 1, max),
-                          novelty = apply(S2, 1, min, na.rm = TRUE), noise_p = as.numeric(noise_p)),
+                          novelty = apply(S2, 1, min, na.rm = TRUE), nov_score = nov_s, nov_p = nov_p, noise_p = as.numeric(noise_p)),
                setnames(as.data.table(P), paste0("p_", seq_len(K))), setnames(as.data.table(CP), paste0("cp_", seq_len(K))))
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
   ## everything needed to score one new item the same way: the app's live path (app/infer.R) reads this and nothing else from the fit
   live <- list(mod = mod, enc = enc, seed = seed, classes = cls, feat_names = colnames(E), feat_median = apply(E, 2, median),
                head = if (is.null(Zt)) attr(Z, "live") else NULL, temperature = Tm, score = pick, conformal = fitc[[pick]], alpha = ALPHA, name_thr = nt$thr,
+               novel = c(nv, list(cal = nov_cal, maha = if (any(nv_parts %in% c("maha", "rmaha"))) mfit else NULL, maha_l2 = if (any(nv_parts %in% c("maha_l2", "rmaha_l2"))) mfit2 else NULL)),
                knn = list(E = E[tr$item_id, , drop = FALSE], lab = tr$label, k = 5L),
                noise = if (length(noise_roles)) list(model = nz$model, thr = nz$thr, logistic = attr(pz, "live"), eco = mod == "sound" && enc != "hand", names = colnames(En),
                                                      boosting = if (nz$model == "boosting") xgboost::xgb.save.raw(bst) else NULL) else NULL,
@@ -130,11 +153,16 @@ if (verb == "fit") {
                    name_thr = signif(nt$thr, 4), name_cal_precision = round(nt$precision, 4), name_cal_named = round(nt$named, 4),
                    val_named = round(mean(V$verdict[match(vk, ids)] == "known"), 4), val_named_right = round(mean((cls[ti] == I$label[match(ids, I$item_id)])[match(vk, ids)][V$verdict[match(vk, ids)] == "known"]), 4),
                    minutes = round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2))
+  lg <- cbind(lg, data.table(nov_score = nv$score, val_unfam_known = round(mean(V$verdict[match(vk, ids)] == "unfamiliar"), 4),
+                             val_unfam_new = round(if (length(vn)) mean(V$verdict[match(vn, ids)] == "unfamiliar") else NA_real_, 4)),
+              as.data.table(setNames(as.list(round(nov_auc, 4)), paste0("nov_auc_", names(nov_auc)))))
   cs_log_append(lg, file.path(LG, "heads.csv"))
   say("FIT %s: %d items, %d classes, %d training, %d calibration; temperature %.3f; validation macro-F1 %.3f; open-set score %s (validation AUROC prob %.3f, knn %.3f; %d known, %d stand-ins)",
       tag, length(ids), K, nrow(tr), nrow(ca), Tm, va_f1, pick, va_auc["prob"], va_auc["knn"], length(vk), length(vn))
   say("  noise: %s, validation AUROC %.3f (inside ESC-50 alone %.3f); threshold %.4g gives calibration precision %.3f, recall %.3f", nz$model, nz$va_auc, if (is.null(nz$va_auc_same_archive)) NA_real_ else nz$va_auc_same_archive, nz$thr, nz$precision, nz$recall)
   say("  naming threshold %.4g (calibration: %.0f%% named, %.3f right); validation known items named %.0f%%, of them right %.3f", nt$thr, 100 * nt$named, nt$precision, 100 * lg$val_named, lg$val_named_right)
+  say("  novelty gate: %s (validation AUROC %s); called unfamiliar on validation: known %.3f, stand-ins %.3f", nv$score,
+      paste(sprintf("%s %.3f", names(nov_auc), nov_auc), collapse = ", "), lg$val_unfam_known, lg$val_unfam_new)
   say("  verdicts (all splits, no label read): %s -> %s", paste(names(table(V$verdict)), table(V$verdict), sep = ":", collapse = " "), file.path(PR, paste0(tag, ".csv")))
 }
 

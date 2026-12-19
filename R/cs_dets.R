@@ -116,11 +116,27 @@ if (verb == "crops") {
   R <- fread(rows_f); say("CROPS %s: %d frames with a kept box, %d embedded, %d refused; %.1f min on %s", MODEL, nrow(R), sum(R$ok), sum(!R$ok), as.numeric(difftime(Sys.time(), t0, units = "mins")), dev)
 }
 
+## average precision at IoU 0.5 with one class for every box (the finder's COCO classes do not name ENA24's species): every kept box at 0.05 or more after joining,
+## taken by score and matched to the unmatched hand box it overlaps most at IoU 0.5 or more; all-point interpolation of the precision-recall curve
+ap50 <- function(Dall, G) {
+  Dall <- Dall[order(-score)]; Gs <- split(G, by = "item_id"); used <- new.env(); tpv <- logical(nrow(Dall))
+  for (i in seq_len(nrow(Dall))) { id <- Dall$item_id[i]; g <- Gs[[id]]; if (is.null(g)) next
+    ov <- iou(c(Dall$x1[i], Dall$y1[i], Dall$x2[i], Dall$y2[i]), as.matrix(g[, .(x1, y1, x2, y2)])); u <- used[[id]]; if (is.null(u)) u <- logical(nrow(g))
+    ov[u] <- -1; j <- which.max(ov); if (length(j) && ov[j] >= 0.5) { tpv[i] <- TRUE; u[j] <- TRUE; assign(id, u, envir = used) } }
+  tp <- cumsum(tpv); rec <- tp / nrow(G); prec <- tp / seq_along(tpv)
+  mpre <- c(0, prec, 0); mrec <- c(0, rec, 1); for (i in rev(seq_len(length(mpre) - 1))) mpre[i] <- max(mpre[i], mpre[i + 1])
+  ix <- which(mrec[-1] != mrec[-length(mrec)]); sum((mrec[ix + 1] - mrec[ix]) * mpre[ix + 1])
+}
+
 ## boxes and counts against ENA24's hand-drawn boxes, and empty against animal frames in Kruger; the threshold is chosen on validation, a test read is logged by cs_eval.R
 if (verb == "eval") {
-  sp <- kv("split", "val"); C <- cams(); G <- gt_boxes(C); D <- fread(DETS)[k >= 1 & cls %in% KEEP]
+  sp <- kv("split", "val"); tr_f <- file.path(LG, "test_reads.csv"); mh <- unname(digest::digest(file = DETS, algo = "md5"))
+  ## a test read happens once for the frozen boxes (plan 5): refused when the same detections were already scored on test, and logged when made
+  if (sp == "test" && file.exists(tr_f) && kv("again", "no") != "yes" && any(fread(tr_f)$model_md5 == mh)) stop("these boxes were already scored on test; a frozen output is scored on test once (plan 5)")
+  C <- cams(); G <- gt_boxes(C); D <- fread(DETS)[k >= 1 & cls %in% KEEP]
   ids <- C[item_id %in% G$item_id & split == sp, item_id]; G <- G[item_id %in% ids]; gn <- G[, .N, by = item_id]
   K <- C[source == "kruger" & split == sp]; out <- list()
+  ap <- ap50(D[item_id %in% ids][, nms_agn(.SD), by = item_id], G); say("box average precision at IoU 0.5 (%s, %d frames, %d hand boxes): %.4f", sp, length(ids), nrow(G), ap)
   for (tau in c(0.1, 0.2, 0.3, 0.4, 0.5, 0.6)) { Dt <- D[score >= tau & item_id %in% ids]; Dt <- Dt[, nms_agn(.SD), by = item_id]
     hit <- G[, { db <- as.matrix(Dt[item_id == .BY$item_id, .(x1, y1, x2, y2)])
       .(hit = if (!nrow(db)) rep(FALSE, .N) else vapply(seq_len(.N), function(r) max(iou(c(x1[r], y1[r], x2[r], y2[r]), db)) >= 0.5, TRUE)) }, by = item_id]
@@ -132,8 +148,10 @@ if (verb == "eval") {
       box_recall = round(mean(hit$hit), 4), box_precision = round(if (nrow(tp)) mean(tp$tp) else NA_real_, 4),
       count_exact = round(mean(cn$pred == cn$N), 4), count_mae = round(mean(abs(cn$pred - cn$N)), 4),
       multi_frames = sum(cn$N >= 2), multi_count_exact = round(if (any(cn$N >= 2)) mean(cn[N >= 2, pred == N]) else NA_real_, 4),
-      frames_found = round(mean(cn$pred >= 1), 4), kruger_frames = nrow(K2), kruger_empty_auroc = round(cs_auroc(-K2$mx, K2$empty), 4)) }
-  E <- rbindlist(out); fwrite(E, file.path(LG, "dets_eval.csv"), append = file.exists(file.path(LG, "dets_eval.csv"))); print(E[, !"time"])
+      frames_found = round(mean(cn$pred >= 1), 4), kruger_frames = nrow(K2), kruger_empty_auroc = round(cs_auroc(-K2$mx, K2$empty), 4), box_ap50 = round(ap, 4)) }
+  E <- rbindlist(out); cs_log_append(E, file.path(LG, "dets_eval.csv")); print(E[, !"time"])
+  if (sp == "test") fwrite(data.table(time = stamp(), what = "animal finder boxes and counts test", model_md5 = mh, data_md5 = unname(digest::digest(file = file.path(DATA, "items", "items.csv"), algo = "md5")),
+                                      n = length(ids), plan = "9.0"), tr_f, append = file.exists(tr_f))
 }
 
 if (verb == "status") { if (file.exists(DETS)) { D <- fread(DETS); say("DETS %d frames; %d boxes kept at 0.30 or more", uniqueN(D$item_id), nrow(D[k >= 1 & score >= 0.3 & cls %in% KEEP])) } else say("no detections yet")

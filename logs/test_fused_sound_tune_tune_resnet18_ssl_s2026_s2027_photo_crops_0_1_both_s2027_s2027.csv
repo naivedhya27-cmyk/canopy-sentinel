@@ -1,0 +1,25 @@
+metric,est,lo,hi,bar,pass,n,time,fused
+fused macro-F1,0.8529,0.8269,0.8728,>= 0.90,FALSE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"95% CI half-width, fused macro-F1",0.0229,,,<= 0.05,TRUE,,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+worst known-species recall,0.6333,,,>= 0.50,TRUE,40,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"alone macro-F1, sound",0.7126,,,>= 0.80,FALSE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"alone macro-F1, photo",0.1807,,,>= 0.80,FALSE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"alone macro-F1, place",0.3866,,,"",,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"fusion gain over sound alone (paired), points",14.0241,,,">= 5, p < 0.01",TRUE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+fusion gain permutation p,5e-04,,,< 0.01,TRUE,,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+accuracy with photo removed / full,0.9819,,,>= 0.90,TRUE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+accuracy with sound removed / full,0.5438,,,>= 0.90,FALSE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+log-linear pooling macro-F1 (paired),0.8522,,,"",,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+fused macro-F1 (paired),0.8529,,,"",,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+cross-modal conflicts settled (right or ambiguous),0.9276,,,>= 0.80,TRUE,1132,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+expected calibration error,0.0327,,,<= 0.05,TRUE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+conformal coverage,0.9538,,,0.93 to 0.97,TRUE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+ambiguous error rate / rest,7.0026,,,>= 2,TRUE,181,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+known items called unfamiliar (about 0.05 by design),0.0397,,,"",,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+held-out species called unfamiliar,0.1137,,,"",,1240,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"held-out species flagged, AUROC",0.7479,,,>= 0.90,FALSE,1240,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+"held-out species, FPR at 95% TPR",0.6026,,,<= 0.35,FALSE,1240,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+held-out items given a known label,0.4565,,,<= 0.10,FALSE,1240,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+grade D and E accuracy / grade A,0.7049,,,>= 0.75,FALSE,869,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+Spearman of uncertainty with grade,-0.1745,,,<= -0.5,FALSE,869,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027
+worst-quality quartile accuracy / best,0.8717,,,>= 0.80,TRUE,1233,2026-12-19 21:10:05,fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027

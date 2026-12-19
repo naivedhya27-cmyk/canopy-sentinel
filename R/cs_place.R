@@ -1,6 +1,6 @@
 ## cs_place.R - Canopy Sentinel place layers: pulls WorldClim 2.1 elevation (2.5 arc-minutes) and its 19 bioclimatic variables (5 arc-minutes) once, with their manifest rows, and joins elevation and four climate values (annual mean temperature, temperature seasonality, annual precipitation, precipitation seasonality) to every item and every pooled record that has a place
 ## Also the place prior (plan 3.4): one class-balanced probability forest over the 40 known species and "other", learnt on training and validation groups, read on test groups once
-## Use: Rscript R/cs_place.R layers | join | habitat [threads=2] | habitat_test | grid [res=1] [top=300] [threads=2]   [data=<dir>; default the CS_DATA variable, else ./data]
+## Use: Rscript R/cs_place.R layers | join | habitat [threads=2] | habitat_test | grid [res=1] [top=300] [threads=2] | lookup [box=66,6,98,36] [res=0.1] [threads=2] [name=habitat_lookup.rds]   [data=<dir>; default the CS_DATA variable, else ./data]
 ## Not: o26_data.R / o26_get.R - those pull the sound and picture records; this pulls the two raster layers and joins them to the records by place
 suppressPackageStartupMessages({ library(data.table); library(terra); library(httr2) })
 args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "join"
@@ -150,6 +150,30 @@ if (verb == "grid") {
   fwrite(O[, .(species, month, lat, lon, res, suit)], file.path(DATA, "items", "place_grid.csv"))
   say("GRID %g-degree: %d land cells; %d species-month-cell rows (at most %d per species and month, each at or above its species' 5th-percentile training suitability) in %.1f min",
       rs, nrow(G), nrow(O), top, as.numeric(difftime(Sys.time(), t0, units = "mins")))
+}
+
+## the place prior for a server without the climate rasters: the forest's own answer for every class and month on a land grid over South Asia (box = lon0,lat0,lon1,lat1),
+## kept as log-probabilities in 256 steps between log(1e-6) and 0; model output only, so no climate value leaves this machine (WorldClim's terms); app/infer.R reads it when the rasters are absent
+if (verb == "lookup") {
+  suppressPackageStartupMessages(library(ranger)); t0 <- Sys.time()
+  mf <- file.path(MD, "habitat_rf.rds"); fit <- readRDS(mf); rs <- as.numeric(kv("res", "0.1")); nt <- as.integer(kv("threads", "2"))
+  bx <- as.numeric(strsplit(kv("box", "66,6,98,36"), ",", fixed = TRUE)[[1]]); if (length(bx) != 4 || anyNA(bx)) stop("box=lon0,lat0,lon1,lat1")
+  el <- rast(list.files(file.path(LY, "elev"), "\\.tif$", full.names = TRUE)[1]); bf <- list.files(file.path(LY, "bio"), "\\.tif$", full.names = TRUE)
+  want <- paste0("_", sub("bio", "bio_", names(BIO)), ".tif"); ix <- vapply(want, function(w) which(endsWith(basename(bf), w))[1], 1L)
+  if (anyNA(ix)) stop("climate layer missing: ", paste(want[is.na(ix)], collapse = ", ")); bi <- rast(bf[ix]); names(bi) <- names(BIO)
+  G <- CJ(lat = seq(bx[2] + rs / 2, bx[4] - rs / 2, by = rs), lon = seq(bx[1] + rs / 2, bx[3] - rs / 2, by = rs))
+  v <- vect(as.data.frame(G[, .(lon, lat)]), geom = c("lon", "lat"), crs = "EPSG:4326")
+  G <- cbind(G, elev_wc = as.numeric(extract(el, v, ID = FALSE)[[1]]), as.data.table(extract(bi, v, ID = FALSE))); G <- G[complete.cases(G)]
+  lv <- fit$forest$levels; LO <- log(1e-6); Q <- array(as.raw(0L), dim = c(nrow(G), 12L, length(lv)))
+  for (m in 1:12) { Gm <- copy(G)[, `:=`(msin = sin(2 * pi * m / 12), mcos = cos(2 * pi * m / 12))]
+    P <- predict(fit, as.data.frame(Gm[, ..FE]), num.threads = nt)$predictions; cn <- colnames(P); if (!is.null(cn) && !identical(cn, lv)) P <- P[, lv, drop = FALSE]
+    Q[, m, ] <- as.raw(pmin(255, pmax(0, round(255 * (log(pmax(P, 1e-6)) - LO) / -LO)))) }
+  out <- list(what = "habitat forest log-probabilities on a land grid, in 256 steps between log(1e-6) and 0; model output only", res = rs, box = bx,
+              lat = G$lat, lon = G$lon, classes = lv, q = Q, lo = LO, forest_md5 = unname(tools::md5sum(mf)), made = stamp())
+  f <- file.path(MD, kv("name", "habitat_lookup.rds")); if (!grepl("^habitat_lookup.*\\.rds$", basename(f))) stop("name= must start habitat_lookup and end .rds (app/infer.R reads those)")
+  saveRDS(out, f, compress = "xz")
+  say("LOOKUP %g-degree, lon %g to %g, lat %g to %g: %d land cells x 12 months x %d classes, %.1f MB, %.1f min", rs, bx[1], bx[3], bx[2], bx[4], nrow(G), length(lv),
+      file.size(f) / 1e6, as.numeric(difftime(Sys.time(), t0, units = "mins")))
 }
 
 ## the test read (once, logged): per-species AUC on test-group records with a group bootstrap CI of the mean, and out-of-range precision on a half-swapped label set

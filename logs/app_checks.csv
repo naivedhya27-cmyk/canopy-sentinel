@@ -5,6 +5,7 @@ width,tab,opened,errors,first_error,no_alt,unlabelled,overflow,shot
 1366,Sounds,TRUE,0,"",0,0,FALSE,sounds_1366.png
 1366,Camera traps,TRUE,0,"",0,0,FALSE,camera_traps_1366.png
 1366,Unfamiliar,TRUE,0,"",0,0,FALSE,unfamiliar_1366.png
+1366,Discoveries,TRUE,0,"",0,0,FALSE,discoveries_1366.png
 1366,Trends,TRUE,0,"",0,0,FALSE,trends_1366.png
 1366,Review queue,TRUE,0,"",0,0,FALSE,review_queue_1366.png
 1366,Game,TRUE,0,"",0,0,FALSE,game_1366.png
@@ -15,6 +16,7 @@ width,tab,opened,errors,first_error,no_alt,unlabelled,overflow,shot
 390,Sounds,TRUE,0,"",0,0,FALSE,sounds_390.png
 390,Camera traps,TRUE,0,"",0,0,FALSE,camera_traps_390.png
 390,Unfamiliar,TRUE,0,"",0,0,FALSE,unfamiliar_390.png
+390,Discoveries,TRUE,0,"",0,0,FALSE,discoveries_390.png
 390,Trends,TRUE,0,"",0,0,FALSE,trends_390.png
 390,Review queue,TRUE,0,"",0,0,FALSE,review_queue_390.png
 390,Game,TRUE,0,"",0,0,FALSE,game_390.png

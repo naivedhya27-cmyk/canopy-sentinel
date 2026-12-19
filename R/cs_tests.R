@@ -38,6 +38,32 @@ tst("Softmax rows sum to 1 and adding a constant to a row changes nothing", "mat
 tst("Temperature scaling recovers a known temperature of 3", "maths", function() {
   Z <- matrix(rnorm(3000), 1000, 3); y <- apply(cs_softmax(Z), 1, function(p) sample.int(3, 1, prob = p)); Tt <- cs_temperature(Z * 3, y)
   ok(Tt > 2.2 && Tt < 4, sprintf("T = %.2f", Tt)) })
+tst("Ledoit-Wolf shrinkage: near zero with many rows, positive definite with more columns than rows", "maths", function() {
+  set.seed(11); A <- matrix(rnorm(25), 5); X1 <- matrix(rnorm(20000), 4000, 5) %*% A; X1 <- sweep(X1, 2, colMeans(X1)); C1 <- cs_lw_cov(X1); S1 <- crossprod(X1) / nrow(X1)
+  X2 <- matrix(rnorm(20 * 50), 20, 50); X2 <- sweep(X2, 2, colMeans(X2)); C2 <- cs_lw_cov(X2); e2 <- min(eigen(C2, symmetric = TRUE, only.values = TRUE)$values)
+  gap <- max(abs(C1 - S1)) / max(abs(S1))
+  ok(attr(C1, "shrinkage") < 0.05 && gap < 0.05 && attr(C2, "shrinkage") > 0.3 && attr(C2, "shrinkage") <= 1 && e2 > 0,
+     sprintf("shrinkage %.4f with 4,000 rows (largest relative gap to the sample covariance %.4f); %.3f with 20 rows and 50 columns, smallest eigenvalue %.3g", attr(C1, "shrinkage"), gap, attr(C2, "shrinkage"), e2)) })
+tst("Mahalanobis to the nearest class mean, and relative to the training mean, equal stats::mahalanobis under the fitted covariances", "maths", function() {
+  set.seed(12); E <- matrix(rnorm(600 * 6), 600, 6) + rep(c(0, 3, 6), each = 200); y <- rep(1:3, each = 200); f <- cs_maha_fit(E, y, 3L)
+  N <- matrix(rnorm(60), 10, 6) * 2; s <- cs_maha_score(f, N); Z <- sweep(sweep(N, 2, f$mu), 2, f$sd, "/")
+  ref <- apply(sapply(1:3, function(k) stats::mahalanobis(Z, f$means[k, ], solve(f$prec))), 1, min); ref0 <- stats::mahalanobis(Z, f$mean0, solve(f$prec0))
+  g <- max(abs(s$maha - ref), abs(s$rmaha - (ref - ref0)))
+  ok(g < 1e-8, sprintf("largest gap %.2g over 10 new rows and 3 classes", g)) })
+tst("Energy and largest raw score: hand-worked values, and no overflow at raw scores of 1,000", "maths", function() {
+  Z <- rbind(c(0, 0), c(log(3), 0), c(1000, 1000)); e <- cs_energy(Z); m <- cs_neg_maxlogit(Z)
+  ok(isTRUE(all.equal(e, c(-log(2), -log(4), -1000 - log(2)))) && isTRUE(all.equal(m, c(0, -log(3), -1000))),
+     sprintf("energy %s; minus the largest %s", paste(signif(e, 6), collapse = ", "), paste(signif(m, 6), collapse = ", "))) })
+tst("Novelty p-value: 5% of new items from the calibration distribution fall at or below 0.05 (200 calibration draws)", "maths", function() {
+  set.seed(13); r <- mean(vapply(1:200, function(i) mean(cs_novel_p(rnorm(200), rnorm(100), u = runif(200)) <= 0.05), 0))
+  ok(abs(r - 0.05) < 0.006, sprintf("%.4f at or below 0.05", r)) })
+tst("Fisher's combination: minus twice the sum of the logarithms, an absent modality left out", "maths", function() {
+  f <- cs_fisher(rbind(c(0.5, NA), c(0.1, 0.2)))
+  ok(isTRUE(all.equal(f, c(-2 * log(0.5), -2 * (log(0.1) + log(0.2))))), paste(signif(f, 6), collapse = ", ")) })
+tst("Verdict: a novelty p at or below alpha makes an item unfamiliar, and noise still comes first", "maths", function() {
+  Pv <- matrix(c(0.5, 0.01), 3, 2, byrow = TRUE); P <- matrix(c(0.9, 0.1), 3, 2, byrow = TRUE)
+  V <- cs_verdict(Pv, alpha = 0.05, noise_p = c(0, 0, 1), noise_thr = 0.5, classes = c("a", "b"), P = P, name_thr = 0.5, novel_p = c(0.5, 0.04, 0.01))
+  ok(identical(V$verdict, c("known", "unfamiliar", "noise")), paste(V$verdict, collapse = ", ")) })
 tst("Expected calibration error: 0 for sure and right, 1 for sure and wrong", "maths", function() {
   P <- diag(3)[c(1, 2, 3, 1), ]; e0 <- cs_ece(P, c(1, 2, 3, 1)); e1 <- cs_ece(P, c(2, 3, 1, 2)); ok(abs(e0) < 1e-12 && abs(e1 - 1) < 1e-12, sprintf("%.3f, %.3f", e0, e1)) })
 tst("False-alarm rate at 95% recall: 0 when the scores separate, 1 when they are all equal", "maths", function() {
@@ -257,16 +283,23 @@ tst("Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, 
   fl <- file.path(LG, "bad_inputs.csv"); fwrite(R, fl, append = file.exists(fl))
   ok(all(R$pass), sprintf("%d cases, %d pass, %d crashes%s", nrow(R), sum(R$pass), sum(nzchar(R$crash)), if (any(!R$pass)) paste0("; not passed: ", paste(R$file[!R$pass], collapse = ", ")) else "")) })
 
-tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on one CPU thread, after one warm-up per kind", "app", function() {
+tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset; the free host has two), after one warm-up per kind", "app", function() {
   if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
-  torch_set_num_threads(1L); n <- as.integer(Sys.getenv("CS_SPEED_N", "10"))
+  th <- max(1L, as.integer(Sys.getenv("CS_SPEED_THREADS", "1"))); torch_set_num_threads(th); n <- as.integer(Sys.getenv("CS_SPEED_N", "10"))
   R <- rbindlist(lapply(c("sound", "camera", "photo"), function(k) { x <- real(k, n + 1L)
     rbindlist(lapply(seq_len(nrow(x)), function(i) { f <- x$file[i]; mo <- suppressWarnings(as.integer(substr(as.character(x$date[i]), 6, 7))); t0 <- Sys.time()
       a <- tryCatch(LV$cs_infer(f, tools::file_ext(f), lat = x$lat[i], lon = x$lon[i], month = mo, kind = if (k == "sound") "photo" else k), error = function(e) list(err = conditionMessage(e)))
       data.table(kind = k, item_id = x$item_id[i], warm_up = i == 1L, mb = round(file.size(f) / 1024^2, 2), secs = round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 3),
                  verdict = a$verdict %||% NA_character_, err = a$err %||% "", steps = if (length(a$steps)) paste(sprintf("%s %.3f", names(a$steps), a$steps), collapse = "; ") else NA_character_) })) }))
-  R[, `:=`(time = stamp(), threads = 1L, cpu = Sys.getenv("PROCESSOR_IDENTIFIER", R.version$platform))]
-  fl <- file.path(LG, "latency.csv"); fwrite(R, fl, append = file.exists(fl)); W <- R[warm_up == FALSE]
+  R[, `:=`(time = stamp(), threads = th, cpu = Sys.getenv("PROCESSOR_IDENTIFIER", R.version$platform))]
+  fl <- file.path(LG, "latency.csv")
+  ## one header for every row: a log begun before the steps column is read by position and written again whole with it
+  if (file.exists(fl) && !identical(names(fread(fl, nrows = 0L)), names(R))) { rl <- readLines(fl, warn = FALSE)[-1]; tm <- function(v) grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$", v)
+    O <- as.data.table(read.csv(text = rl, header = FALSE, fill = TRUE, col.names = paste0("V", 1:14), colClasses = "character")); nw <- tm(O$V9)
+    O <- O[, .(kind = V1, item_id = V2, warm_up = V3 == "TRUE", mb = as.numeric(V4), secs = as.numeric(V5), verdict = V6, err = V7, steps = fifelse(nw, V8, NA_character_),
+               time = fifelse(nw, V9, V8), threads = as.integer(fifelse(nw, V10, V9)), cpu = fifelse(nw, V11, V10))]
+    fwrite(rbind(O, R, fill = TRUE), fl) } else fwrite(R, fl, append = file.exists(fl))
+  W <- R[warm_up == FALSE]
   q <- W[, .(n = .N, median = median(secs), p95 = quantile(secs, 0.95, names = FALSE), max = max(secs)), by = kind]
   ok(nrow(W) > 0 && all(W$err == "") && max(W$secs) <= 2, paste(sprintf("%s %d: median %.2f s, 95th %.2f s, max %.2f s", q$kind, q$n, q$median, q$p95, q$max), collapse = "; ")) })
 

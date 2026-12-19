@@ -1,0 +1,4 @@
+time,fused,camera,min_size,B,seed,entries,batch1_entries,batch2_entries,unfamiliar,variants,reassessed,minutes,version,settings
+2026-12-20 00:29:09,fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026,camera_crops_0_3_both_s2026,8,20,2026,25,15,10,1134,38,119,2.31,,
+2026-12-20 00:32:46,fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026,camera_crops_0_3_both_s2026,8,20,2026,25,15,10,1134,38,119,2.54,,
+2026-12-20 00:50:34,fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026,camera_crops_0_3_both_s2026,8,20,2026,38,21,17,1134,38,48,2.42,2,"sound tune:tune_resnet18_ssl_s2026, min size 5, radius q 0.50; photo crops:0.1:both, min size 8, radius q 0.95; camera crops:0.3:both, min size 8, radius q 0.95"

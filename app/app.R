@@ -8,6 +8,15 @@ D <- file.path(APP, "data"); RV <- Sys.getenv("CS_REVIEW_DIR", file.path(D, "rev
 rd <- function(f) { p <- file.path(D, f); if (file.exists(p)) fread(p, encoding = "UTF-8") else NULL }
 OBS <- rd("obs.csv"); SPP <- rd("species.csv"); MET <- rd("metrics.csv"); TRD <- rd("trends.csv"); MON <- rd("monthly.csv"); CLU <- rd("clusters.csv"); MED <- rd("media.csv")
 FAM <- rd("trend_families.csv"); DIV <- rd("diversity.csv"); DIEL <- rd("diel.csv"); GRID <- rd("grid.csv")
+REG <- rd("registry.csv"); DIS <- rd("discover.csv"); DMET <- rd("discover_metrics.csv"); DCHK <- rd("discover_check.csv")   # the 12th-hour registry, written by R/cs_discover.R
+if (!is.null(DIS)) DIS[!is.na(reg) & !nzchar(reg), reg := NA_character_]   # a blank cell is no entry
+DMET1 <- rd("discover_metrics_v1.csv"); if (!is.null(DMET1) && !is.null(DMET) && isTRUE(all.equal(DMET1$est, DMET$est))) DMET1 <- NULL   # version 1, shown beside a later version only
+src_ok <- function(x) length(x) == 1 && !is.na(x) && nzchar(x) && file.exists(file.path(APP, "www", x))   # never a broken picture or an empty player
+media_pic <- function(o, id) if (src_ok(o$thumb)) tags$img(src = o$thumb, class = "thumb", alt = sprintf("Picture of observation %s", id)) else
+  if (src_ok(o$spec)) tags$img(src = o$spec, class = "thumb", alt = sprintf("Spectrogram of recording %s", id))
+cross_line <- function(e) { o <- if (e$modality == "sound") "photo" else "sound"
+  if (e$cross_n == 1) sprintf("Across the senses: 1 member also has a %s entry.", o) else
+    sprintf("Across the senses: %d members also have a %s entry, and %.0f%% of them point to the same one.", e$cross_n, o, 100 * e$cross_agree) }
 if (!is.null(OBS)) {
   if (!is.null(MED)) OBS <- merge(OBS, MED[, intersect(c("obs_id", "clip", "spec", "thumb", "day_night"), names(MED)), with = FALSE], by = "obs_id", all.x = TRUE)
   for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "label", "role", "split", "s_item", "model", "md5"))
@@ -28,6 +37,19 @@ theme <- bs_theme(version = 5, bg = "#FFFFFF", fg = "#1A1A1A", primary = "#0072B
 badge <- function(v) span(class = "badge", style = sprintf("background:%s;color:#fff;font-size:0.95rem", VERDICT_COL[[v]]), VERDICT_TXT[[v]])
 src_note <- function(...) div(class = "text-muted small mt-2", ...)
 have <- function(x) !is.null(x) && nrow(x) > 0
+## readable names for the camera archives' run-together codes (display only: scoring, saved answers and the batch file keep the archives' own labels)
+NICE <- c(zebraburchells = "Burchell's zebra", hyenaspotted = "Spotted hyena", birdother = "Other bird", wildebeestblue = "Blue wildebeest", dikdik = "Dik-dik",
+          duikercommongrey = "Common duiker", lionfemale = "Lion (female)", wilddog = "African wild dog", jackalsidestriped = "Side-striped jackal", harespring = "Springhare",
+          rabbitredrock = "Red rock hare", jackalblackbacked = "Black-backed jackal", birdsofprey = "Bird of prey", genetcommonsmallspotted = "Small-spotted genet",
+          monkeyvervet = "Vervet monkey", aardvarkantbear = "Aardvark", duikerrednatal = "Red duiker", foxbateared = "Bat-eared fox", wildcat = "African wildcat",
+          roan = "Roan antelope", elephant = "African elephant", buffalo = "African buffalo", baboon = "Chacma baboon", kudu = "Greater kudu", civet = "African civet",
+          porcupine = "Cape porcupine", reedbuck = "Southern reedbuck", crocodile = "Nile crocodile", White_Tailed_Deer = "White-tailed deer", empty = "Empty frame", human = "Person")
+nice <- function(x) { x <- as.character(x); i <- !is.na(x) & x %in% names(NICE); x[i] <- unname(NICE[x[i]])
+  j <- !is.na(x) & grepl("^[a-z]", x); x[j] <- paste0(toupper(substr(x[j], 1, 1)), substring(x[j], 2)); x }
+nice_txt <- function(s) { for (k in setdiff(names(NICE), c("empty", "human"))) s <- gsub(sprintf("\\b%s\\b", k), NICE[[k]], s, perl = TRUE); s }   # plain words such as "empty" stay as written inside sentences
+## the plausible list: the most probable few by name, then a count of the rest
+plaus_line <- function(v, k = 6) { v <- nice(v); if (length(v) <= k) paste(v, collapse = ", ") else sprintf("%s and %d more", paste(v[1:k], collapse = ", "), length(v) - k) }
+if (!is.null(OBS)) OBS[, `:=`(top = nice(top), label = nice(label), reason1 = nice_txt(reason1), reason2 = nice_txt(reason2), reason3 = nice_txt(reason3))]
 empty_note <- function(what) div(class = "alert alert-secondary", sprintf("%s appear here once the pipeline has written them (R/cs_bundle.R).", what))
 
 ui <- page_navbar(
@@ -85,6 +107,23 @@ ui <- page_navbar(
       card(card_header("Cluster and the expert's decision"), selectInput("clu", "Cluster", choices = NULL, selectize = FALSE), uiOutput("clu_view"),
            radioButtons("clu_dec", "Decision", c("Confirm as one new kind" = "confirm", "Reject (mixed or artefact)" = "reject", "Name it" = "name"), inline = FALSE),
            textInput("clu_name", "Name (when naming)"), actionButton("clu_save", "Save decision", class = "btn-primary"), uiOutput("clu_saved")))),
+  nav_panel("Discoveries",
+    div(class = "alert alert-secondary", "The Uncharted Signal. Each entry below is a potential discovery, not a confirmed new species. It was found without any name; the archives' names were read only afterwards, to check it."),
+    radioButtons("dis_mod", "Kind of evidence", c("Sounds" = "sound", "Field photos" = "photo", "Camera frames" = "camera"), inline = TRUE),
+    layout_columns(col_widths = c(7, 5), fill = FALSE,
+      card(card_header("Unknown signatures, grouped without names"), plotlyOutput("dis_plot", height = "440px"),
+           src_note("Each point is an observation the gate called unfamiliar, placed by its features. Click a point to open its entry. Grey points are possible variants of a known species or not yet grouped.")),
+      card(card_header("The entry and its evidence"), selectInput("dis_id", "Registry entry", choices = NULL, selectize = FALSE, width = "100%"), uiOutput("dis_view"),
+           radioButtons("dis_dec", "Expert decision", c("Worth a field visit" = "visit", "A known species after all" = "known", "Artefact or mixed" = "reject")),
+           textInput("dis_note", "Note (optional)"), actionButton("dis_save", "Save decision", class = "btn-primary"), uiOutput("dis_saved"))),
+    card(card_header("Unknown signature registry, by priority"), uiOutput("dis_none"), div(class = "tbl-wrap", tableOutput("dis_tab")),
+         div(downloadButton("dis_csv", "Download the registry (CSV)"), downloadButton("dis_rep", "Download the investigation report")),
+         src_note("Priority is the mean of three percentile ranks with equal weights: novelty, recurrence (distinct recordists or sites) and reliability (bootstrap stability times median quality). Ranks are across all kinds of evidence.")),
+    layout_columns(col_widths = c(6, 6), fill = FALSE,
+      card(card_header("Before and after the update (test split, read once for each version)"), div(class = "tbl-wrap", tableOutput("dis_met"))),
+      card(card_header("How far each item sits from its nearest known species"), plotlyOutput("dis_hist", height = "340px"),
+           src_note("Distance over that species' own radius. Items left of the cut are possible variants of a known species; the rest are unknown candidates. The cut was set on the validation and calibration splits alone."))),
+    accordion(open = FALSE, accordion_panel("Automated investigation report", uiOutput("dis_report")))),
   nav_panel("Trends",
     layout_columns(col_widths = c(4, 8), fill = FALSE,
       card(card_header("Species and test"), selectInput("tr_sp", "Species", choices = NULL, selectize = FALSE), div(class = "tbl-wrap", tableOutput("tr_tab")),
@@ -127,6 +166,8 @@ server <- function(input, output, session) {
          month = if (snd) suppressWarnings(as.integer(substr(o$date, 6, 7))) else NA, ex = o) }
   observeEvent(input$demo_snd, job(demo(TRUE) %||% list(err = "No example recording is in this build.")))
   observeEvent(input$demo_cam, job(demo(FALSE) %||% list(err = "No example camera frame is in this build.")))
+  ## the page opens on an answer already shown: one real test-split recording with its place and month, so a judge sees a result before touching anything
+  isolate(job(demo(TRUE)))
   res <- reactive({ j <- job(); req(j); if (!is.null(j$err)) return(list(err = j$err))
     f <- j$f; ext <- tolower(tools::file_ext(j$name))
     if (!live_ok) return(list(err = "The live models are not in this build yet."))
@@ -139,16 +180,26 @@ server <- function(input, output, session) {
       try(fwrite(data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), file = j$name, md5 = out$md5, kind = need, verdict = out$verdict, answer = out$top,
                             p_top = round(out$p_top, 4), model = out$model, seconds = round(out$secs, 2)), pf, append = file.exists(pf)), silent = TRUE) }
     out })
-  ## the spectrogram card shows only once a sound has been answered
-  output$spec_card <- renderUI({ r <- res(); req(is.null(r$err), !is.null(r$spec), file.exists(r$spec))
+  ## under the answer: for a picture, the picture with the animal finder's box drawn where the model looked; for a sound, its spectrogram
+  output$spec_card <- renderUI({ r <- res(); req(is.null(r$err))
+    if (!is.null(r$pic) && file.exists(r$pic)) {
+      im <- magick::image_scale(magick::image_read(r$pic)[1], "1100x"); uri <- paste0("data:image/jpeg;base64,", jsonlite::base64_enc(magick::image_write(im, format = "jpeg", quality = 82)))
+      bx <- r$box; ov <- if (!is.null(bx)) { v <- pmin(pmax(bx$rel, 0), 1) * 100
+        div(style = sprintf("position:absolute;left:%.2f%%;top:%.2f%%;width:%.2f%%;height:%.2f%%;border:3px solid #F28C28;border-radius:2px", v[1], v[2], v[3] - v[1], v[4] - v[2])) }
+      return(card(card_header("What the model looked at"),
+        div(style = "position:relative;max-width:900px", tags$img(src = uri, alt = "The picture, with the animal finder's box where the model looked", style = "width:100%;height:auto;display:block"), ov),
+        src_note(if (!is.null(bx)) sprintf("Orange box: the animal finder's best box (%s, score %.2f); the cut-out around it is read %s.", bx$cls, bx$score,
+                                           if (identical(bx$mode, "both")) "beside the whole picture" else "in place of the whole picture")
+                 else "The animal finder boxed no animal, person or vehicle at its threshold, so the whole picture is read."))) }
+    req(!is.null(r$spec), file.exists(r$spec))
     uri <- paste0("data:image/png;base64,", jsonlite::base64_enc(readBin(r$spec, "raw", file.info(r$spec)$size)))
     card(card_header("What the model heard"), tags$img(src = uri, alt = "Spectrogram of the uploaded recording with call events boxed", style = "width:100%;height:auto"),
       src_note("Log-mel spectrogram of the upload; orange boxes are the call events the detector found.")) })
   output$answer <- renderUI({
     r <- res(); if (!is.null(r$err)) return(div(class = "alert alert-warning", r$err))
-    tagList(badge(r$verdict), h4(class = "mt-3", if (r$verdict %in% c("known", "ambiguous")) r$top else ""),
-      if (length(r$plausible)) p("Species still plausible: ", paste(r$plausible, collapse = ", ")),
-      tags$ul(lapply(r$reasons, tags$li)),
+    tagList(badge(r$verdict), h4(class = "mt-3", if (r$verdict %in% c("known", "ambiguous")) nice(r$top) else ""),
+      if (length(r$plausible)) p("Species still plausible, most probable first: ", plaus_line(r$plausible)),
+      tags$ul(lapply(nice_txt(r$reasons), tags$li)),
       if (!is.null(r$ex)) div(class = "alert alert-light mt-2", sprintf("This example is %s from the test split, which no model learned from. The archive names it %s. ", r$ex$obs_id, fifelse(is.na(r$ex$label), "nothing", r$ex$label)),
                               if (!is.na(r$ex$page_url)) tags$a(href = r$ex$page_url, target = "_blank", "Source page"), sprintf(" (%s, %s)", r$ex$rightsholder, r$ex$licence)),
       src_note(sprintf("Answered in %.1f s on this server. Model: %s. File MD5 %s.", r$secs, r$model, r$md5)))
@@ -219,7 +270,8 @@ server <- function(input, output, session) {
   output$clu_view <- renderUI({ req(input$clu); c0 <- CLU[cluster == as.integer(input$clu)]
     ex <- OBS[cluster == as.integer(input$clu)][order(-queue)][seq_len(min(.N, 3))]
     tagList(p(sprintf("%s observations; nearest known species %s.", c0$size, c0$nearest_known)),
-            lapply(seq_len(nrow(ex)), function(i) div(if (!is.na(ex$clip[i])) tags$audio(src = ex$clip[i], controls = NA, style = "width:100%"), if (!is.na(ex$thumb[i])) tags$img(src = ex$thumb[i], class = "thumb")))) })
+            lapply(seq_len(nrow(ex)), function(i) div(if (src_ok(ex$clip[i])) tags$audio(src = ex$clip[i], controls = NA, style = "width:100%", `aria-label` = sprintf("Recording %s", ex$obs_id[i])),
+                                                      media_pic(ex[i], ex$obs_id[i])))) })
   saved <- reactiveVal(NULL)
   observeEvent(input$clu_save, { req(input$clu)
     rec <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), cluster = as.integer(input$clu), decision = input$clu_dec, name = trimws(input$clu_name))
@@ -229,6 +281,62 @@ server <- function(input, output, session) {
                      if (s$decision == "reject") "lower" else "as reviewed")) })
   ## the expert's decisions feed the queue: a reviewed cluster leaves the queue, a rejected one is pushed down
   decisions <- reactive({ saved(); f <- file.path(RV, "cluster_decisions.csv"); if (file.exists(f)) fread(f)[, .SD[.N], by = cluster] else NULL })
+
+  ## ------------------------------------------------ discoveries (the 12th-hour registry): focus on one entry, the rest as context
+  KIND_WORD <- c(sound = "sounds", photo = "field photos", camera = "camera frames")
+  dis_cut <- function(m) { if (!have(DMET)) return(NA_real_); v <- DMET[grepl(sprintf("^%s: variant cut", m), metric), est]; if (length(v)) v[1] else NA_real_ }
+  reg_of <- reactive({ if (!have(REG)) return(NULL); REG[modality == input$dis_mod][order(rank)] })
+  observe({ r <- reg_of(); updateSelectInput(session, "dis_id", choices = if (is.null(r) || !nrow(r)) character(0) else setNames(r$id, sprintf("%s, priority rank %d (%d members)", r$id, r$rank, r$members))) })
+  observeEvent(event_data("plotly_click", source = "dis"), { ev <- event_data("plotly_click", source = "dis"); id <- ev$customdata
+    if (length(id) && !is.na(id[1]) && nzchar(id[1])) updateSelectInput(session, "dis_id", selected = id[1]) })
+  output$dis_plot <- renderPlotly({ if (!have(DIS)) return(NULL); x <- DIS[modality == input$dis_mod & !is.na(ux)]; if (!nrow(x)) return(NULL)
+    sel <- if (is.null(input$dis_id)) "" else input$dis_id; lv <- c("Not grouped", "Possible variant of a known species", "Other registry entries", "Selected entry")
+    x[, grp := factor(fcase(!is.na(reg) & reg == sel, lv[4], !is.na(reg), lv[3], variant %in% TRUE, lv[2], default = lv[1]), levels = lv)]
+    x[, tip := sprintf("%s<br>%s<br>Nearest known species: %s (%.2f of its radius)", obs_id, fifelse(is.na(reg), how, reg), nice(near), ratio)]
+    plot_ly(x, x = ~ux, y = ~uy, color = ~grp, colors = setNames(c("#777777", "#BBBBBB", "#0072B2", "#D55E00"), lv), symbol = ~grp, symbols = setNames(c("x", "triangle-up", "circle", "circle"), lv),
+            customdata = ~reg, text = ~tip, hoverinfo = "text", type = "scatter", mode = "markers", source = "dis", marker = list(size = 9, line = list(color = "#FFFFFF", width = 1))) |>
+      layout(xaxis = list(title = "", showticklabels = FALSE, zeroline = FALSE, showgrid = FALSE), yaxis = list(title = "", showticklabels = FALSE, zeroline = FALSE, showgrid = FALSE),
+             legend = list(orientation = "h", y = -0.08, traceorder = "reversed")) |> event_register("plotly_click") })
+  output$dis_view <- renderUI({ if (!have(REG)) return(empty_note("Registry entries")); req(input$dis_id); e <- REG[id == input$dis_id]; req(nrow(e) == 1)
+    k <- if (have(DCHK)) DCHK[id == input$dis_id] else NULL; ex <- strsplit(as.character(e$exemplars), " ", fixed = TRUE)[[1]]; o <- if (have(OBS)) OBS[match(ex, obs_id)] else NULL
+    tagList(p(tags$b(e$id), sprintf(", priority rank %d of %d: %s.", e$rank, nrow(REG), e$status)),
+      tags$ul(tags$li(sprintf("Novelty %.3f (median of 1 minus the novelty p-value). The nearest known species, %s, is %.2f times its own radius away.", e$novelty, nice(e$nearest_known), e$nearest_ratio)),
+              tags$li(sprintf("Recurrence: %d members from %d recordists or sites, %d regions and %d months.", e$members, e$recordists, e$regions, e$months)),
+              tags$li(sprintf("Reliability %.3f: stability %.2f over bootstrap refits, median quality %.2f, median membership %.2f.", e$reliability, e$stability, e$quality, e$membership)),
+              if (isTRUE(e$cross_n > 0)) tags$li(cross_line(e)),
+              if (!is.null(k) && nrow(k)) tags$li(sprintf("Checked afterwards against the archives' names, never used to find it: %.0f%% of its %d founding members carry one name, %s.", 100 * k$purity[1], k$n[1], nice(k$maj[1])))),
+      p(class = "mb-1", "Most typical members:"),
+      lapply(seq_along(ex), function(i) { oi <- if (!is.null(o)) o[i] else NULL
+        div(class = "mb-2", div(class = "small", ex[i]),
+            if (!is.null(oi) && src_ok(oi$clip)) tags$audio(src = oi$clip, controls = NA, style = "width:100%", `aria-label` = sprintf("Recording %s", ex[i])),
+            if (!is.null(oi)) media_pic(oi, ex[i])) })) })
+  dsaved <- reactiveVal(NULL)
+  observeEvent(input$dis_save, { req(input$dis_id)
+    rec <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), entry = input$dis_id, decision = input$dis_dec, note = trimws(input$dis_note))
+    f <- file.path(RV, "discovery_decisions.csv"); fwrite(rec, f, append = file.exists(f)); dsaved(rec) })
+  output$dis_saved <- renderUI({ s <- dsaved(); if (is.null(s)) return(NULL)
+    src_note(sprintf("Saved: %s, %s.", s$entry, c(visit = "worth a field visit", known = "a known species after all", reject = "artefact or mixed")[[s$decision]])) })
+  output$dis_none <- renderUI({ if (!have(REG)) return(empty_note("Registry entries")); r <- reg_of(); if (!nrow(r)) src_note(sprintf("No registry entry among the %s yet: every unfamiliar item here is a possible variant or stands alone.", KIND_WORD[[input$dis_mod]])) })
+  output$dis_tab <- renderTable({ r <- reg_of(); if (is.null(r) || !nrow(r)) return(NULL)
+    r[, .(rank, id, `found in batch` = found_in, members, recordists, regions, months, novelty = sprintf("%.3f", novelty), reliability = sprintf("%.3f", reliability), priority = sprintf("%.3f", priority),
+          `nearest known species` = sprintf("%s (%.2f of its radius)", nice(nearest_known), nearest_ratio))] }, striped = TRUE, na = "")
+  output$dis_met <- renderTable({ if (!have(DMET)) return(NULL)
+    fv <- function(est) fifelse(is.na(est), "", fifelse(abs(est - round(est)) < 1e-9 & abs(est) > 1, sprintf("%.0f", est), sprintf("%.3f", est))); yn <- function(p) fifelse(is.na(p), "", fifelse(p, "yes", "no"))
+    if (!have(DMET1)) return(DMET[, .(measure = metric, value = fv(est), bar, met = yn(pass), n)])
+    j <- match(DMET$metric, DMET1$metric)
+    DMET[, .(measure = metric, `version 1` = fv(DMET1$est[j]), `version 2` = fv(est), bar, `met, v1` = yn(DMET1$pass[j]), `met, v2` = yn(pass), n)] }, striped = TRUE, na = "")
+  output$dis_hist <- renderPlotly({ if (!have(DIS)) return(NULL); x <- DIS[modality == input$dis_mod & is.finite(ratio)]; if (!nrow(x)) return(NULL); ct <- dis_cut(input$dis_mod)
+    lv <- c("Possible variant of a known species", "Unknown candidate"); x[, side := factor(fifelse(variant %in% TRUE, lv[1], lv[2]), levels = lv)]
+    p <- plot_ly(x, x = ~ratio, color = ~side, colors = setNames(c("#0072B2", "#D55E00"), lv), type = "histogram", xbins = list(start = 0, end = ceiling(max(x$ratio) * 10) / 10 + 0.05, size = 0.05),
+                 marker = list(line = list(color = "#FFFFFF", width = 1)), hovertemplate = "%{y} items<extra></extra>") |>
+      layout(barmode = "overlay", xaxis = list(title = "Distance to the nearest known species, over its radius"), yaxis = list(title = "Items"), legend = list(orientation = "h", y = -0.3))
+    if (is.finite(ct)) p <- p |> layout(shapes = list(list(type = "line", x0 = ct, x1 = ct, y0 = 0, y1 = 1, yref = "paper", line = list(color = "#1A1A1A", dash = "dash"))),
+                                        annotations = list(list(x = ct, y = 1, yref = "paper", text = sprintf("cut %.2f", ct), showarrow = FALSE, xanchor = "left", yanchor = "bottom")))
+    p })
+  output$dis_csv <- downloadHandler(filename = function() sprintf("canopy_sentinel_unknown_registry_%s.csv", format(Sys.Date())), content = function(f) fwrite(REG, f))
+  output$dis_rep <- downloadHandler(filename = function() sprintf("canopy_sentinel_investigation_report_%s.md", format(Sys.Date())), content = function(f) file.copy(file.path(D, "INVESTIGATION_REPORT.md"), f))
+  output$dis_report <- renderUI({ f <- file.path(D, "INVESTIGATION_REPORT.md"); if (!file.exists(f)) return(empty_note("The investigation report"))
+    tryCatch(includeMarkdown(f), error = function(e) tags$pre(style = "white-space:pre-wrap", paste(readLines(f, encoding = "UTF-8"), collapse = "\n"))) })
 
   ## ------------------------------------------------ trends
   observe({ if (have(TRD)) updateSelectInput(session, "tr_sp", choices = sort(unique(TRD$species))) })

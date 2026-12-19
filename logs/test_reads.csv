@@ -1,2 +1,20 @@
 time,what,model_md5,data_md5,n,plan
 2026-12-19 16:13:56 +0530,"habitat forest, test-group records (plan 3.4)",a94d03d47d2c850f0998abe7be380f5f,117b0d0d4e322b4fcc8d7db68a1db80c,8923,3.0
+2026-12-19 21:00:25,temporal check (plan 6),81be5465df9887562536fce41394a547,5504cb484e64813ca36906a5f68832fb,711,9.0
+2026-12-19 21:00:48,geographic check (plan 6),9a36aede2a7e527c9f0546e698134661,5504cb484e64813ca36906a5f68832fb,72,9.0
+2026-12-19 21:09:56,fused test fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026,1eeda099c1cb78fb9f4b842d81b0ddf3,5504cb484e64813ca36906a5f68832fb,3283,9.0
+2026-12-19 21:10:05,fused test fused_sound_tune_tune_resnet18_ssl_s2026_s2027_photo_crops_0_1_both_s2027_s2027,bfdff5e292ff4a9736222e149e56d8e1,5504cb484e64813ca36906a5f68832fb,3283,9.0
+2026-12-19 21:10:14,fused test fused_sound_tune_tune_resnet18_ssl_s2026_s2028_photo_crops_0_1_both_s2028_s2028,24386c9b1d4e7ca9b0f33a8ea4504f55,5504cb484e64813ca36906a5f68832fb,3283,9.0
+2026-12-19 21:10:23,fused test fused_sound_tune_tune_resnet18_ssl_s2026_s2029_photo_crops_0_1_both_s2029_s2029,521eb042ce473741f88afd43a05cccf3,5504cb484e64813ca36906a5f68832fb,3283,9.0
+2026-12-19 21:10:33,fused test fused_sound_tune_tune_resnet18_ssl_s2026_s2030_photo_crops_0_1_both_s2030_s2030,f8cb8fad1a4898c55a2e008fc5f8922d,5504cb484e64813ca36906a5f68832fb,3283,9.0
+2026-12-19 21:10:34,camera test camera_crops_0_3_both_s2026,f29bae0f13d3ec16751bfa3f6e0a1959,5504cb484e64813ca36906a5f68832fb,1276,9.0
+2026-12-19 21:10:36,camera test camera_crops_0_3_both_s2027,65d80bb79fdae842c7a9fed106de4f26,5504cb484e64813ca36906a5f68832fb,1276,9.0
+2026-12-19 21:10:38,camera test camera_crops_0_3_both_s2028,769fb1deecd54ae29179a18cc6f9fa5d,5504cb484e64813ca36906a5f68832fb,1276,9.0
+2026-12-19 21:10:40,camera test camera_crops_0_3_both_s2029,ff20d056df813d0cf8a0b5b596e2acef,5504cb484e64813ca36906a5f68832fb,1276,9.0
+2026-12-19 21:10:42,camera test camera_crops_0_3_both_s2030,a21362aa41755e5bb1625cda85e2e84b,5504cb484e64813ca36906a5f68832fb,1276,9.0
+2026-12-19 21:10:44,queue test queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl clusters_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_tune_tune_resnet18_ssl_s2026,402d0fcc6b9ee1b9156ab3c93c522cf0,5504cb484e64813ca36906a5f68832fb,1829,9.0
+2026-12-19 21:11:01,animal finder boxes and counts test,6ae1ff613350f498fe877914d7f3474b,5504cb484e64813ca36906a5f68832fb,579,9.0
+2026-12-20 00:23:50,"12th-hour discovery test: stopped on a code error before any number was computed; nothing printed or written; this registry was discarded (plan, amendment 2)",6aed4703945bf87f74615023f016f91a,5504cb484e64813ca36906a5f68832fb,,12th hour 1.0
+2026-12-20 00:29:09,12th-hour discovery test fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026,1d20c2ad7f73f302ec073f9dedd99ce4,5504cb484e64813ca36906a5f68832fb,682,12th hour 1.0
+2026-12-20 00:32:46,"12th-hour discovery test, the same registry scored again after the scoring-code fix (plan, amendment 3), fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026",1d20c2ad7f73f302ec073f9dedd99ce4,5504cb484e64813ca36906a5f68832fb,682,12th hour 1.0
+2026-12-20 00:50:34,"12th-hour discovery test, version 2 chosen on batch 1 alone (plan, amendment 4), fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026",9135544f69667ef8eed8bae465938b17,5504cb484e64813ca36906a5f68832fb,682,12th hour 1.0

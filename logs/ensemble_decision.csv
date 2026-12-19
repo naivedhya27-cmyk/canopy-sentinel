@@ -1,0 +1,2 @@
+time,rule,one,five,val_macro_f1_one,val_macro_f1_five,a_holds,speed_run,sound_n,sound_median_s,sound_p95_s,sound_max_s,bar_s,b_holds,kept
+2026-12-19 20:43:24,plan 14.2,sound_tune_tune_resnet18_ssl_s2026_s2026,sound_tune_tune_resnet18_ssl_ens5_s2026,0.7156,0.7393,TRUE,2026-12-19 20:37:10,10,1.91,3.37,3.64,2,FALSE,tune_resnet18_ssl_s2026

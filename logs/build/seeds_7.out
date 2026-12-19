@@ -1,0 +1,6 @@
+  probe weight decay picked on validation: 0.001 / 0.01 / 0.1 / 1 (macro-F1 0.355 / 0.354 / 0.352 / 0.373)
+FIT camera_crops_0_3_both_s2028: 4537 items, 57 classes, 2035 training, 662 calibration; temperature 1.258; validation macro-F1 0.366; open-set score prob (validation AUROC prob NA, knn NA; 310 known, 0 stand-ins)
+  noise: boosting, validation AUROC 0.996 (inside ESC-50 alone NA); threshold 0.4497 gives calibration precision 0.909, recall 0.896
+  naming threshold 0.6257 (calibration: 78% named, 0.901 right); validation known items named 81%, of them right 0.968
+  novelty gate: maxlogit (validation AUROC prob NA, energy NA, maxlogit NA, knn NA, maha NA, rmaha NA, maha_l2 NA, rmaha_l2 NA, pair NA); called unfamiliar on validation: known 0.064, stand-ins NA
+  verdicts (all splits, no label read): ambiguous:491 known:3136 noise:586 unfamiliar:324 -> D:/ootyhacks_lane/data/preds/camera_crops_0_3_both_s2028.csv

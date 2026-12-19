@@ -1,0 +1,5 @@
+FIT sound_tune_tune_resnet18_ssl_s2026_s2030: 9374 items, 40 classes, 2703 training, 797 calibration; temperature 0.621; validation macro-F1 0.716; open-set score knn (validation AUROC prob 0.727, knn 0.752; 433 known, 116 stand-ins)
+  noise: boosting, validation AUROC 0.977 (inside ESC-50 alone 0.915); threshold 0.8313 gives calibration precision 0.904, recall 0.720
+  naming threshold 0.6077 (calibration: 56% named, 0.901 right); validation known items named 60%, of them right 0.938
+  novelty gate: rmaha_l2 (validation AUROC prob 0.746, energy 0.727, maxlogit 0.757, knn 0.775, maha 0.701, rmaha 0.811, maha_l2 0.713, rmaha_l2 0.831, pair 0.822); called unfamiliar on validation: known 0.035, stand-ins 0.207
+  verdicts (all splits, no label read): ambiguous:3161 known:5005 noise:577 unfamiliar:631 -> D:/ootyhacks_lane/data/preds/sound_tune_tune_resnet18_ssl_s2026_s2030.csv

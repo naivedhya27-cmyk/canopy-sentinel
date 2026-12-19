@@ -212,14 +212,54 @@ cs_conformal_p <- function(S, cal, u = NULL) {
 }
 ## a fixed uniform number in [0, 1) for each key (an item id, or a file's md5 in the app), so the smoothed gate gives the same answer every time it sees the same item
 cs_unif_of <- function(keys) vapply(as.character(keys), function(k) strtoi(substr(digest::digest(k, algo = "md5", serialize = FALSE), 1, 7), 16L) / 16^7, 0, USE.NAMES = FALSE)
-cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL, P = NULL, name_thr = NULL) {
+## ------------------------------------------------------------------ the novelty gate (plan 3.7, version 7.0): every score is turned so that higher = stranger
+## Ledoit-Wolf shrinkage towards a scaled identity (the rule was first built for the covariance of asset returns): X holds centred rows; the weight given to the identity rides along
+cs_lw_cov <- function(X) {
+  n <- nrow(X); p <- ncol(X); S <- crossprod(X) / n; m <- sum(diag(S)) / p
+  d2 <- (sum(S^2) - 2 * m * sum(diag(S)) + m^2 * p) / p
+  b2 <- min((sum(rowSums(X^2)^2) - 2 * sum(rowSums((X %*% S) * X)) + n * sum(S^2)) / (n^2 * p), d2)
+  dl <- if (d2 > 0) b2 / d2 else 1
+  structure(dl * m * diag(p) + (1 - dl) * S, shrinkage = dl)
+}
+## Mahalanobis distances on features standardised by the training rows: to each class mean under one shared shrunk covariance, and to the mean of all training rows (for the relative distance)
+cs_maha_fit <- function(E, y, K) {
+  mu <- colMeans(E); sdv <- apply(E, 2, sd) + 1e-6; Z <- sweep(sweep(E, 2, mu), 2, sdv, "/")
+  M <- matrix(NA_real_, K, ncol(Z)); for (k in which(tabulate(y, K) > 0)) M[k, ] <- colMeans(Z[y == k, , drop = FALSE])
+  C <- cs_lw_cov(Z - M[y, , drop = FALSE]); m0 <- colMeans(Z); C0 <- cs_lw_cov(sweep(Z, 2, m0))
+  list(mu = mu, sd = sdv, means = M, prec = solve(C), mean0 = m0, prec0 = solve(C0), shrinkage = c(class = attr(C, "shrinkage"), all = attr(C0, "shrinkage")))
+}
+cs_maha_score <- function(fit, E) {
+  if (is.null(dim(E))) E <- matrix(E, 1)
+  Z <- sweep(sweep(E, 2, fit$mu), 2, fit$sd, "/"); Mk <- fit$means[!is.na(fit$means[, 1]), , drop = FALSE]
+  ZP <- Z %*% fit$prec; D <- sweep(rowSums(ZP * Z) - 2 * ZP %*% t(Mk), 2, rowSums((Mk %*% fit$prec) * Mk), "+")
+  md <- apply(D, 1, min); Z0 <- sweep(Z, 2, fit$mean0)
+  list(maha = md, rmaha = md - rowSums((Z0 %*% fit$prec0) * Z0))
+}
+## the energy (minus the log-sum-exp) and minus the largest raw score, from a matrix of raw scores
+cs_energy <- function(Z) { if (is.null(dim(Z))) Z <- matrix(Z, 1); m <- apply(Z, 1, max); -(m + log(rowSums(exp(Z - m)))) }
+cs_neg_maxlogit <- function(Z) { if (is.null(dim(Z))) Z <- matrix(Z, 1); -apply(Z, 1, max) }
+## a one-class split conformal p-value against the calibration items' scores, smoothed with u as in cs_conformal_p
+cs_novel_p <- function(s, cal, u = NULL) as.numeric(cs_conformal_p(matrix(s, ncol = 1), list(sort(cal[is.finite(cal)])), u = u))
+## the chosen novelty score from the candidates (columns prob, energy, maxlogit, knn, maha, rmaha): one of them, or "pair:a+b", the mean of the two's percentiles among the validation known items (nv$refs)
+cs_novel_score <- function(NS, nv) {
+  if (is.null(dim(NS))) NS <- matrix(NS, 1, dimnames = list(NULL, names(NS)))
+  if (!startsWith(nv$score, "pair:")) return(as.numeric(NS[, nv$score]))
+  m <- strsplit(sub("^pair:", "", nv$score), "+", fixed = TRUE)[[1]]
+  (stats::ecdf(nv$refs[[1]])(NS[, m[1]]) + stats::ecdf(nv$refs[[2]])(NS[, m[2]])) / 2
+}
+## Fisher's combination of p-values per row, an absent modality (NA) left out: minus twice the sum of their logarithms
+cs_fisher <- function(Pm) { if (is.null(dim(Pm))) Pm <- matrix(Pm, 1); L <- -2 * log(pmax(Pm, 1e-300)); L[is.na(L)] <- 0; rowSums(L) }
+
+cs_verdict <- function(Pv, alpha = CS$alpha, noise_p = NULL, noise_thr = 0.5, classes = NULL, P = NULL, name_thr = NULL, novel_p = NULL) {
   ## four-way answer: noise (the noise model says so), unfamiliar (no known species plausible at level alpha), and for the rest known or ambiguous:
   ## with no naming threshold, known means exactly one species plausible; with one (set on calibration so the names given are right 90% of the time),
   ## known means the most probable species is plausible and its calibrated probability reaches the threshold (plan 3.7, version 6.0)
+  ## with novel_p (version 7.0), an item whose novelty p is at or below alpha is unfamiliar too; noise still comes first
   n_in <- rowSums(Pv > alpha); top <- max.col(Pv, ties.method = "first")
   if (is.null(P) || is.null(name_thr)) v <- ifelse(n_in == 0, "unfamiliar", ifelse(n_in == 1, "known", "ambiguous")) else {
     tp <- max.col(P, ties.method = "first"); ok <- Pv[cbind(seq_len(nrow(Pv)), tp)] > alpha & P[cbind(seq_len(nrow(P)), tp)] >= name_thr
     v <- ifelse(n_in == 0, "unfamiliar", ifelse(ok, "known", "ambiguous")) }
+  if (!is.null(novel_p)) v[!is.na(novel_p) & novel_p <= alpha] <- "unfamiliar"
   if (!is.null(noise_p)) v[noise_p >= noise_thr] <- "noise"
   data.table(verdict = v, top = if (is.null(classes)) top else classes[top], n_plausible = n_in, p_top = Pv[cbind(seq_len(nrow(Pv)), top)])
 }

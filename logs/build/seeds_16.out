@@ -1,0 +1,4 @@
+FUSE fused_sound_tune_tune_resnet18_ssl_s2026_s2030_photo_crops_0_1_both_s2030_s2030: 10163 observations (1638 with sound and photo), 40 classes; reliability sound 0.746, photo 0.595, place 0.448; temperature 0.458
+  validation macro-F1: fused 0.855 (all 487), paired: fused 0.734, sound 0.614, photo 0.470, log-linear 0.718 (114); without place 0.747
+  joining rule kept: loglinear (validation macro-F1: Dempster-Shafer 0.788, weighted log-linear 0.855 with exponents sound 0.82, photo 0.74, place 0.89); naming threshold 0.532, validation named 84%, right 0.941
+  validation ECE 0.041, coverage 0.971 (target 0.95), stand-in AUROC: class-wise gate 0.809, novelty gate 0.830 (116 stand-ins); called unfamiliar: known 0.029, stand-ins 0.207; verdicts ambiguous:2320 known:6597 noise:573 unfamiliar:673

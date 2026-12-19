@@ -51,6 +51,12 @@ if (verb == "build") {
   ## evidence: every test row with its bar and the log it came from
   ev <- list(); addf <- function(f, src) if (file.exists(f)) { D <- fread(f); if (all(c("metric", "est") %in% names(D))) ev[[length(ev) + 1]] <<- D[, .(metric, est, lo = if ("lo" %in% names(D)) lo else NA_real_, hi = if ("hi" %in% names(D)) hi else NA_real_, bar, pass, source = src)] }
   addf(file.path(LG, paste0("test_", ftag, ".csv")), paste0("logs/test_", ftag, ".csv")); if (nzchar(qtag)) addf(file.path(LG, paste0("test_", qtag, ".csv")), paste0("logs/test_", qtag, ".csv"))
+  if (nzchar(mtag)) addf(file.path(LG, paste0("test_", mtag, ".csv")), paste0("logs/test_", mtag, ".csv"))
+  for (f in c("test_temporal.csv", "test_geo.csv")) addf(file.path(LG, f), file.path("logs", f))
+  ## the animal finder's one test read: box AP and the empty-frame AUROC, from its log
+  de <- file.path(LG, "dets_eval.csv"); if (file.exists(de)) { Dd <- fread(de)[split == "test" & !is.na(box_ap50)]
+    if (nrow(Dd)) { d <- Dd[.N]; ev[[length(ev) + 1]] <- data.table(metric = c("animal finder, box AP at IoU 0.5 (test frames)", "Kruger frames with no animal told apart from frames with one, AUROC (test frames)"),
+                                                                     est = c(d$box_ap50, d$kruger_empty_auroc), lo = NA_real_, hi = NA_real_, bar = c(">= 0.50", ""), pass = c(d$box_ap50 >= 0.50, NA), source = "logs/dets_eval.csv") } }
   ## the habitat forest's one test read is logged per species: its mean AUC with a 95% interval from resampling the species
   hf <- file.path(LG, "habitat_test.csv"); if (file.exists(hf)) { H <- fread(hf)[is.finite(test_auc)]; set.seed(2026); bs <- replicate(1000, mean(sample(H$test_auc, nrow(H), replace = TRUE)))
     ev[[length(ev) + 1]] <- data.table(metric = sprintf("habitat model AUC on held-out records (mean of %d species)", nrow(H)), est = mean(H$test_auc), lo = quantile(bs, 0.025, names = FALSE), hi = quantile(bs, 0.975, names = FALSE), bar = ">= 0.80", pass = mean(H$test_auc) >= 0.80, source = "logs/habitat_test.csv") }
@@ -80,14 +86,19 @@ if (verb == "build") {
   cp <- function(from, to) if (file.exists(from)) file.copy(from, file.path(AM, to), overwrite = TRUE) else FALSE
   stag <- sub("^fused_(.+?)_(nophoto|photo_.+?)(_noplace)?_s[0-9]+$", "\\1", ftag)
   got <- c(sound = cp(file.path(MD, paste0("live_", stag, ".rds")), "live_sound.rds"), fused = cp(file.path(MD, paste0("live_", ftag, ".rds")), "live_fused.rds"),
-           camera = if (nzchar(mtag)) cp(file.path(MD, paste0("live_", mtag, ".rds")), "live_camera.rds") else FALSE, habitat = cp(file.path(MD, "habitat_rf.rds"), "habitat_rf.rds"))
+           camera = if (nzchar(mtag)) cp(file.path(MD, paste0("live_", mtag, ".rds")), "live_camera.rds") else FALSE, habitat = cp(file.path(MD, "habitat_rf.rds"), "habitat_rf.rds"),
+           lookup = cp(file.path(MD, "habitat_lookup.rds"), "habitat_lookup.rds"), world = cp(file.path(MD, "habitat_lookup_world.rds"), "habitat_lookup_world.rds"))
   ph <- regmatches(ftag, regexpr("photo_[A-Za-z0-9_]+?_s[0-9]+(?=(_noplace)?_s[0-9]+$)", ftag, perl = TRUE)); if (length(ph)) got["photo"] <- cp(file.path(MD, paste0("live_", ph, ".rds")), "live_photo.rds")
   ## the sound network's own weights (fine-tuned net and head, or the self-supervised net), named as app/infer.R's enc_spec() looks for them
   if (isTRUE(got[["sound"]])) { e <- readRDS(file.path(AM, "live_sound.rds"))$enc; nf <- character()
-    if (startsWith(e, "tune:")) nf <- paste0(sub("^tune:", "", e), c("_net.pt", "_head.pt"))
+    if (startsWith(e, "tune:")) { tg <- sub("^tune:", "", e); mf <- file.path(MD, paste0(tg, "_members.csv"))
+      ## five networks together (plan 14.2): the members table and every member's net and head
+      nf <- if (file.exists(mf)) c(paste0(tg, "_members.csv"), unlist(fread(mf)[, .(net, head)], use.names = FALSE)) else paste0(tg, c("_net.pt", "_head.pt")) }
     if (startsWith(e, "emb:")) { f <- basename(sub("\\.pt$", "", sub("^emb:", "", e))); m <- regmatches(f, regexec("^(.*?)emb_([a-z]+)_(.+)_s([0-9]+)$", f))[[1]]
       if (length(m) == 5 && m[3] == "ssl") nf <- sprintf("%sssl_%s_s%s.pt", m[2], m[4], m[5]) }
-    if (length(nf)) got["sound_net"] <- all(vapply(nf, function(f) isTRUE(cp(file.path(MD, f), f)), TRUE)) }
+    if (length(nf)) { got["sound_net"] <- all(vapply(nf, function(f) isTRUE(cp(file.path(MD, f), f)), TRUE))
+      ## networks an earlier build copied and this one does not run leave the app
+      old <- setdiff(list.files(AM, "(\\.pt|_members\\.csv)$"), nf); if (length(old)) file.remove(file.path(AM, old)) } }
   file.copy(file.path(here, c("cs_lib.R", "cs_nn.R")), APP, overwrite = TRUE)
   writeLines(c(sprintf("built %s from %s", stamp(), ftag), sprintf("queue %s; clusters %s; camera %s", qtag, ctag, mtag), sprintf("live %s: %s", names(got), got)), file.path(AD, "about.txt"))
   say("BUILD %s: %d observations (%s); %d species; %d evidence rows; live models %s -> %s", ftag, nrow(O), paste(names(table(O$verdict)), table(O$verdict), sep = " ", collapse = ", "), nrow(SP), nrow(MET),

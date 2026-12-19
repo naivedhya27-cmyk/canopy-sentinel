@@ -1,0 +1,8 @@
+head,draw,recordings,species,wd,f1_all,f1_shared,time,enc,eval_recordings,eval_species,shared_species
+made before 2022,,1029,37,0.01,0.3454,0.4129,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+random draw of the same size,2026,1029,40,0.001,0.4142,0.4439,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+random draw of the same size,2027,1029,40,1,0.3626,0.3893,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+random draw of the same size,2028,1029,40,0.001,0.3932,0.4256,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+random draw of the same size,2029,1029,40,0.001,0.4339,0.4667,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+random draw of the same size,2030,1029,40,1,0.387,0.4081,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35
+whole random training split,,2703,40,0.1,0.4955,0.5321,2026-12-19 21:03:36,emb:emb_ssl_resnet18_s2026.pt,263,38,35

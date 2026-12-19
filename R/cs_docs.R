@@ -1,0 +1,351 @@
+## cs_docs.R - Canopy Sentinel documents from the records: the data card (sources, licences, counts by role and split, the species and camera-trap classes, what was left out and why) from the item table and the species plan; the results page (test readings, five-seed spread, time and place checks, validation choices, speed, tests, every bar not met) from the logs the steps wrote; the README's two marked blocks (the brief's eleven criteria against the test readings, and every bar not met) from the same logs; and the credits (datasets with their licences, the pretrained networks, every R package the code loads, with its version) from the item table and the code itself, so no count or number in them is typed by hand
+## Use: Rscript R/cs_docs.R data | results | readme | fill | credits | all   [data=<dir>]   (fill: every docs/templates/*.md written to docs/ with each {{key}} replaced by its number from the logs)
+## Not: the words of the README, the model cards and the judge questions - those are written by hand; only their numbers come from here
+here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
+suppressPackageStartupMessages(library(data.table))
+args <- commandArgs(TRUE); verb <- if (length(args)) args[1] else "all"
+kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE); if (length(a)) sub("^[^=]+=", "", a[1]) else d }
+ROOT <- dirname(here); DATA <- kv("data", Sys.getenv("CS_DATA", file.path(ROOT, "data"))); DOC <- file.path(ROOT, "docs")
+say <- function(...) { cat(sprintf(...), "\n", sep = ""); flush(stdout()) }
+fmt <- function(x) formatC(x, format = "d", big.mark = ",")
+and_list <- function(x) if (length(x) <= 1) x else paste0(paste(head(x, -1), collapse = ", "), " and ", tail(x, 1))
+place <- function(s) tools::toTitleCase(gsub("_", " ", s))
+md_table <- function(D) { D <- as.data.frame(D); h <- paste0("| ", paste(names(D), collapse = " | "), " |"); s <- paste0("|", paste(rep("---", ncol(D)), collapse = "|"), "|")
+  b <- apply(D, 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")); c(h, s, b) }
+big <- function(D) D[, lapply(.SD, function(v) if (is.numeric(v)) fmt(v) else v)]
+## licence names as people read them: the Creative Commons links and short codes become "CC BY-NC-SA 4.0", "CC0 1.0", "CC BY"; ESC-50's own licence over every clip is named once, apart
+ESC0 <- "CC BY-NC 3.0 (ESC-50); source clip "
+lic_name <- function(x) { y <- sub(ESC0, "", x, fixed = TRUE)
+  cc <- grepl("creativecommons.org/licenses/", y); y[cc] <- sub("^.*/licenses/([a-z-]+)/([0-9.]+)/?$", "CC \\U\\1\\E \\2", y[cc], perl = TRUE)
+  pd <- grepl("creativecommons.org/publicdomain/zero/", y); y[pd] <- sub("^.*/zero/([0-9.]+)/?$", "CC0 \\1", y[pd])
+  lo <- grepl("^(cc|CC)[-0]", y) & !cc & !pd; y[lo] <- sub("SAMPLING+", "Sampling+", sub("^CC-", "CC ", toupper(y[lo])), fixed = TRUE); y }
+SRC <- data.table(source = c("xeno-canto", "inaturalist", "esc50", "ena24", "kruger"),
+                  short = c("Xeno-canto", "iNaturalist", "ESC-50", "ENA24", "Kruger"),
+                  name = c("Xeno-canto bird sound recordings (through GBIF)", "iNaturalist research-grade observations", "ESC-50 environmental sounds", "LILA ENA24-detection camera-trap images", "LILA Snapshot Kruger, season 1"),
+                  where = c("https://xeno-canto.org, records read through https://www.gbif.org", "https://www.inaturalist.org", "https://github.com/karolpiczak/ESC-50", "https://lila.science/datasets/ena24detection", "https://lila.science/datasets/snapshot-kruger"))
+SHORT <- setNames(SRC$short, SRC$source); CAMS <- c("ena24", "kruger")
+I <- fread(file.path(DATA, "items", "items.csv")); U <- I[role != "unused"]; U[, lic := lic_name(licence)]
+SP <- fread(file.path(DATA, "meta", "species_plan.csv"))
+
+if (verb %in% c("data", "all")) {
+  L <- c("# Data card", "",
+         "Every item is a real public record: bird and animal sound recordings, wildlife photos and camera-trap frames, with environmental noise for the noise tests. Nothing is simulated. This card is written by R/cs_docs.R from the item table (data/items/items.csv) and the species plan (data/meta/species_plan.csv); the rules behind it are in docs/ANALYSIS_PLAN version 9.0.md, sections 1 and 2.", "",
+         "## Sources", "")
+  S <- U[, .(items = .N, used = sum(role != "excluded")), by = source]
+  lic <- U[, .N, by = .(source, lic)][order(source, -N)]
+  topl <- lic[, .(licences = paste0(if (.BY$source == "esc50") "ESC-50 itself: CC BY-NC 3.0; its source clips: " else "",
+                                    paste(sprintf("%s (%s)", head(lic, 4), fmt(head(N, 4))), collapse = ", "), if (.N > 4) sprintf(", and %d more", .N - 4L) else "")), by = source]
+  T1 <- merge(SRC, merge(S, topl, by = "source"), by = "source")[match(SRC$source, source)]
+  nd <- U[grepl("(^|[- ])ND([- ]|$)", lic), .N]; esc_unused <- I[role == "unused", .N]
+  L <- c(L, md_table(T1[, .(Source = name, Items = fmt(items), `Used (not left out)` = fmt(used), `Most common licences (items)` = licences, Where = where)]), "",
+         paste("Each item keeps its own licence, rights holder and page link in the item table, and the app shows them beside every observation.",
+               if (nd == 0) "No item carries a no-derivatives licence term." else sprintf("%s items carry a no-derivatives licence term.", fmt(nd)),
+               sprintf("The other %s ESC-50 clips belong to categories outside the roles below and are not used.", fmt(esc_unused))), "",
+         "## Roles", "")
+  nK <- SP[role == "known", .N]; H <- SP[role == "heldout"][order(stratum, species)]
+  hc <- file.path(DATA, "items", "heldout_camera_classes.txt"); hcl <- if (file.exists(hc)) readLines(hc, warn = FALSE) else character()
+  CC <- U[source %in% CAMS & role == "known", .N, by = .(source, label)][order(match(source, CAMS), -N)]
+  L <- c(L, sprintf("- known: one of the %d known species, or one of the %d camera-trap classes in the table further down.", nK, nrow(CC)),
+         sprintf("- heldout: one of the %d held-out species or %d held-out camera-trap classes. They never enter training, validation, calibration or any threshold, and are read once, in the test reading.", nrow(H), length(hcl)),
+         "- unlabelled: the unlabelled pool. Its names are hidden from every model.",
+         "- noise and unfamiliar_bio: ESC-50 environmental noise, and ESC-50 animals that are none of the known species.",
+         "- possibly_known: ESC-50 crow and chirping-bird clips, which may hold a known species; they are scored apart and never counted as unfamiliar.",
+         "- empty and false_trigger: camera frames with no animal (Kruger), and frames triggered by a vehicle (ENA24).",
+         "- excluded: left out, with the reason further down.", "")
+  R <- dcast(U[, .N, by = .(source, role)], role ~ source, value.var = "N", fill = 0)
+  setcolorder(R, c("role", intersect(SRC$source, names(R)))); R[, Total := rowSums(.SD), .SDcols = -1]
+  setnames(R, c("role", intersect(SRC$source, names(R))), c("Role", SHORT[intersect(SRC$source, names(R))]))
+  L <- c(L, md_table(big(R)), "", "## Splits", "",
+         "No recordist, observer or camera-site group sits in two splits (R/cs_tests.R checks it): each group's split comes from the MD5 hash of its name, train below 0.50, validation 0.50 to 0.60, calibration 0.60 to 0.80, test 0.80 and above. ESC-50 keeps its own five folds: folds 1 and 2 train, 3 validation, 4 calibration, 5 test. Held-out items have a split of their own.", "")
+  P <- dcast(U[role != "excluded", .N, by = .(split, role)], role ~ split, value.var = "N", fill = 0)
+  sp <- intersect(c("train", "val", "cal", "test", "heldout", "pending"), names(P)); setcolorder(P, c("role", sp))
+  setnames(P, c("role", sp), c("Role", c(train = "Train", val = "Validation", cal = "Calibration", test = "Test", heldout = "Held out", pending = "Pending")[sp]))
+  K <- SP[role == "known"]; nwg <- K[stratum == "western_ghats", .N]; oth <- place(sort(unique(K[stratum != "western_ghats", stratum])))
+  kin <- U[role == "known" & wg %in% TRUE, .N]
+  L <- c(L, md_table(big(P)), "", "## Known species", "",
+         paste(sprintf("%d of the %d known species are Western Ghats birds; the other %d come from %s (data/meta/species_plan.csv).", nwg, nrow(K), nrow(K) - nwg, and_list(oth)),
+               if (kin == 0) "No known item was recorded or photographed inside the Western Ghats strip: the models learn every known species from records made elsewhere, and the strip's own records are the unlabelled local case."
+               else sprintf("%s known items lie inside the Western Ghats strip.", fmt(kin))), "")
+  cnt <- U[role == "known" & !is.na(label), .(sound = sum(modality == "sound"), photos = sum(modality == "picture")), by = .(label)]
+  K <- merge(K, cnt, by.x = "species", by.y = "label", all.x = TRUE)[order(stratum, species)]
+  L <- c(L, md_table(K[, .(Species = paste0("*", species, "*"), `Common name` = common, Group = class, Region = place(stratum), `Sound items` = fmt(fcoalesce(sound, 0L)), Photos = fmt(fcoalesce(photos, 0L)))]), "",
+         "## Camera-trap classes", "",
+         sprintf("Frames per class in the known role. Besides these, %s Kruger frames hold no animal and %s ENA24 frames were triggered by a vehicle.", fmt(U[role == "empty", .N]), fmt(U[role == "false_trigger", .N])), "",
+         md_table(CC[, .(Class = sub("^(ena24|kruger) ", "", label), Set = SHORT[source], Frames = fmt(N))]), "",
+         "## Held-out species and camera-trap classes", "",
+         sprintf("The %d held-out species (never trained on): %s.", nrow(H), and_list(sprintf("*%s* (%s)", H$species, H$common))), "",
+         if (length(hcl)) c(sprintf("The %d held-out camera-trap classes: %s.", length(hcl), and_list(sprintf("%s (%s)", sub("^(ena24|kruger) ", "", hcl), SHORT[sub("^(ena24|kruger) .*$", "\\1", hcl)]))), "") else character())
+  W <-U[role == "unlabelled", .N, by = .(source, part = fifelse(wg %in% TRUE, "inside the Western Ghats strip", "outside the strip"))][order(-N)]
+  more <- file.exists(file.path(DATA, "meta", "xc_more_get.csv")); out_strip <- U[role == "unlabelled" & !(wg %in% TRUE), .N]
+  L <- c(L, "## Unlabelled pool", "", md_table(W[, .(Source = SHORT[source], Part = part, Items = fmt(N))]), "",
+         paste("Its names are hidden from every model. They are read only on validation items, to pick the novelty score and to check the review queue; on calibration items, to fit the review queue's target; and to score the clusters.",
+               if (!more && out_strip == 0) "The wider South Asian part that the plan adds from its own list (section 1.2, data/meta/xc_more_get.csv) is not in it: that list was never fetched, so the pool is the strip alone, and the validation stand-ins all come from inside the strip." else ""), "")
+  X <- U[role == "excluded", .N, by = .(why = sub("^same bytes as .*$", "the same file content as an item kept (the Xeno-canto copy is kept first)", fcoalesce(why_out, "left out by the plan's rules")))][, .(N = sum(N)), by = why][order(-N)]
+  nod <- U[role != "excluded" & !(on_disk %in% TRUE), .N]; if (nod) X <- rbind(X, data.table(why = "the file could not be fetched (the row stays in the table and is never read)", N = nod))
+  L <- c(L, "## Left out, and why", "", md_table(X[, .(Reason = why, Items = fmt(N))]), "",
+         "## People", "",
+         sprintf("Recordists, observers and photographers appear only as each record's rights holder (%s distinct names), for credit and to keep each person's records in one split. iNaturalist points the observer chose to obscure are used as given and flagged (%s items). Beyond each record's own place, date and page link, nothing about any person is kept.",
+                 fmt(uniqueN(U$rightsholder)), fmt(sum(U$obscured %in% TRUE))), "")
+  writeLines(L, file.path(DOC, "DATA_CARD.md"), useBytes = TRUE); say("DATA_CARD.md: %d lines (%s items, %d sources)", length(L), fmt(nrow(U)), nrow(T1))
+  say("  facts: known items not on disk %d; pool items outside the strip %d; camera classes %d; unused ESC-50 %d", U[role == "known" & !(on_disk %in% TRUE), .N], U[role == "unlabelled" & !(wg %in% TRUE), .N], nrow(CC), esc_unused)
+}
+
+## every number read from the log the step wrote, its file named beside it; the frozen tags are the ones the app ships (R/cs_build.R)
+LG <- file.path(ROOT, "logs"); rel <- function(f) sub(paste0("^", ROOT, "/"), "", f)
+f3 <- function(x) ifelse(is.na(x), "", formatC(as.numeric(x), format = "f", digits = 3))
+SND <- "tune_resnet18_ssl_s2026"; ST <- paste0("sound_tune_", SND, "_s2026"); PT <- "photo_crops_0_1_both_s2026"; CT <- "camera_crops_0_3_both_s2026"
+FT <- sprintf("fused_%s_%s_s2026", ST, PT); CL <- sprintf("clusters_%s_tune_%s", FT, SND); QT <- sprintf("queue_%s_%s_s2026_cl", ST, PT)
+## the live path's last timed run, warm-up left out
+last_speed <- function() { lt <- file.path(LG, "latency.csv"); if (!file.exists(lt)) return(NULL); Lt <- fread(lt); Lt[time == max(time) & warm_up == FALSE] }
+## every bar not met: the test readings, the five-seed summaries, the live path's speed and the animal finder
+bars_missed <- function() {
+  fs <- c(file.path(LG, paste0("test_", c(FT, CT, QT), ".csv")), file.path(LG, c("test_temporal.csv", "test_geo.csv")))
+  miss <- rbindlist(lapply(fs[file.exists(fs)], function(f) { D <- fread(f); if (!("pass" %in% names(D))) return(NULL); D[pass %in% FALSE, .(Measure = metric, Estimate = f3(est), Bar = bar, Source = rel(f))] }))
+  sf <- file.path(LG, c(sprintf("test_seeds_fused_sound_tune_%s_sx_photo_crops_0_1_both_sx_sx.csv", SND), "test_seeds_camera_crops_0_3_both_sx.csv"))
+  miss <- rbind(miss, rbindlist(lapply(sf[file.exists(sf)], function(f) fread(f)[pass %in% FALSE, .(Measure = paste(metric, "(five seeds)"), Estimate = sprintf("mean %s, SD %s, %s to %s", f3(mean), f3(sd), f3(lowest), f3(highest)), Bar = bar, Source = rel(f))])), fill = TRUE)
+  Wl <- last_speed()
+  if (!is.null(Wl) && nrow(Wl)) miss <- rbind(miss, Wl[, .(hi = max(secs)), by = .(kind, threads)][hi > 2, .(Measure = sprintf("live path, %s, slowest timed observation on %s CPU thread%s (s)", kind, threads, fifelse(threads == 1, "", "s")),
+                                                                                                       Estimate = f3(hi), Bar = "2 s or less", Source = rel(file.path(LG, "latency.csv")))], fill = TRUE)
+  de <- file.path(LG, "dets_eval.csv")
+  if (file.exists(de)) { Dd <- fread(de)[split == "test" & !is.na(box_ap50)]
+    if (nrow(Dd) && Dd$box_ap50[nrow(Dd)] < 0.50) miss <- rbind(miss, data.table(Measure = "animal finder, box AP at IoU 0.5", Estimate = f3(Dd$box_ap50[nrow(Dd)]), Bar = ">= 0.50", Source = rel(de)), fill = TRUE) }
+  miss }
+## the numbers the hand-written pages quote, each read from its log, keyed for the {{key}} marks in docs/templates
+dict <- function() {
+  d <- list(); put <- function(k, v) d[[k]] <<- as.character(v)
+  rdl <- function(f) { f <- file.path(LG, f); if (file.exists(f)) fread(f) else NULL }
+  g <- function(D, m, col = "est", pre = FALSE) { if (is.null(D)) return(NA_real_); r <- D[if (pre) startsWith(metric, m) else metric == m]; if (!nrow(r)) NA_real_ else as.numeric(r[[col]][1]) }
+  pc <- function(x) if (is.na(x)) "" else sprintf("%.0f%%", 100 * x)
+  Tf <- rdl(paste0("test_", FT, ".csv")); Tc <- rdl(paste0("test_", CT, ".csv")); Tq <- rdl(paste0("test_", QT, ".csv")); Tg <- rdl("test_geo.csv"); Tt <- rdl("test_temporal.csv")
+  for (x in list(c("fused_f1", "fused macro-F1"), c("sound_alone", "alone macro-F1, sound"), c("photo_alone", "alone macro-F1, photo"), c("place_alone", "alone macro-F1, place"),
+                 c("photo_removed", "accuracy with photo removed / full"), c("sound_removed", "accuracy with sound removed / full"), c("conflicts_settled", "cross-modal conflicts settled (right or ambiguous)"),
+                 c("fused_ece", "expected calibration error"), c("fused_coverage", "conformal coverage"), c("heldout_auroc", "held-out species flagged, AUROC"),
+                 c("heldout_fpr95", "held-out species, FPR at 95% TPR"), c("heldout_known", "held-out items given a known label"), c("worst_recall", "worst known-species recall"),
+                 c("known_unfam", "known items called unfamiliar (about 0.05 by design)"), c("quartile_ratio", "worst-quality quartile accuracy / best"), c("grade_ratio", "grade D and E accuracy / grade A")))
+    put(x[1], f3(g(Tf, x[2])))
+  put("fused_f1_lo", f3(g(Tf, "fused macro-F1", "lo"))); put("fused_f1_hi", f3(g(Tf, "fused macro-F1", "hi"))); put("heldout_known_pct", pc(g(Tf, "held-out items given a known label")))
+  put("worst_recall_pct", pc(g(Tf, "worst known-species recall"))); put("fused_coverage_pct", pc(g(Tf, "conformal coverage")))
+  put("strip_fused_right_pct", pc(g(Tg, "Western Ghats strip, fused right among those named", pre = TRUE)))
+  put("gain_points", sprintf("%.1f", g(Tf, "fusion gain over sound alone (paired), points"))); put("gain_p", formatC(g(Tf, "fusion gain permutation p"), format = "g", digits = 2))
+  put("ambig_ratio", sprintf("%.1f", g(Tf, "ambiguous error rate / rest"))); put("test_known_obs", fmt(g(Tf, "fused macro-F1", "n"))); put("test_heldout_obs", fmt(g(Tf, "held-out species flagged, AUROC", "n")))
+  for (x in list(c("camera_f1", "camera macro-F1"), c("camera_heldout_auroc", "held-out camera classes flagged, AUROC"), c("camera_false_auroc", "false triggers against animal frames, AUROC"),
+                 c("camera_ece", "expected calibration error"), c("camera_coverage", "conformal coverage"), c("camera_noise_precision", "frames called noise, precision"),
+                 c("camera_heldout_known", "held-out frames given a known label"))) put(x[1], f3(g(Tc, x[2])))
+  put("camera_known_frames", fmt(g(Tc, "camera macro-F1", "n"))); put("camera_heldout_frames", fmt(g(Tc, "held-out camera classes flagged, AUROC", "n")))
+  for (x in list(c("queue_lift_design", "queue top 5% unfamiliar rate / base rate (design roles)"), c("queue_lift_pool", "queue top 5% unfamiliar rate / base rate (with the pool's other species)"),
+                 c("nmi", "clusters NMI (test)"), c("ari", "clusters ARI (test)"), c("purity", "artefact against biological clusters, purity"), c("stability", "cluster stability (bootstrap Jaccard)"))) put(x[1], f3(g(Tq, x[2])))
+  for (x in list(c("strip_sound_f1", "Western Ghats strip, sound macro-F1"), c("strip_photo_f1", "Western Ghats strip, photo macro-F1"), c("strip_fused_f1", "Western Ghats strip, fused macro-F1"),
+                 c("strip_fused_right", "Western Ghats strip, fused right among those named"), c("strip_fused_named", "Western Ghats strip, fused named known"))) put(x[1], f3(g(Tg, x[2], pre = TRUE)))
+  put("strip_n", fmt(g(Tg, "Western Ghats strip, fused macro-F1", "n", pre = TRUE)))
+  if (!is.null(Tg)) put("strip_species", sub("^.*\\(([0-9]+) species\\).*$", "\\1", Tg[startsWith(metric, "Western Ghats strip, fused macro-F1"), metric][1]))
+  put("temporal_old", f3(g(Tt, "macro-F1, head trained on recordings made before 2022"))); put("temporal_all", f3(g(Tt, "macro-F1, head trained on the whole random training split")))
+  put("temporal_ratio", f3(g(Tt, "before-2022 head against the random-split head"))); put("temporal_n", fmt(g(Tt, "before-2022 head against the random-split head", "n")))
+  tw <- rdl("temporal_why.csv")
+  if (!is.null(tw)) { S <- tw[, .(a = mean(f1_all), s = mean(f1_shared)), by = head]; b <- S[head == "made before 2022"]; dd <- S[head == "random draw of the same size"]; w <- S[head == "whole random training split"]
+    if (nrow(b) && nrow(dd) && nrow(w)) { put("why_size_share", sprintf("%.0f%%", 100 * (w$a - dd$a) / (w$a - b$a))); put("why_shared_gap", f3(dd$s - b$s)) } }
+  H <- rdl("habitat_test.csv"); if (!is.null(H)) { put("habitat_n", nrow(H)); put("habitat_median", f3(median(H$test_auc))); put("habitat_min", f3(min(H$test_auc))) }
+  De <- rdl("dets_eval.csv")
+  if (!is.null(De)) { d1 <- De[split == "test" & !is.na(box_ap50)]; if (nrow(d1)) { put("finder_ap50", f3(d1$box_ap50[nrow(d1)])); put("kruger_empty_auroc", f3(d1$kruger_empty_auroc[nrow(d1)])) } }
+  Wl <- last_speed()
+  if (!is.null(Wl) && nrow(Wl)) { for (k in unique(Wl$kind)) { put(paste0("speed_", k, "_median"), sprintf("%.2f", median(Wl[kind == k, secs]))); put(paste0("speed_", k, "_max"), sprintf("%.2f", max(Wl[kind == k, secs]))) }
+    put("speed_threads", Wl$threads[1]); nw <- c("one", "two", "three", "four")[Wl$threads[1]]
+    put("speed_threads_words", sprintf("%s CPU thread%s", if (is.na(nw)) Wl$threads[1] else nw, if (Wl$threads[1] == 1) "" else "s")) }
+  E <- rdl("ensemble_decision.csv"); if (!is.null(E)) { E <- E[.N]; put("ens_one", f3(E$val_macro_f1_one)); put("ens_five", f3(E$val_macro_f1_five)); put("ens_max_s", sprintf("%.2f", E$sound_max_s)) }
+  S5 <- rdl(sprintf("test_seeds_fused_sound_tune_%s_sx_photo_crops_0_1_both_sx_sx.csv", SND)); if (!is.null(S5)) { r <- S5[metric == "fused macro-F1"]; if (nrow(r)) { put("seeds_fused_lo", f3(r$lowest)); put("seeds_fused_hi", f3(r$highest)) } }
+  C5 <- rdl("test_seeds_camera_crops_0_3_both_sx.csv"); if (!is.null(C5)) { r <- C5[metric == "camera macro-F1"]; if (nrow(r)) { put("seeds_camera_lo", f3(r$lowest)); put("seeds_camera_hi", f3(r$highest)) } }
+  Fu <- rdl("fusion.csv"); if (!is.null(Fu)) { Fu <- Fu[tag == FT]; if (nrow(Fu)) { Fu <- Fu[.N]; put("val_fused", f3(Fu$val_f1_fused)); put("val_ds", f3(Fu$val_f1_ds)); put("val_noplace", f3(Fu$val_f1_noplace)) } }
+  Hd <- rdl("heads.csv")
+  if (!is.null(Hd)) { Hd <- Hd[tag %in% c(ST, PT, CT)][, .SD[.N], by = tag]
+    for (j in 1:3) { r <- Hd[tag == c(ST, PT, CT)[j]]; k <- c("sound", "photo", "camera")[j]; if (nrow(r)) { put(paste0("val_", k, "_f1"), f3(r$val_macro_f1)); put(paste0("nov_", k), r$nov_score) } } }
+  Ts <- rdl("tests.csv"); if (!is.null(Ts)) { Ts <- Ts[only != "all", .SD[.N], by = only]; put("tests_line", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = ", ")) }
+  TR <- rdl("test_reads.csv"); if (!is.null(TR)) put("n_test_reads", nrow(TR))
+  ## the 12th-hour discovery measures (docs/PLAN_12TH_HOUR.md), from the app's copies: version 1 fixed by the plan, version 2 chosen on batch 1 alone (amendment 4)
+  AD <- file.path(ROOT, "app", "data"); rda <- function(f) { f <- file.path(AD, f); if (file.exists(f)) fread(f) else NULL }
+  for (v in c("v1", "v2")) { Dm <- rda(sprintf("discover_metrics_%s.csv", v)); if (is.null(Dm)) next
+    gd <- function(m, col = "est") g(Dm, m, col, pre = TRUE); k <- function(x) paste0("dis_", x, "_", v)
+    put(k("reid"), f3(gd("re-identification precision"))); put(k("reid_n"), fmt(gd("re-identification precision", "n"))); put(k("recall"), f3(gd("re-identification recall")))
+    pn <- gd("batch-1 entries whose members", "n"); put(k("pure"), sprintf("%d of %d", as.integer(round(gd("batch-1 entries whose members") * pn)), as.integer(pn)))
+    put(k("nmi"), f3(gd("entries found in batch 2: NMI"))); put(k("nmi_n"), fmt(gd("entries found in batch 2: NMI", "n")))
+    put(k("cross"), f3(gd("cross-modal:"))); put(k("cross_n"), fmt(gd("cross-modal:", "n")))
+    put(k("reassessed"), sprintf("%d of %d", as.integer(gd("batch-1 candidates reassessed")), as.integer(gd("batch-1 candidates reassessed", "n"))))
+    Rg <- if (v == "v1") rda("registry_v1.csv") else { r2 <- rda("registry_v2.csv"); if (is.null(r2)) rda("registry.csv") else r2 }
+    if (!is.null(Rg)) { put(k("entries"), nrow(Rg)); put(k("entries_b1"), Rg[found_in == 1, .N]); put(k("entries_b2"), Rg[found_in == 2, .N]) } }
+  Dm <- rda("discover_metrics_v2.csv"); if (is.null(Dm)) Dm <- rda("discover_metrics.csv")
+  if (!is.null(Dm)) { gd <- function(m, col = "est") g(Dm, m, col, pre = TRUE)
+    put("dis_var_prec", f3(gd("variant flag precision"))); put("dis_var_n", fmt(gd("variant flag precision", "n"))); put("dis_var_recall", pc(gd("variant flag recall")))
+    put("dis_f1_before", f3(gd("known species, named-species macro-F1 before"))); put("dis_f1_after", f3(gd("known species, named-species macro-F1 after"))); put("dis_f1_n", fmt(gd("known species, named-species macro-F1 after", "n")))
+    for (x in list(c("dis_wind", "wind routed"), c("dis_rain", "rain and storms routed"), c("dis_human", "human-made routed"), c("dis_animal", "animal sounds kept out"))) { put(x[1], pc(gd(x[2]))); put(paste0(x[1], "_n"), fmt(gd(x[2], "n"))) }
+    for (x in list(c("dis_top_all", "top-1 accuracy with every source"), c("dis_top_nophoto", "top-1 accuracy with the photo missing"), c("dis_top_nosound", "top-1 accuracy with the sound missing"),
+                   c("dis_top_noplace", "top-1 accuracy with the place missing"), c("dis_top_sound", "top-1 accuracy with the sound alone"))) put(x[1], f3(gd(x[2])))
+    put("dis_top_n", fmt(gd("top-1 accuracy with every source", "n")))
+    put("dis_corrected", pc(gd("new evidence: sound-only answers corrected"))); put("dis_made_wrong", sprintf("%.1f%%", 100 * gd("new evidence: sound-only answers made wrong"))) }
+  put("n_items", fmt(nrow(U))); put("n_known_species", SP[role == "known", .N]); put("n_heldout_species", SP[role == "heldout", .N]); put("n_camera_classes", U[source %in% CAMS & role == "known", uniqueN(label)])
+  unlist(d) }
+
+if (verb %in% c("results", "all")) {
+  src <- function(f) c("", sprintf("Source: %s", rel(f)), "")
+  mt <- function(f) { if (!file.exists(f)) return(c("Not read yet.", "")); D <- fread(f)
+    for (c in c("lo", "hi", "n")) if (!(c %in% names(D))) D[, (c) := NA]
+    D <- D[, .(Measure = metric, Estimate = f3(est), `95% CI` = fifelse(is.na(lo), "", paste(f3(lo), "to", f3(hi))), Bar = fcoalesce(as.character(bar), ""),
+               Met = fcase(pass %in% TRUE, "yes", pass %in% FALSE, "no", default = ""), n = fifelse(is.na(n), "", fmt(as.integer(n))))]
+    c(md_table(D), src(f)) }
+  st <- function(f) { if (!file.exists(f)) return(c("Not read yet.", "")); D <- fread(f)
+    c(md_table(D[, .(Measure = metric, Seeds = seeds, Mean = f3(mean), SD = f3(sd), Lowest = f3(lowest), Highest = f3(highest), Bar = bar, Met = fifelse(pass %in% TRUE, "yes", "no"))]), src(f)) }
+  L <- c("# Results", "",
+         "Every number on this page is read from a log that a step of the pipeline wrote; the file is named under each table, and R/cs_docs.R writes the page. Validation numbers chose the settings. Test numbers were read once per frozen model, each read logged in logs/test_reads.csv, under docs/ANALYSIS_PLAN version 9.0.md.", "",
+         "## Test reading: the shipped models (seed 2026)", "", "### Species: the joined answer (sound, photo and place)", "", mt(file.path(LG, paste0("test_", FT, ".csv"))),
+         "### Camera traps", "", mt(file.path(LG, paste0("test_", CT, ".csv"))),
+         "### Five seeds (2026 to 2030): heads, calibration draws and conformal thresholds repeated", "", "Joined answer:", "", st(file.path(LG, sprintf("test_seeds_fused_sound_tune_%s_sx_photo_crops_0_1_both_sx_sx.csv", SND))),
+         "Camera traps:", "", st(file.path(LG, "test_seeds_camera_crops_0_3_both_sx.csv")),
+         "### Review queue and clusters of unfamiliar observations", "", mt(file.path(LG, paste0("test_", QT, ".csv"))),
+         "### Across time and place (plan section 6)", "", mt(file.path(LG, "test_temporal.csv")))
+  tw <- file.path(LG, "temporal_why.csv")
+  if (file.exists(tw)) { Tw <- fread(tw); S <- Tw[, .(Recordings = recordings[1], Species = species[1], Draws = .N, f1a = mean(f1_all), f1s = mean(f1_shared)), by = head]
+    L <- c(L, sprintf("Why the head trained before 2022 falls short, read on the %d validation recordings made from 2023 on (%d species, %d of them heard before 2022; validation only, no test read):", Tw$eval_recordings[1], Tw$eval_species[1], Tw$shared_species[1]), "",
+           md_table(S[, .(Head = head, Recordings = fmt(Recordings), Species, Draws, `Macro-F1, all species` = f3(f1a), `Macro-F1, the species heard before 2022` = f3(f1s))]), src(tw)) }
+  L <- c(L, mt(file.path(LG, "test_geo.csv")))
+  de <- file.path(LG, "dets_eval.csv")
+  if (file.exists(de)) { D <- fread(de)[split == "test"]
+    L <- c(L, "### Animal finder (camera frames)", "", if (nrow(D)) c(md_table(D[, .(`Box score at least` = threshold, Frames = frames, `Hand boxes` = hand_boxes, `Box recall` = f3(box_recall), `Box precision` = f3(box_precision),
+                                                                                    `Count exact` = f3(count_exact), `Count MAE` = f3(count_mae), `Empty Kruger frames, AUROC` = f3(kruger_empty_auroc), `Box AP at IoU 0.5` = f3(box_ap50))]), src(de)) else c("Not read yet.", "")) }
+  ht <- file.path(LG, "habitat_test.csv")
+  if (file.exists(ht)) { H <- fread(ht)
+    L <- c(L, "### Habitat model (held-out records)", "", sprintf("%d species: test AUC median %s, lowest %s (%s), %d of %d at 0.80 or more.", nrow(H), f3(median(H$test_auc)), f3(min(H$test_auc)), H$species[which.min(H$test_auc)], sum(H$test_auc >= 0.80), nrow(H)), src(ht)) }
+  ## validation: what chose the settings
+  hd <- file.path(LG, "heads.csv"); fu <- file.path(LG, "fusion.csv"); ed <- file.path(LG, "ensemble_decision.csv"); nd <- file.path(LG, "novelty_dig.csv")
+  L <- c(L, "## Validation: what chose the settings", "")
+  if (file.exists(hd)) { Hd <- fread(hd); Hd <- Hd[tag %in% c(ST, PT, CT)][, .SD[.N], by = tag]
+    L <- c(L, md_table(Hd[, .(Head = c(setNames(c("sound (fine-tuned network)", "photo (with the animal finder's cut-out)", "camera frames (with the cut-out)"), c(ST, PT, CT)))[tag], Classes = classes, `Macro-F1` = f3(val_macro_f1),
+                              Temperature = f3(temperature), `Novelty score picked` = nov_score, `Known called unfamiliar` = f3(val_unfam_known), `Stand-ins called unfamiliar` = f3(val_unfam_new))]), src(hd)) }
+  if (file.exists(fu)) { Fu <- fread(fu)[tag == FT][.N]
+    if (nrow(Fu)) L <- c(L, sprintf(paste("Joined answer on validation: macro-F1 %s over %s observations; on the %s with both a recording and a photo %s, against %s by sound alone and %s by photo alone; %s without the place prior.",
+                                          "Joining rule kept: %s (Dempster-Shafer %s). Expected calibration error %s; conformal coverage %s against 0.95. Stand-ins (species held out of training) flagged with AUROC %s by the novelty gate (%s by the class-wise gate); called unfamiliar: %s of known observations, %s of stand-ins."),
+                                    f3(Fu$val_f1_fused), fmt(Fu$observations), fmt(Fu$paired), f3(Fu$val_f1_paired_fused), f3(Fu$val_f1_paired_sound), f3(Fu$val_f1_paired_photo), f3(Fu$val_f1_noplace),
+                                    if (identical(Fu$rule, "loglinear")) "weighted log-linear pooling" else Fu$rule, f3(Fu$val_f1_ds), f3(Fu$val_ece), f3(Fu$val_coverage),
+                                    f3(Fu$val_novel_auroc), f3(Fu$val_heldout_auroc), f3(Fu$val_unfam_known), f3(Fu$val_unfam_new)), src(fu)) }
+  if (file.exists(ed)) { E <- fread(ed)[.N]
+    L <- c(L, "### Five sound networks together (plan 14.2)", "",
+           sprintf("Validation macro-F1 %s with the five against %s with seed 2026 alone (condition a: %s). On one CPU thread the five took a median %s s, at most %s s, per recording against the 2 s bar (condition b: %s). So %s.",
+                   f3(E$val_macro_f1_five), f3(E$val_macro_f1_one), if (E$a_holds) "met" else "not met", f3(E$sound_median_s), f3(E$sound_max_s), if (E$b_holds) "met" else "not met",
+                   if (E$a_holds && E$b_holds) "the five are used" else "the seed 2026 network stays"), src(ed)) }
+  if (file.exists(nd)) { N <- fread(nd)[enc == paste0("tune:", SND)][, .SD[.N], by = score][order(-val_auroc)]
+    if (nrow(N)) L <- c(L, "### Novelty scores tried on validation (sound, shipped network)", "", md_table(N[, .(Score = score, How = what, AUROC = f3(val_auroc), `FPR at 95% TPR` = f3(val_fpr95), Known = known, `Stand-ins` = stand_ins)]), src(nd)) }
+  ## speed and the automated tests
+  lt <- file.path(LG, "latency.csv"); ts <- file.path(LG, "tests.csv")
+  Wl <- NULL
+  if (file.exists(lt)) { Lt <- fread(lt); last <- max(Lt$time); Wl <- Lt[time == last & warm_up == FALSE]
+    L <- c(L, "## Speed and tests", "", sprintf("Live path on %s, %s CPU thread, %s:", unique(Wl$cpu)[1], unique(Wl$threads)[1], last), "",
+           md_table(Wl[, .(Observations = .N, Median = f3(median(secs)), `95th` = f3(quantile(secs, 0.95, names = FALSE)), Highest = f3(max(secs))), by = .(Kind = kind)]), src(lt)) }
+  if (file.exists(ts)) { Ts <- fread(ts)[, .SD[.N], by = only]
+    L <- c(L, md_table(Ts[, .(Group = only, Run = time, Tests = tests, Pass = pass, Fail = fail, Skipped = skip)]), src(ts)) }
+  miss <- bars_missed()
+  trf <- file.path(LG, "test_reads.csv")
+  if (file.exists(trf)) { TR <- fread(trf); L <- c(L, "## Every reading of the test split", "", md_table(TR[, .(Time = time, What = what, Items = n, Plan = plan)]), src(trf)) }
+  L <- c(L, "## Bars not met", "", if (nrow(miss)) md_table(miss) else "None of the bars read so far is missed.", "")
+  writeLines(L, file.path(DOC, "RESULTS.md"), useBytes = TRUE); say("RESULTS.md: %d lines, %d bars not met", length(L), nrow(miss))
+}
+
+if (verb %in% c("readme", "all")) {
+  ## the README's two marked blocks: the brief's eleven criteria against the test readings, and every bar not met; the words around them are written by hand
+  rf <- file.path(ROOT, "README.md"); R0 <- readLines(rf, warn = FALSE, encoding = "UTF-8")
+  CRIT <- c("Accuracy of known species recognition", "Unknown species detection", "Multimodal data integration", "Acoustic signals and spectrograms", "Noise resilience and uncertainty",
+            "Camera-trap observations", "Clustering of biological patterns and unknown biological clusters", "Explainability and scientific reasoning",
+            "Biodiversity trends and ecological correlations", "Overall functionality and innovation", "Prediction confidence and investigation priorities")
+  TL <- c(f = paste0("test_", FT, ".csv"), c = paste0("test_", CT, ".csv"), q = paste0("test_", QT, ".csv"), g = "test_geo.csv", t = "test_temporal.csv")
+  SN <- c(f = "species test", c = "camera test", q = "queue test", g = "strip test", t = "time test")
+  TD <- lapply(TL, function(f) { f <- file.path(LG, f); if (file.exists(f)) fread(f) else NULL })
+  one <- function(k, m) { D <- TD[[k]]; if (is.null(D)) return(NULL); r <- D[metric == m]; if (!nrow(r)) return(NULL); r <- r[.N]
+    ci <- if (all(c("lo", "hi") %in% names(r)) && !is.na(r$lo)) sprintf(" (95%% CI %s to %s)", f3(r$lo), f3(r$hi)) else ""
+    data.table(Measure = m, Result = paste0(if (grepl(" p$", m)) formatC(r$est, format = "g", digits = 2) else f3(r$est), ci), Bar = fcoalesce(as.character(r$bar), ""),
+               Met = fcase(r$pass %in% TRUE, "yes", r$pass %in% FALSE, "no", default = ""), Source = SN[[k]], File = file.path("logs", TL[[k]])) }
+  add <- function(i, m, r, b, ok, s, f) data.table(Measure = m, Result = r, Bar = b, Met = if (is.na(ok)) "" else if (ok) "yes" else "no", Source = s, File = rel(f), crit = CRIT[i])
+  ## which test measure answers which criterion of the brief, in the brief's order
+  CR <- fread(sep = "|", header = TRUE, colClasses = list(integer = "i", character = c("k", "m")), text = c("i|k|m",
+    "1|f|fused macro-F1", "1|f|worst known-species recall", "1|g|Western Ghats strip, fused macro-F1 (15 species)", "1|g|Western Ghats strip, fused right among those named",
+    "2|f|held-out species flagged, AUROC", "2|f|held-out species, FPR at 95% TPR", "2|f|held-out items given a known label", "2|c|held-out camera classes flagged, AUROC",
+    "3|f|fusion gain over sound alone (paired), points", "3|f|fusion gain permutation p", "3|f|accuracy with photo removed / full", "3|f|accuracy with sound removed / full",
+    "3|f|cross-modal conflicts settled (right or ambiguous)",
+    "4|f|alone macro-F1, sound", "4|g|Western Ghats strip, sound macro-F1 (15 species)",
+    "5|f|worst-quality quartile accuracy / best", "5|f|grade D and E accuracy / grade A", "5|f|Spearman of uncertainty with grade", "5|c|frames called noise, precision",
+    "6|c|camera macro-F1", "6|c|false triggers against animal frames, AUROC",
+    "7|q|clusters NMI (test)", "7|q|clusters ARI (test)", "7|q|artefact against biological clusters, purity", "7|q|cluster stability (bootstrap Jaccard)",
+    "8|f|ambiguous error rate / rest",
+    "9|f|alone macro-F1, place", "9|t|before-2022 head against the random-split head",
+    "11|f|expected calibration error", "11|f|conformal coverage", "11|q|queue top 5% unfamiliar rate / base rate (design roles)",
+    "11|q|queue top 5% unfamiliar rate / base rate (with the pool's other species)"))
+  N <- rbindlist(lapply(seq_len(nrow(CR)), function(j) { x <- one(CR$k[j], CR$m[j]); if (!is.null(x)) x[, crit := CRIT[CR$i[j]]]; x }))
+  de <- file.path(LG, "dets_eval.csv"); ht <- file.path(LG, "habitat_test.csv"); ts <- file.path(LG, "tests.csv")
+  if (file.exists(de)) { Dd <- fread(de)[split == "test" & !is.na(box_ap50)]
+    if (nrow(Dd)) { d <- Dd[.N]; N <- rbind(N, add(6, "animal finder, box AP at IoU 0.5", f3(d$box_ap50), ">= 0.50", d$box_ap50 >= 0.50, "finder test", de),
+                                          add(6, "Kruger frames with no animal told apart from frames with one, AUROC", f3(d$kruger_empty_auroc), "", NA, "finder test", de)) } }
+  if (file.exists(ht)) { H <- fread(ht)
+    N <- rbind(N, add(9, sprintf("habitat model, test AUC over %d species: median (lowest)", nrow(H)), sprintf("%s (%s)", f3(median(H$test_auc)), f3(min(H$test_auc))), "0.80 or more", all(H$test_auc >= 0.80), "habitat test", ht)) }
+  if (file.exists(ts)) { Ts <- fread(ts)[only != "all", .SD[.N], by = only]
+    N <- rbind(N, add(10, "automated tests, last run of each group: passed of run", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = "; "), "all pass", all(Ts$fail == 0), "test suite", ts)) }
+  Wl <- last_speed()
+  if (!is.null(Wl) && nrow(Wl)) { S <- Wl[, .(md = median(secs), hi = max(secs)), by = .(kind, threads)]
+    N <- rbind(N, rbindlist(lapply(seq_len(nrow(S)), function(j) add(10, sprintf("live path, %s: median (slowest) seconds per observation, %d CPU thread%s", S$kind[j], S$threads[j], if (S$threads[j] == 1) "" else "s"),
+                                                                    sprintf("%s (%s)", f3(S$md[j]), f3(S$hi[j])), "2 s or less each", S$hi[j] <= 2, "speed log", file.path(LG, "latency.csv"))))) }
+  N[, o := match(crit, CRIT)]; setorder(N, o); N[, What := fifelse(rowid(crit) == 1L, crit, "")]
+  nb <- N[Met %in% c("yes", "no")]; leg <- unique(N[, .(Source, File)])
+  body <- c("", md_table(N[, .(`What the brief asks` = What, Measure, Result, Bar, Met, Source)]), "",
+            sprintf("%d of the %d measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md.", nb[Met == "yes", .N], nrow(nb)), "",
+            "Sources:", "", sprintf("- %s: %s", leg$Source, leg$File), "")
+  miss <- bars_missed()
+  M <- if (nrow(miss)) sprintf("- %s: %s, against a bar of %s (%s).", miss$Measure, miss$Estimate, miss$Bar, miss$Source) else "- Every bar read so far is met."
+  tw <- file.path(LG, "temporal_why.csv")
+  if (file.exists(tw)) { Tw <- fread(tw); S <- Tw[, .(a = mean(f1_all), s = mean(f1_shared)), by = head]
+    b <- S[head == "made before 2022"]; d <- S[head == "random draw of the same size"]; w <- S[head == "whole random training split"]
+    if (nrow(b) && nrow(d) && nrow(w)) M <- c(M, sprintf("- Why the head trained on recordings made before 2022 falls short, read on validation only: on the %d validation recordings made from 2023 on, it scores a macro-F1 of %s, random draws of the same size %s and the whole random split %s. So %.0f%% of the gap is the smaller training set; on the %d species it heard before 2022 it trails a same-size draw by %s (%s).",
+                                                     Tw$eval_recordings[1], f3(b$a), f3(d$a), f3(w$a), 100 * (w$a - d$a) / (w$a - b$a), Tw$shared_species[1], f3(d$s - b$s), rel(tw))) }
+  ed <- file.path(LG, "ensemble_decision.csv")
+  if (file.exists(ed)) { E <- fread(ed)[.N]
+    if (!(E$a_holds && E$b_holds)) M <- c(M, sprintf("- Five sound networks together reach a validation macro-F1 of %s against %s for one, but take up to %s s per recording against the 2 s bar, so the app runs one (%s).", f3(E$val_macro_f1_five), f3(E$val_macro_f1_one), f3(E$sound_max_s), rel(ed))) }
+  if (!file.exists(file.path(DATA, "meta", "xc_more_get.csv")) && U[role == "unlabelled" & !(wg %in% TRUE), .N] == 0)
+    M <- c(M, "- The unlabelled pool holds the Western Ghats strip alone: the wider South Asian part the plan adds (section 1.2) was never fetched (docs/DATA_CARD.md).")
+  fill <- function(x, tag, body) { a <- grep(sprintf("<!-- %s:start -->", tag), x, fixed = TRUE); b <- grep(sprintf("<!-- %s:end -->", tag), x, fixed = TRUE)
+    if (length(a) != 1 || length(b) != 1 || b <= a) stop(sprintf("README.md needs one <!-- %s:start --> line and one <!-- %s:end --> line after it", tag, tag))
+    c(x[seq_len(a)], body, x[b:length(x)]) }
+  R1 <- fill(fill(R0, "numbers", body), "misses", c("", M, ""))
+  writeLines(R1, rf, useBytes = TRUE)
+  say("README.md: %d lines; %d measures under the brief's criteria, %d of %d with a bar met; %d lines under what did not work", length(R1), nrow(N), nb[Met == "yes", .N], nrow(nb), length(M))
+}
+
+if (verb %in% c("fill", "all")) {
+  ## the hand-written pages: their words from docs/templates, each {{key}} replaced by its number from the logs; a key with no number stops the step
+  dv <- dict(); tp <- list.files(file.path(DOC, "templates"), "\\.md$", full.names = TRUE)
+  for (f in tp) { x <- readLines(f, warn = FALSE, encoding = "UTF-8"); keys <- unique(unlist(regmatches(x, gregexpr("\\{\\{[a-z0-9_]+\\}\\}", x)))); k <- gsub("[{}]", "", keys)
+    bad <- k[!(k %in% names(dv))]; bad <- c(bad, k[k %in% names(dv) & (!nzchar(dv[k]) | dv[k] %in% c("NA", "NaN", "Inf", "-Inf"))])
+    if (length(bad)) stop(sprintf("%s: no number for %s", basename(f), paste(unique(bad), collapse = ", ")))
+    for (j in seq_along(k)) x <- gsub(keys[j], dv[[k[j]]], x, fixed = TRUE)
+    writeLines(x, file.path(DOC, basename(f)), useBytes = TRUE); say("%s: %d lines, %d numbers filled from the logs", basename(f), length(x), length(k)) }
+}
+
+if (verb %in% c("credits", "all")) {
+  lic <- U[, .N, by = .(source, lic)][order(source, -N)]
+  holders <- function(s) { r <- U[source == s & !is.na(rightsholder) & nzchar(rightsholder), unique(rightsholder)]; if (length(r) == 1) sprintf("rights holder %s", r) else sprintf("%s rights holders", fmt(length(r))) }
+  ## every package the code loads (library, requireNamespace or pkg::), with the version installed when this file was written; R's own base packages are left out
+  files <- c(list.files(file.path(ROOT, "R"), "\\.R$", full.names = TRUE), list.files(file.path(ROOT, "app"), "\\.R$", full.names = TRUE))
+  tx <- unlist(lapply(files, readLines, warn = FALSE)); tx <- tx[!grepl("^\\s*#", tx)]
+  a <- sub("^.*\\(\\s*\"?", "", unlist(regmatches(tx, gregexpr("(library|require|requireNamespace)\\(\\s*\"?[A-Za-z][A-Za-z0-9.]*", tx))))
+  b <- unlist(regmatches(tx, gregexpr("[A-Za-z][A-Za-z0-9.]*(?=:::?)", tx, perl = TRUE)))
+  ip <- installed.packages(fields = "Priority"); basep <- rownames(ip)[ip[, "Priority"] %in% "base"]
+  pk <- sort(setdiff(intersect(unique(c(a, b)), rownames(ip)), basep))
+  pv <- data.table(Package = pk, Version = vapply(pk, function(p) as.character(packageVersion(p)), ""))
+  L <- c("# Credits", "", "Canopy Sentinel stands on open data, open models and open software. Thank you to everyone below. This file is written by R/cs_docs.R from the item table and the code itself.", "",
+         "## Data", "")
+  for (s in SRC$source) { q <- lic[source == s]; if (!nrow(q)) next
+    L <- c(L, sprintf("- %s (%s): %s items from %s. Licences: %s%s.", SRC[source == s, name], SRC[source == s, where], fmt(sum(q$N)), holders(s),
+                      if (s == "esc50") "the set itself CC BY-NC 3.0, its source clips " else "", and_list(sprintf("%s (%s)", q$lic, fmt(q$N))))) }
+  L <- c(L, "- WorldClim 2.1 climate and elevation layers (https://www.worldclim.org): free for academic and other non-commercial use; redistribution or commercial use is not allowed without prior permission. The rasters stay out of this repository and the app, which carry only values derived from them.",
+         "- GBIF (https://www.gbif.org): the GBIF Backbone Taxonomy for species keys, the Xeno-canto records and the occurrence counts behind the trend view.", "",
+         "## Pretrained networks", "",
+         "Loaded through the torchvision package for R:", "",
+         "- ResNet-18 with ImageNet weights (model_resnet18): the start of the sound network, which this project trains further on its own recordings, first without labels and then with them.",
+         "- ConvNeXt-Tiny with ImageNet-22k weights (model_convnext_tiny_22k): the picture network.",
+         "- RF-DETR base with COCO weights (model_rfdetr_base): the animal finder for camera frames and photos.", "",
+         "## Software", "", sprintf("R %s.%s, with these packages:", R.version$major, R.version$minor), "",
+         md_table(pv), "",
+         "## Licence", "", "The code is under the MIT licence (LICENSE). The data keep the licences listed above, and the pretrained weights the terms their publishers set.")
+  writeLines(L, file.path(ROOT, "CREDITS.md"), useBytes = TRUE); say("CREDITS.md: %d lines, %d packages", length(L), nrow(pv))
+}

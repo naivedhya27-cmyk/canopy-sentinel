@@ -1,0 +1,14 @@
+metric,est,lo,hi,bar,pass,n,time,camera
+camera macro-F1,0.3574,0.2692,0.3712,>= 0.80,FALSE,599,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+"95% CI half-width, camera macro-F1",0.051,,,<= 0.05,FALSE,,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+worst camera-class recall,0,,,>= 0.50,FALSE,34,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+expected calibration error,0.0278,,,<= 0.05,TRUE,599,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+conformal coverage,0.9349,,,0.93 to 0.97,TRUE,599,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+ambiguous error rate / rest,4.4913,,,>= 2,TRUE,80,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+known frames called unfamiliar (about 0.05 by design),0.0584,,,"",,599,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+held-out camera classes called unfamiliar,0.3577,,,"",,643,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+"held-out camera classes flagged, AUROC",0.87,,,>= 0.90,FALSE,643,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+"held-out camera classes, FPR at 95% TPR",0.3923,,,<= 0.35,FALSE,643,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+held-out frames given a known label,0.21,,,<= 0.10,FALSE,643,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+"false triggers against animal frames, AUROC",0.9869,,,>= 0.95,TRUE,633,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
+"frames called noise, precision",0.8537,,,>= 0.90,FALSE,41,2026-12-19 21:10:38,camera_crops_0_3_both_s2028
