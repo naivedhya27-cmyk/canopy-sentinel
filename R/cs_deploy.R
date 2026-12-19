@@ -1,7 +1,7 @@
 ## cs_deploy.R - Canopy Sentinel on a free host (Posit Connect Cloud's free plan: public GitHub repositories, 4 GB, R 4.0.0 to 4.6.0): the packages the app loads, the live branch (main plus the app's data and media, with app/manifest.json), and the judge test (sessions one after another in headless Chrome, each timed to its first answer on screen, with the server's peak memory)
 ## Use: Rscript R/cs_deploy.R deps                                    the packages app/*.R loads, this machine's version of each and what each needs on Linux -> logs/deploy_deps.csv
 ##      Rscript R/cs_deploy.R live [dir=../canopy-live] [r=4.6.0]     fills the live worktree (made once with: git worktree add ../canopy-live -b live, then git merge main in it): app/data and app/www/media mirrored from this folder, app/manifest.json written for R r= (the host's highest); then, in that worktree: git add -f app/data app/www/media app/manifest.json, commit, push
-##      Rscript R/cs_deploy.R judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081]   n sessions one after another, each timed from opening the page to the first answer on screen, Shiny errors counted; the server's peak memory when it runs on this machine -> logs/judge_sessions.csv
+##      Rscript R/cs_deploy.R judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1]   n sessions one after another, each timed from opening the page to the first answer on screen and then (cam=1) from a click on the camera-frame example to its answer, Shiny errors counted; the server's peak memory when it runs on this machine -> logs/judge_sessions.csv
 ## Not: cs_bundle.R - that builds app/data and app/www/media and serves the app here; this only checks and ships what it built
 suppressPackageStartupMessages({ library(data.table) })
 a <- commandArgs(trailingOnly = TRUE); verb <- if (length(a)) a[1] else ""
@@ -10,7 +10,7 @@ rest <- a[-1]; kv <- grepl("^[a-z_]+=", rest); opt <- list(); for (x in rest[kv]
 me <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
 ROOT <- normalizePath(file.path(dirname(me), ".."), winslash = "/")
 LOGS <- file.path(ROOT, "logs"); dir.create(LOGS, showWarnings = FALSE)
-usage <- function() { cat("Use: cs_deploy.R deps | live [dir=../canopy-live] [r=4.6.0] | judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081]\n"); quit(save = "no", status = 2) }
+usage <- function() { cat("Use: cs_deploy.R deps | live [dir=../canopy-live] [r=4.6.0] | judge [url=http://127.0.0.1:8081] [n=10] [wait=60] [port=8081] [cam=1]\n"); quit(save = "no", status = 2) }
 same_file <- function(x, y) { if (!file.exists(y) || !file.exists(x)) return(FALSE)
   if (grepl("\\.(R|r|csv|txt|md|json)$", x)) identical(readLines(x, warn = FALSE), readLines(y, warn = FALSE))   # git may write text with CRLF on this PC
   else file.size(x) == file.size(y) && identical(unname(tools::md5sum(x)), unname(tools::md5sum(y))) }
@@ -86,27 +86,36 @@ if (verb == "judge") {
     c(unname(m[["rss"]]) / 2^20, if ("peak_wset" %in% names(m)) unname(m[["peak_wset"]]) / 2^20 else NA_real_) }
   JS <- paste0("(function(){var a=document.getElementById('answer');var e=document.querySelectorAll('.shiny-output-error').length;",
                "var v=document.querySelectorAll('.shiny-output-error-validation').length;return JSON.stringify({txt:a?a.innerText.trim().length:-1,err:e-v,",
-               "busy:document.documentElement.classList.contains('shiny-busy')});})()")
-  out <- list()
+               "busy:document.documentElement.classList.contains('shiny-busy'),cam:!!document.querySelector('#spec_card img[alt^=\"The picture\"]')});})()")
+  ## reads the page every quarter second until done(state) holds or wait seconds pass
+  poll <- function(s, t0, done) { st <- NULL
+    repeat { Sys.sleep(0.25); st <- tryCatch(jsonlite::fromJSON(s$Runtime$evaluate(JS)$result$value), error = function(e) NULL); el <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+      if (!is.null(st) && done(st)) return(list(ok = TRUE, st = st, secs = el)); if (el > wait) return(list(ok = FALSE, st = st, secs = el)) } }
+  cam <- !identical(opt$cam, "0"); out <- list()
   for (k in seq_len(n)) {
     s <- ChromoteSession$new(width = 1366, height = 900)
-    t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE); st <- NULL; ok <- FALSE
-    repeat { Sys.sleep(0.25)
-      st <- tryCatch(jsonlite::fromJSON(s$Runtime$evaluate(JS)$result$value), error = function(e) NULL)
-      if (!is.null(st) && st$txt > 20 && !isTRUE(st$busy)) { ok <- TRUE; break }
-      if (as.numeric(difftime(Sys.time(), t0, units = "secs")) > wait) break }
-    secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); mm <- mem()
-    out[[k]] <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), url = url, session = k, secs_to_answer = round(secs, 2), answered = ok,
+    t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE)
+    a1 <- poll(s, t0, function(st) st$txt > 20 && !isTRUE(st$busy))
+    ## then what a judge does next: the camera-frame example, timed from the click to the frame's answer with the finder's picture on screen
+    a2 <- if (cam && a1$ok) { t1 <- Sys.time(); try(s$Runtime$evaluate("document.getElementById('demo_cam').click()"), silent = TRUE)
+      poll(s, t1, function(st) isTRUE(st$cam) && st$txt > 20 && !isTRUE(st$busy)) } else list(ok = NA, st = NULL, secs = NA_real_)
+    st <- if (!is.null(a2$st)) a2$st else a1$st; mm <- mem()
+    out[[k]] <- data.table(time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), url = url, session = k, secs_to_answer = round(a1$secs, 2), answered = a1$ok,
+                           secs_to_camera = round(a2$secs, 2), camera_answered = a2$ok,
                            shiny_errors = if (is.null(st)) NA_integer_ else as.integer(st$err), server_now_mb = round(mm[1], 1), server_peak_mb = round(mm[2], 1))
-    cat(sprintf("session %d: %s in %.2f s, %s Shiny errors, server %s MB (peak %s MB)\n", k, if (ok) "answer on screen" else "NO ANSWER", secs,
+    cat(sprintf("session %d: %s in %.2f s%s, %s Shiny errors, server %s MB (peak %s MB)\n", k, if (a1$ok) "answer on screen" else "NO ANSWER", a1$secs,
+                if (!cam) "" else if (isTRUE(a2$ok)) sprintf("; camera frame answered in %.2f s", a2$secs) else "; camera frame NOT answered",
                 out[[k]]$shiny_errors, out[[k]]$server_now_mb, out[[k]]$server_peak_mb))
     try(s$close(), silent = TRUE)
   }
-  R <- rbindlist(out); f <- file.path(LOGS, "judge_sessions.csv"); fwrite(R, f, append = file.exists(f))
-  pass <- all(R$answered) && max(R$secs_to_answer) <= 10 && sum(R$shiny_errors, na.rm = TRUE) == 0
-  cat(sprintf("RESULT: %s | %d of %d sessions showed the answer; slowest %.2f s, median %.2f s (bar 10 s); Shiny errors %d; server peak %s MB -> %s\n",
-              if (pass) "PASS" else "FAIL", sum(R$answered), n, max(R$secs_to_answer), median(R$secs_to_answer), sum(R$shiny_errors, na.rm = TRUE),
-              if (all(is.na(R$server_peak_mb))) "not read" else max(R$server_peak_mb, na.rm = TRUE), f))
+  R <- rbindlist(out); f <- file.path(LOGS, "judge_sessions.csv"); fwrite(if (file.exists(f)) rbind(fread(f), R, fill = TRUE) else R, f)   # earlier runs kept; a new column fills them with NA
+  cam_ok <- !cam || (all(R$camera_answered %in% TRUE) && max(R$secs_to_camera) <= 10)
+  pass <- all(R$answered) && max(R$secs_to_answer) <= 10 && sum(R$shiny_errors, na.rm = TRUE) == 0 && cam_ok
+  cat(sprintf("RESULT: %s | %d of %d sessions showed the answer; slowest %.2f s, median %.2f s (bar 10 s)%s; Shiny errors %d; server peak %s MB -> %s\n",
+              if (pass) "PASS" else "FAIL", sum(R$answered), n, max(R$secs_to_answer), median(R$secs_to_answer),
+              if (!cam) "" else sprintf("; camera frame answered in %d of %d, slowest %s s, median %s s", sum(R$camera_answered %in% TRUE), n,
+                                         suppressWarnings(round(max(R$secs_to_camera, na.rm = TRUE), 2)), round(median(R$secs_to_camera, na.rm = TRUE), 2)),
+              sum(R$shiny_errors, na.rm = TRUE), if (all(is.na(R$server_peak_mb))) "not read" else max(R$server_peak_mb, na.rm = TRUE), f))
   quit(save = "no", status = if (pass) 0 else 1)
 }
 usage()

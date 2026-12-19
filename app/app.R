@@ -31,10 +31,26 @@ if (!is.null(OBS)) {
   if (!"cluster" %in% names(OBS)) OBS[, cluster := NA_integer_]
 }
 if (file.exists(file.path(APP, "infer.R"))) source(file.path(APP, "infer.R"), local = TRUE)
+## torch takes every core it sees (24 on the laptop; a container sees its host's cores while it may use two): two threads, as on the free host and in the Speed test (CS_THREADS sets another number)
+if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as.integer(Sys.getenv("CS_THREADS", "2"))), na.rm = TRUE))
 ## which live models this build carries: the answer box only promises what is loaded
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
+## no visitor waits while the networks load (10 judge sessions in a row on the laptop: the first answer took 11.9 s, the next nine 1.4 to 2.2 s): a real test-split recording,
+## with its place and month as the opening answer has them, is answered once as the server starts, and a camera frame a few seconds after it is up, so the picture
+## networks are loaded before anyone asks (CS_WARM=0 skips both, CS_WARM=sound skips the frame)
+CS_WARM <- Sys.getenv("CS_WARM", "all")
+warm_one <- function(col, srcs, kind) { snd <- col == "clip"; v <- OBS[[col]]
+  ok <- !is.na(v) & nzchar(v) & OBS$role %in% "known" & OBS$split %in% "test" & OBS$source %in% srcs & (!snd | !is.na(OBS$s_item))
+  ok[ok] <- file.exists(file.path(APP, "www", v[ok])); if (!any(ok)) return(invisible(NULL)); o <- OBS[which(ok)[1]]; f <- file.path(APP, "www", o[[col]])
+  t <- system.time(r <- try(cs_infer(f, tools::file_ext(f), lat = if (snd) o$lat else NA, lon = if (snd) o$lon else NA,
+                                     month = if (snd) suppressWarnings(as.integer(substr(o$date, 6, 7))) else NA, kind = kind), silent = TRUE))[["elapsed"]]
+  message(sprintf("warm-up: one %s answered in %.1f s%s", if (snd) "recording" else "camera frame", t, if (inherits(r, "try-error") || !is.null(r$err)) " (no answer)" else ""))
+  rm(r); invisible(gc(verbose = FALSE)); invisible(NULL) }
+if (live_ok && NROW(OBS) > 0 && CS_WARM != "0") {
+  if (isTRUE(live_have[["sound"]])) warm_one("clip", c("xeno-canto", "inaturalist"), "photo")
+  if (CS_WARM == "all" && isTRUE(live_have[["camera"]])) later::later(function() warm_one("thumb", c("ena24", "kruger"), "camera"), 3) }
 
 ## Okabe-Ito colours (safe for the common colour-vision differences); text stays near black on white for contrast
 VERDICT_COL <- c(known = "#0072B2", ambiguous = "#E69F00", unfamiliar = "#D55E00", noise = "#555555")
@@ -186,6 +202,8 @@ server <- function(input, output, session) {
     need <- if (ext %in% c("jpg", "jpeg", "png")) j$kind else "sound"
     if (!isTRUE(live_have[[need]])) return(list(err = sprintf("The %s model is not in this build yet; loaded now: %s.", LIVE_NAME[[need]], paste(LIVE_NAME[names(live_have)[live_have]], collapse = ", "))))
     t0 <- Sys.time(); out <- tryCatch(cs_infer(f, ext, lat = j$lat, lon = j$lon, month = j$month, kind = j$kind), error = function(e) list(err = conditionMessage(e)))
+    ## torch's tensors are freed only when R collects them, and R does not count their size: collect once the answer is on screen (no one waits for it), so memory falls back between answers
+    session$onFlushed(function() invisible(gc(verbose = FALSE)), once = TRUE)
     out$secs <- as.numeric(difftime(Sys.time(), t0, units = "secs")); out$ex <- j$ex
     ## audit trail: every live answer is kept with the model version, the file's MD5 and the time
     if (is.null(out$err)) { pf <- file.path(RV, "predictions.csv")
