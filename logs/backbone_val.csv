@@ -1,0 +1,7 @@
+time,mod,enc,network,val_macro_f1,lead,lead_lo,lead_hi,weight_decay,grid_val_macro_f1,val_items,classes,train_items,boot,adopt
+2026-12-20 15:40:23,photo,crops:0.1:both,live (ConvNeXt-Tiny 22k),0.5556,0,0,0,1,0.5303 / 0.5303 / 0.5303 / 0.5556,168,40,974,1000,FALSE
+2026-12-20 15:40:25,photo,crops:0.1:both:dinov2_b14,dinov2_b14,0.625,0.0693,0.0156,0.1166,0.1,0.6206 / 0.6206 / 0.6250 / 0.6175,168,40,974,1000,TRUE
+2026-12-20 15:40:26,photo,crops:0.1:both:dinov2_s14,dinov2_s14,0.527,-0.0286,-0.0775,0.0318,0.1,0.5190 / 0.5199 / 0.5270 / 0.5187,168,40,974,1000,FALSE
+2026-12-20 15:41:46,camera,crops:0.3:both,live (ConvNeXt-Tiny 22k),0.3626,0,0,0,1,0.3495 / 0.3495 / 0.3493 / 0.3626,312,57,2035,1000,FALSE
+2026-12-20 15:41:48,camera,crops:0.3:both:dinov2_b14,dinov2_b14,0.3954,0.0328,0.0036,0.0607,0.001,0.3954 / 0.3954 / 0.3954 / 0.3837,312,57,2035,1000,TRUE
+2026-12-20 15:41:50,camera,crops:0.3:both:dinov2_s14,dinov2_s14,0.3718,0.0092,-0.0077,0.0308,1,0.3556 / 0.3556 / 0.3582 / 0.3718,312,57,2035,1000,FALSE

@@ -1,5 +1,5 @@
 ## cs_tests.R - Canopy Sentinel automated tests in one command: the library's maths against hand-worked answers (no data needed), then the data and pipeline guarantees on the real files when they are on disk (split integrity, held-out species never known, licences, one test read per frozen model, live measures equal to the batch rows, app answers well formed, Holm never below the raw p)
-## Use: Rscript R/cs_tests.R [only=maths|data|app] [data=<dir>] [app=<app folder>]   exit status 1 when any test fails; each run adds a line to logs/tests.csv and writes every result to logs/tests_last.csv (the app group also logs logs/bad_inputs.csv and logs/latency.csv)
+## Use: Rscript R/cs_tests.R [only=maths|data|app|mission] [data=<dir>] [app=<app folder>]   exit status 1 when any test fails; each run adds a line to logs/tests.csv and writes every result to logs/tests_last.csv (a one-group run replaces only that group's rows; the mission group also writes logs/mission_checks.csv; the app group also logs logs/bad_inputs.csv and logs/latency.csv)
 ## Not: cs_live.R - that holds the live path to the batch numbers on 20 or more recordings and the app's answers to the pipeline's; these are the quick guarantees anyone reruns after a change
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages({ library(data.table); library(torch) })
@@ -346,8 +346,40 @@ tst("Speed: real recordings, camera frames and photos from the test split each a
   q <- W[, .(n = .N, median = median(secs), p95 = quantile(secs, 0.95, names = FALSE), max = max(secs)), by = kind]
   ok(nrow(W) > 0 && all(W$err == "") && max(W$secs) <= 2, paste(sprintf("%s %d: median %.2f s, 95th %.2f s, max %.2f s", q$kind, q$n, q$median, q$p95, q$max), collapse = "; ")) })
 
+## ================================================================== the 12th-hour mission's three constraints, measured on the code that finds the discoveries and on what it wrote
+tst("Mission constraint 1, no hardcoded predictions: no species name, known or held out, is written in the discovery or clustering code", "mission", function() {
+  if (is.null(I)) return(skip("no item table"))
+  spf <- file.path(DATA, "meta", "species_plan.csv"); sp <- if (file.exists(spf)) fread(spf) else data.table(species = character(), common = character())
+  nm <- unique(trimws(c(sp$species, sp$common, I[source %in% c("ena24", "kruger"), label])))
+  nm <- nm[!is.na(nm) & nchar(nm) >= 4 & !tolower(nm) %in% c("empty", "human", "humans", "vehicle", "person", "other", "unknown", "noise", "rain", "wind", "fire", "water")]
+  fs <- file.path(ROOT, "R", c("cs_discover.R", "cs_triage.R")); fs <- fs[file.exists(fs)]
+  code <- unlist(lapply(fs, function(f) { x <- readLines(f, warn = FALSE, encoding = "UTF-8"); x <- x[!grepl("^\\s*#", x)]; sub("\\s#.*$", "", x) }))
+  hit <- nm[vapply(nm, function(s) any(grepl(paste0("\\b\\Q", s, "\\E\\b"), code, perl = TRUE)), TRUE)]
+  ok(length(fs) == 2 && length(nm) > 0 && !length(hit), sprintf("%d species names looked for in %d lines of code in R/cs_discover.R and R/cs_triage.R: %d found%s", length(nm), length(code), length(hit),
+                                                                 if (length(hit)) paste0(" (", paste(head(hit, 5), collapse = ", "), ")") else "")) })
+tst("Mission constraint 2, every discovery backed by measurable evidence: each registry entry carries its novelty, stability, quality, membership, distance to the nearest known species, recurrence, reliability, priority, size and typical members", "mission", function() {
+  f <- file.path(ROOT, "docs", "UNKNOWN_REGISTRY.csv"); if (!file.exists(f)) return(skip("no registry"))
+  R <- fread(f, colClasses = list(character = "exemplars")); need <- c("novelty", "stability", "quality", "membership", "nearest_ratio", "recurrence", "reliability", "priority", "members")
+  miss <- setdiff(need, names(R)); if (length(miss)) return(ok(FALSE, paste("columns missing:", paste(miss, collapse = ", "))))
+  full <- Reduce(`&`, lapply(need, function(k) !is.na(R[[k]]))) & nzchar(trimws(R$exemplars))
+  ok(nrow(R) > 0 && all(full), sprintf("%d of %d registry entries carry all %d measures and their typical members", sum(full), nrow(R), length(need))) })
+tst("Mission constraint 3, potential and not confirmed: every registry entry is labelled a potential discovery, and no page, report or app text calls an unknown a new or confirmed species", "mission", function() {
+  f <- file.path(ROOT, "docs", "UNKNOWN_REGISTRY.csv"); if (!file.exists(f)) return(skip("no registry"))
+  R <- fread(f); lab <- R$status == "potential discovery, not a confirmed species"
+  pg <- c(file.path(ROOT, c("README.md", "docs/INVESTIGATION_REPORT.md", "docs/JUDGE_QA.md", "docs/RESULTS.md", "docs/MODEL_CARDS.md")), list.files(APP, "\\.R$", full.names = TRUE)); pg <- pg[file.exists(pg)]
+  L <- unlist(lapply(pg, readLines, warn = FALSE, encoding = "UTF-8"))
+  ## a pattern that matches a spoken question (the Ask tab's cue words, joined by |) is what a person says, not what the system shows, and is counted apart
+  cue <- grepl("cue\\s*=|\\|(new|confirmed|novel) species\\||\\|(new|confirmed|novel) species\"", L, perl = TRUE)
+  claim <- grepl("(?i)\\b(new|confirmed|novel) species\\b", L, perl = TRUE) & !cue
+  hedge <- grepl("(?i)potential|not (a |scientifically )?confirmed|unconfirmed|never|candidate|no new species|not .{0,40}new species", L, perl = TRUE)
+  ok(nrow(R) > 0 && all(lab) && !any(claim & !hedge), sprintf("%d of %d entries labelled a potential discovery; %d lines in %d pages and app files name a new or confirmed species, %d of them without saying potential or not confirmed (%d question-matching cue line left apart)",
+                                                         sum(lab), nrow(R), sum(claim), length(pg), sum(claim & !hedge), sum(cue & grepl("(?i)\\b(new|confirmed|novel) species\\b", L, perl = TRUE)))) })
+
 ## ------------------------------------------------------------------ result
-X <- rbindlist(RES); fwrite(X, file.path(LG, "tests_last.csv"))
+X <- rbindlist(RES)
+## a one-group run replaces only that group's rows in tests_last.csv, so the file always holds the latest result of every test
+tl <- file.path(LG, "tests_last.csv"); XL <- if (ONLY != "all" && file.exists(tl)) rbind(fread(tl)[group != ONLY], X, fill = TRUE) else X; fwrite(XL, tl)
+if (any(X$group == "mission")) fwrite(X[group == "mission"], file.path(LG, "mission_checks.csv"))
 np <- sum(X$status == "pass"); nf <- sum(X$status == "fail"); ns <- sum(X$status == "skip"); secs <- round(as.numeric(difftime(Sys.time(), T0, units = "secs")), 1)
 fl <- file.path(LG, "tests.csv"); fwrite(data.table(time = stamp(), only = ONLY, tests = nrow(X), pass = np, fail = nf, skip = ns, secs = secs), fl, append = file.exists(fl))
 cat(sprintf("\nTESTS: %d run, %d pass, %d fail, %d skipped, %.1f s\n", nrow(X), np, nf, ns, secs))

@@ -1,0 +1,5 @@
+net,threads,pictures,px,runs,median_s,max_s,mem_mb,time,cpu,torch
+dinov2_b14,1,2,224,15,1.562,1.6846,582.6,2026-12-20 15:58:17,"Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",0.17.0
+dinov2_b14,2,2,224,15,1.3211,57.1321,582.6,2026-12-20 15:58:17,"Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",0.17.0
+convnext_tiny_22k,1,2,224,15,0.5868,0.615,152.1,2026-12-20 15:58:17,"Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",0.17.0
+convnext_tiny_22k,2,2,224,15,0.3478,0.3992,152.1,2026-12-20 15:58:17,"Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",0.17.0
