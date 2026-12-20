@@ -258,10 +258,15 @@ ask_guide_ui <- function(tab) div(class = "ask-guide", `data-tab` = tab,
     tags$button(type = "button", class = "btn btn-sm btn-outline-success ask-guide-go", "Ask this tab")),
   uiOutput(paste0("guide_log_", ask_slug(tab))))
 ask_guide_sys <- function(tab) paste0("You are the guide built into the ", tab, " tab of Canopy Sentinel, a system that names wildlife species from sound recordings, ",
-  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. A hackathon judge is looking at this tab now. ",
-  "Explain clearly what the tab shows and how to read it, naming the actual items and numbers on the screen. Use only the facts given: what the tab is for, ",
-  "the text now on its screen and the project records. Keep every number exactly as written. Answer in at most five short sentences of plain English, ",
-  "in the first person singular. If the facts do not answer the question, reply exactly: The record does not cover that; the presenter will answer.")
+  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. A hackathon judge who is not a specialist is looking at this tab now. ",
+  "Explain simply what the tab shows and how to read it, naming the main items on the screen. Use only the facts given: what the tab is for, ",
+  "the text now on its screen and the project records. Write for someone with no technical background, in short everyday words. Never use these terms: ",
+  "macro-F1, F1, conformal, calibration, CUSUM, Mann-Kendall, tau, novelty, recurrence, bootstrap, prototype, radius, encoder, embedding, cluster, p-value. ",
+  "Say what they measure instead, for example: a score out of 1 for how well it names species; how often its short list of possible species held the right one; ",
+  "recordings set aside for checking; whether activity rose or fell over the years; a group of similar records; how unlike anything it knows. ",
+  "Give at most two numbers, each exactly as written. Never say a number meets, passes or misses a target unless the screen says so for that same row. ",
+  "Answer in at most four short sentences of plain English, in the first person singular, with no asterisks or other markdown. ",
+  "If the facts do not answer the question, reply exactly: The record does not cover that; the presenter will answer.")
 ## a question about what is on the screen ("what does this number mean", "what is shown here"): the open tab's guide answers it
 ASK_SCREEN <- paste0("\\b(this|these|that|those) (tab|page|screen|chart|table|graph|plot|map|number|numbers|figure|column|columns|row|rows|bar|bars|cluster|clusters|list|value|values|",
   "colou?rs?|points?|dots?|line|lines)\\b|\\bhere\\b|on (the |this )?screen|(we|you|i) (can )?see|\\bshown\\b|\\bshowing\\b")
