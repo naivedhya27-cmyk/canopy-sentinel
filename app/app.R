@@ -94,7 +94,7 @@ ui <- page_navbar(
       card(card_header("Drop a recording or a photo"),
         layout_columns(col_widths = c(6, 6), fill = FALSE,
           div(fileInput("up", "Sound (MP3, WAV, M4A, FLAC, OGG) or picture (JPEG, PNG)", accept = c(".mp3", ".wav", ".m4a", ".flac", ".ogg", ".jpg", ".jpeg", ".png")),
-              radioButtons("kind", "If a picture: what kind", c("Field photo" = "photo", "Camera-trap frame" = "camera"), inline = TRUE),
+              radioButtons("kind", "If a picture: what kind", c("Field photo" = "photo", "Camera-trap frame" = "camera"), selected = "camera", inline = TRUE),
               numericInput("lat", "Latitude (optional)", NA, -90, 90, 0.0001), numericInput("lon", "Longitude (optional)", NA, -180, 180, 0.0001),
               selectInput("month", "Month (optional)", c("not given" = "", setNames(1:12, month.name)), selectize = FALSE), actionButton("go", "Analyse", class = "btn-primary"),
               div(class = "mt-3", p(class = "small mb-1", "No file to hand? Try a real one from the test split:"),
@@ -185,6 +185,8 @@ server <- function(input, output, session) {
   job <- reactiveVal(NULL)
   observeEvent(input$go, { req(input$up)
     job(list(f = input$up$datapath, name = input$up$name, kind = input$kind, lat = input$lat, lon = input$lon, month = suppressWarnings(as.integer(input$month)), ex = NULL)) })
+  ## a new file starts with no place and no month, so the last file's place never leaks into the next answer
+  observeEvent(input$up, { updateNumericInput(session, "lat", value = NA); updateNumericInput(session, "lon", value = NA); updateSelectInput(session, "month", selected = "") }, ignoreInit = TRUE)
   ## a real item from the bundle for a first answer without a file of one's own: a known-species recording (with its place and month) or camera frame from the test split; its archive name is shown after the answer
   demo <- function(snd) { if (!have(OBS)) return(NULL); col <- if (snd) "clip" else "thumb"
     x <- OBS[!is.na(OBS[[col]]) & nzchar(OBS[[col]]) & role == "known" & split == "test"]
