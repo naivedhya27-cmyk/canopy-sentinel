@@ -88,7 +88,7 @@ ui <- page_navbar(
     ## screen readers: the typing box of a searchable list takes its list's label, and the file box says what it holds
     tags$script(HTML("$(document).on('shiny:connected shiny:value shiny:inputchanged', function(){ setTimeout(function(){
       document.querySelectorAll('select.selectized').forEach(function(s){ var l=document.querySelector('label[for=\"'+s.id+'\"]'); var i=document.getElementById(s.id+'-selectized'); if(i && l && !i.getAttribute('aria-label')) i.setAttribute('aria-label', l.textContent.trim()); });
-      document.querySelectorAll('.shiny-input-container input[type=text][readonly]').forEach(function(i){ if(!i.getAttribute('aria-label')) i.setAttribute('aria-label', 'Name of the chosen file'); }); }, 50); });"))),
+      document.querySelectorAll('.shiny-input-container input[type=text][readonly]').forEach(function(i){ if(!i.getAttribute('aria-label')) i.setAttribute('aria-label', 'Name of the chosen file'); }); }, 50); });")), tags$script(src = "pick.js")),
   nav_panel("Analyse",
     layout_columns(col_widths = c(12, 12), fill = FALSE,
       card(card_header("Drop a recording or a photo"),
