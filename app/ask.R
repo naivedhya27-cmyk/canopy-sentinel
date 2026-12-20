@@ -11,6 +11,10 @@ ASK_DIR <- file.path(APP, "ask"); ASK_BANK_F <- file.path(ASK_DIR, "qa_bank.csv"
 ASK_REPO <- normalizePath(file.path(APP, ".."), winslash = "/", mustWork = FALSE); ASK_HEADS <- file.path(ASK_REPO, "R", "cs_heads.R")
 ASK_OLLAMA <- Sys.getenv("CS_OLLAMA", "http://localhost:11434"); ASK_T <- as.numeric(Sys.getenv("CS_ASK_T", "4")); ASK_ENS <- 5L
 ASK_IMP <- new.env(); ASK_IMP$run <- NULL; ASK_IMP$warm <- NULL
+## every sentence heard and what the app did with it, kept on this laptop (ask/heard.csv) so a rehearsal's misses can be found and fixed
+ASK_HEARD_F <- file.path(ASK_DIR, "heard.csv")
+ask_heard <- function(via, q, did, out = "") invisible(try(data.table::fwrite(data.table::data.table(time = format(Sys.time(), "%H:%M:%S"), via = via, heard = trimws(q), did = did,
+  out = substr(gsub("\\s+", " ", paste(out, collapse = " ")), 1, 300)), ASK_HEARD_F, append = file.exists(ASK_HEARD_F)), silent = TRUE))
 ask_live_dir <- function() if (exists("LIVE", envir = ASK_ENV)) get("LIVE", envir = ASK_ENV) else file.path(APP, "models")
 ASK_STOP <- c("the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "is", "are", "was", "were", "be", "been", "it", "its", "this", "that",
   "these", "those", "with", "as", "at", "by", "from", "how", "what", "why", "when", "where", "which", "who", "whom", "do", "does", "did", "you",
@@ -265,7 +269,8 @@ ask_server <- function(input, output, session) {
   observe({ j <- job(); req(j); invalidateLater(400)
     if (j$p$is_alive()) { if (as.numeric(difftime(Sys.time(), j$t0, units = "secs")) > 75) { try(j$p$kill(), silent = TRUE); put(j$i, a = "The local model took too long; the presenter will answer.", pending = FALSE); job(NULL) }; return() }
     a <- tryCatch(j$p$get_result(), error = function(e) "")
-    put(j$i, a = if (nzchar(a)) a else "The local model did not answer; the presenter will answer.", pending = FALSE); job(NULL) })
+    put(j$i, a = if (nzchar(a)) a else "The local model did not answer; the presenter will answer.", pending = FALSE); job(NULL)
+    ask_heard("local model", log()[[j$i]]$q, "answer written by the local model", a) })
   observe({ s <- imp(); req(s); invalidateLater(1000)
     st <- ask_imp_status(s$run)
     if (st$alive) { put(s$i, stage = sprintf("%s (%s)", st$stage, ask_mmss(st$el))); return() }
@@ -285,12 +290,15 @@ ask_server <- function(input, output, session) {
       return(note(q, via, sprintf("Opened Analyse and ran a real %s from the test split, which no model learned from; the answer, its reasons and %s appear there.",
                                   if (x$snd) "bird recording" else "camera-trap frame", if (x$snd) "the recording with its spectrogram" else "the box where the model looked"))) }
     if (x$kind == "tab") { do(list(list(tab = x$tab))); return(note(q, via, ASK_TABS[[x$tab]]$what)) } }
+  last <- function() { L <- log(); if (length(L)) L[[length(L)]] else list(a = "", src = "") }
   handle <- function(q, via) {
-    if (ask_is_improve(q)) { ask_improve(q, via); do(list(list(tab = "Ask"))); return(invisible()) }
-    x <- ask_action(q); if (nzchar(x$kind)) return(ask_act(q, via, x))
+    if (ask_is_improve(q)) { ask_improve(q, via); do(list(list(tab = "Ask"))); return(ask_heard(via, q, "improve", last()$a)) }
+    x <- ask_action(q); if (nzchar(x$kind)) { ask_act(q, via, x); return(ask_heard(via, q, paste0(x$kind, if (!is.null(x$tab)) paste0(":", x$tab) else ""))) }
     if (via == "typed" || ask_is_question(q)) { ask_one(q, via)
       ## the answer stays in the box on every tab, while the app opens the tab that holds its evidence
-      t <- ask_tab_of(q); if (nzchar(t) && !identical(t, cur_tab())) do(list(list(tab = t))) } }
+      t <- ask_tab_of(q); if (nzchar(t) && !identical(t, cur_tab())) do(list(list(tab = t)))
+      e <- last(); return(ask_heard(via, q, paste0("question", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
+    ask_heard(via, q, "heard, no action (not a question or an order)") }
   observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); handle(q, "typed") })
   observeEvent(input$ask_voice, { v <- input$ask_voice; handle(v$q, if (is.null(v$via)) "mic" else v$via) })
   output$ask_log <- renderUI({ L <- log(); if (!length(L)) return(tags$p(class = "text-muted", "Nothing asked yet."))
@@ -304,4 +312,6 @@ ask_server <- function(input, output, session) {
   output$ask_float_body <- renderUI({ L <- log(); if (!length(L)) return(NULL); e <- L[[length(L)]]
     tagList(div(class = "small text-muted", "Canopy Sentinel heard"), div(style = "font-weight:600", e$q), div(style = "white-space:pre-wrap;margin:.3rem 0", e$a),
       if (!is.null(e$stage)) div(class = "small", style = "color:#1a7f37;font-weight:600", e$stage), div(class = "small text-muted", paste0(e$time, ", ", e$heard))) })
+  ## the box starts hidden, and Shiny holds back a hidden output: drawn anyway, so its first answer can open it
+  outputOptions(output, "ask_float_body", suspendWhenHidden = FALSE)
   invisible(NULL) }

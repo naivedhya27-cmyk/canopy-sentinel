@@ -37,7 +37,7 @@ if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
 ## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run,
-## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box
+## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box; each sentence heard, and what was done with it, is logged in ask/heard.csv
 ASK_OK <- tryCatch({ source(file.path(APP, "ask.R"), local = environment()); TRUE }, error = function(e) { message("ask.R: ", conditionMessage(e)); FALSE })
 if (!ASK_OK) { ask_ui <- function() card(card_header("Ask"), p("Not available in this build.")); ask_server <- function(...) NULL }
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
