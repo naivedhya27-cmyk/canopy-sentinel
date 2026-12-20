@@ -12,7 +12,9 @@ ASK_REPO <- normalizePath(file.path(APP, ".."), winslash = "/", mustWork = FALSE
 ASK_OLLAMA <- Sys.getenv("CS_OLLAMA", "http://localhost:11434"); ASK_T <- as.numeric(Sys.getenv("CS_ASK_T", "4")); ASK_ENS <- 5L
 ## Adaption AI (adaptionlabs.ai), the tool the organiser made mandatory on 19 Dec 2026: with a key set (ADAPTION_API_KEY, or the file named by
 ## CS_ADAPTION_KEY_FILE), its hosted model writes the answer from the same records under the same number check; the local model otherwise, then the records alone
-ASK_ADAPTION <- Sys.getenv("CS_ADAPTION_URL", "https://api.prod.adaptionlabs.ai/api/v1"); ASK_ADAPTION_MODEL <- Sys.getenv("CS_ADAPTION_MODEL", "qwen3.5-397b")
+ASK_ADAPTION <- Sys.getenv("CS_ADAPTION_URL", "https://api.prod.adaptionlabs.ai/api/v1"); ASK_ADAPTION_MODEL <- Sys.getenv("CS_ADAPTION_MODEL", "gemma-4-31b-it")
+## why Gemma (probe of 20 Dec 2026, R/o65 in the team's lane): qwen3.5-397b thinks before it answers and spent the whole 900-token budget thinking
+## (status "incomplete", reasoning 900 of 900, no answer), with thinking switched off and at low effort alike; gemma-4-31b-it answers at once
 local({ f <- Sys.getenv("CS_ADAPTION_KEY_FILE"); if (!nzchar(Sys.getenv("ADAPTION_API_KEY")) && nzchar(f) && file.exists(f)) Sys.setenv(ADAPTION_API_KEY = trimws(readLines(f, n = 1L, warn = FALSE))) })
 ASK_IMP <- new.env(); ASK_IMP$run <- NULL; ASK_IMP$warm <- NULL
 ## every sentence heard and what the app did with it, kept on this laptop (ask/heard.csv) so a rehearsal's misses can be found and fixed
@@ -84,8 +86,17 @@ ask_models <- function() tryCatch({
   r <- httr2::req_perform(httr2::req_timeout(httr2::request(paste0(ASK_OLLAMA, "/api/tags")), 2))
   vapply(httr2::resp_body_json(r)$models, function(x) x$name, "") }, error = function(e) character())
 ask_pick_model <- function(m) { p <- m[grepl("^qwen", m, ignore.case = TRUE)]; if (!length(p)) return(""); d <- p[grepl("^qwen-desk", p)]; if (length(d)) d[1] else p[1] }
+## Adaption AI's request is sent with the key as a bearer token: from ADAPTION_API_KEY, or by a sender the team's own runner hands in
+## (options(cs.adaption.perform = function(req) ...)), which adds the key from the team's key store for that one request, so the key never sits in
+## this process's environment, in a file of the repository or in a log
+ask_adaption_ready <- function() nzchar(Sys.getenv("ADAPTION_API_KEY")) || is.function(getOption("cs.adaption.perform"))
+ask_adaption_send <- function(rq) { f <- getOption("cs.adaption.perform")
+  ## Adaption's rate limit (HTTP 429, seen 20 Dec 2026 after 25 questions in a row) and a busy gateway are waited out: up to 5 tries,
+  ## Retry-After when the reply gives one, else 2, 4, 8, 16 s
+  rq <- httr2::req_retry(rq, max_tries = 5, is_transient = function(resp) httr2::resp_status(resp) %in% c(429L, 502L, 503L), backoff = function(i) min(2^i, 20))
+  if (is.function(f)) f(rq) else httr2::req_perform(httr2::req_auth_bearer_token(rq, Sys.getenv("ADAPTION_API_KEY"))) }
 ## the writer of an answer: Adaption AI's hosted model when its key is set (on the public host too), else the local model on this laptop
-ask_backend <- function() if (nzchar(Sys.getenv("ADAPTION_API_KEY"))) list(url = ASK_ADAPTION, model = ASK_ADAPTION_MODEL, who = sprintf("Adaption AI's hosted model %s", ASK_ADAPTION_MODEL)) else {
+ask_backend <- function() if (ask_adaption_ready()) list(url = ASK_ADAPTION, model = ASK_ADAPTION_MODEL, who = sprintf("Adaption AI's hosted model %s", ASK_ADAPTION_MODEL)) else {
   m <- ask_pick_model(ask_models()); list(url = ASK_OLLAMA, model = m, who = sprintf("Local model %s on this laptop", m)) }
 ## what every written answer may lean on: the facts, and the earlier exchanges of the conversation, so a follow-up is answered in their light (his word,
 ## 20 Dec 2026: "even the follow-up questions that are asked, it should have the knowledge of that also ... Should not be some dumb chatbot only")
@@ -110,13 +121,16 @@ ask_compose <- function(url, model, q, ctx, sys, hist = NULL, hint = FALSE) {
                messages = list(list(role = "system", content = sys), list(role = "user", content = msg)))
   ## Adaption AI's Responses API (POST /responses, the key from ADAPTION_API_KEY as a bearer token) takes the same system words as its instructions and the same messages as its input
   ada <- grepl("adaptionlabs", url, fixed = TRUE)
-  go <- function(bd) if (ada) httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::req_auth_bearer_token(httr2::request(paste0(url, "/responses")), Sys.getenv("ADAPTION_API_KEY")),
+  go <- function(bd) if (ada) ask_adaption_send(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/responses")),
       list(model = model, instructions = bd$messages[[1]]$content, input = bd$messages[-1], temperature = 0.1, max_output_tokens = 900)), 90)) else
     httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/chat")), bd), 90))
   ask1 <- function(bd) tryCatch(go(bd), error = function(e) { if (ada) stop(e); bd$think <- NULL; go(bd) })
   said <- function(r) { j <- httr2::resp_body_json(r)
     x <- if (!ada) j$message$content else if (!is.null(j$output_text)) j$output_text else
       paste(unlist(lapply(j$output, function(o) lapply(o$content, function(p) if (identical(p$type, "output_text")) p$text))), collapse = "")
+    ## a reply that stopped before any answer (the budget spent thinking) is an error, never an empty answer read as a decline
+    if (ada && !nzchar(trimws(paste(x, collapse = ""))) && identical(j$status, "incomplete"))
+      stop("Adaption's model stopped before it answered (", if (is.null(j$incomplete_details$reason)) "incomplete" else j$incomplete_details$reason, ")")
     trimws(gsub("(?s)<think>.*?</think>", "", if (is.null(x)) "" else x, perl = TRUE)) }
   a <- said(ask1(body))
   ## a number said must stand in the facts, the earlier answers or the question (as written, rounded as said, as a percentage, or as the gap between

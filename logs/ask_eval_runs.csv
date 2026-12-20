@@ -1,3 +1,6 @@
 time,writer,model,questions,errors,with_numbers,numbers_kept,all_numbers_kept,declined,left_out_per_answer,median_secs
 2026-12-20 17:35:14,local,qwen-desk:latest,2,0,1,1,1,0,0,1.53
 2026-12-20 17:35:46,local,qwen-desk:latest,34,0,32,0.6,0.406,0,0,0.7
+2026-12-20 18:48:30,adaption,qwen3.5-397b,34,0,32,0,0,1,0,12.25
+2026-12-20 18:51:58,adaption,gemma-4-31b-it,34,9,23,0.742,0.565,0,0.04,1.27
+2026-12-20 18:54:23,adaption,gemma-4-31b-it,34,0,32,0.695,0.531,0,0.029,1.15
