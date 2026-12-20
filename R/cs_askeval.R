@@ -1,7 +1,7 @@
 ## cs_askeval.R - the Ask tab's answer writer measured on the project's own questions: each question of the answer bank (app/ask/qa_bank.csv, from docs/JUDGE_QA.md and the run sheet) is answered from its three closest records by one writer (the local model, or Adaption AI's hosted model) under the app's own number check, and scored on the bank answer's numbers kept, the sentences the check left out, the questions declined and the seconds taken
 ## Use: Rscript R/cs_askeval.R [who=local|adaption] [model=<Adaption model id>] [n=<first n questions>]   writes logs/ask_eval_<who>.csv (one row per question) and adds one line to logs/ask_eval_runs.csv; who=adaption needs ADAPTION_API_KEY or CS_ADAPTION_KEY_FILE
 ## Not: the Ask tab itself (app/ask.R); the bank's word-for-word answers need no writer and are not scored here
-here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
+here <- getOption("cs.askeval.here", local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" }))
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(TRUE); kv <- function(k, d = NULL) { a <- grep(paste0("^", k, "="), args, value = TRUE); if (length(a)) sub("^[^=]+=", "", a[1]) else d }
 ROOT <- dirname(here); APP <- file.path(ROOT, "app"); LG <- file.path(ROOT, "logs"); WHO <- kv("who", "local")
@@ -9,7 +9,7 @@ if (!WHO %in% c("local", "adaption")) stop("who= is local or adaption")
 source(file.path(APP, "ask.R"))
 B <- ask_load(); n <- min(as.integer(kv("n", nrow(B))), nrow(B)); Q <- B[seq_len(n)]
 bk <- if (WHO == "adaption") {
-  if (!nzchar(Sys.getenv("ADAPTION_API_KEY"))) stop("no Adaption key: set ADAPTION_API_KEY, or CS_ADAPTION_KEY_FILE to the file that holds it")
+  if (!ask_adaption_ready()) stop("no Adaption key: set ADAPTION_API_KEY, or CS_ADAPTION_KEY_FILE to the file that holds it, or hand in a sender (options(cs.adaption.perform =))")
   list(url = ASK_ADAPTION, model = kv("model", ASK_ADAPTION_MODEL))
 } else { m <- ask_pick_model(ask_models()); if (!nzchar(m)) stop("no local model answers at ", ASK_OLLAMA); list(url = ASK_OLLAMA, model = m) }
 num <- function(s) unique(regmatches(s, gregexpr("[0-9]+(?:[.,][0-9]+)*", s, perl = TRUE))[[1]])

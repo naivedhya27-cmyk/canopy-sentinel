@@ -1,0 +1,2 @@
+time,a,b,questions,with_numbers_both,kept_a,kept_b,diff,ci_low,ci_high,p_signflip,all_kept_a,all_kept_b,b_better,a_better,ties,median_secs_a,median_secs_b
+2026-12-20 18:58:27,local,adaption,34,32,0.6,0.695,0.095,-0.069,0.244,0.248,0.406,0.531,16,5,11,0.7,1.15
