@@ -80,20 +80,75 @@ ask_models <- function() tryCatch({
   r <- httr2::req_perform(httr2::req_timeout(httr2::request(paste0(ASK_OLLAMA, "/api/tags")), 2))
   vapply(httr2::resp_body_json(r)$models, function(x) x$name, "") }, error = function(e) character())
 ask_pick_model <- function(m) { p <- m[grepl("^qwen", m, ignore.case = TRUE)]; if (!length(p)) return(""); d <- p[grepl("^qwen-desk", p)]; if (length(d)) d[1] else p[1] }
+## what every written answer may lean on: the facts, and the earlier exchanges of the conversation, so a follow-up is answered in their light (his word,
+## 20 Dec 2026: "even the follow-up questions that are asked, it should have the knowledge of that also ... Should not be some dumb chatbot only")
+ASK_FU_SYS <- paste("Earlier questions and answers of this conversation, when shown, come before the facts. When the new question follows on from them",
+  "(it, that, why, what about, is that good, tell me more), answer it in their light and add what the facts say rather than repeating the earlier answer;",
+  "otherwise answer the new question on its own. When asked why, give the reason the facts state; if they state none, say so in one sentence and give the closest fact.",
+  "When asked whether a number is good, answer from a comparison the facts give, such as a target, a baseline or chance, and name that comparison.",
+  "Compare two numbers only when the facts give both, and check which is larger before saying so (a time of 1.5 s is inside a 2 s limit; a score of 0.85",
+  "is below a 0.90 target). Never call a number by another measure's name: an AUROC is not an accuracy.")
 ASK_SYS <- paste("You answer a hackathon judge's question about Canopy Sentinel, a system that names wildlife species from sound recordings,",
-  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. Use only the facts given. Keep every number exactly as",
-  "written. Answer in at most four short sentences of plain English, in the first person singular. If the facts do not answer the question,",
-  "reply exactly: The record does not cover that; the presenter will answer.")
-ask_compose <- function(url, model, q, ctx, sys) {
+  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. Use only the facts given and the earlier answers shown.", ASK_FU_SYS,
+  "Keep every number exactly as written. Answer in at most four short sentences of plain English, in the first person singular. If the facts do not answer",
+  "the question, reply exactly: The record does not cover that; the presenter will answer.")
+## hist: the earlier exchanges, oldest first, each list(q, a); hint: the question leans on the last answer ("why?", "is that good?")
+ask_compose <- function(url, model, q, ctx, sys, hist = NULL, hint = FALSE) {
+  past <- if (length(hist)) paste0("Earlier in this conversation, oldest first:\n", paste(vapply(hist, function(h) paste0("Q: ", h$q, "\nA: ", h$a), ""), collapse = "\n\n"), "\n\n") else ""
+  why <- isTRUE(hint) && nzchar(past) && grepl("^\\W*((and|but|so|okay|ok)\\W+)*why\\b", tolower(q))
+  note <- if (why) "This question asks the reason for the last answer above: give the reason the facts state; if they state none, begin with: The record gives no reason. Then give the closest fact.\n" else
+    if (isTRUE(hint) && nzchar(past)) "This question follows on from the last answer above.\n" else ""
+  msg <- paste0(past, "Facts:\n", ctx, "\n\n", note, "Question: ", q)
   body <- list(model = model, stream = FALSE, think = FALSE, keep_alive = "2h", options = list(temperature = 0.1, num_predict = 220),
-               messages = list(list(role = "system", content = sys), list(role = "user", content = paste0("Facts:\n", ctx, "\n\nQuestion: ", q))))
+               messages = list(list(role = "system", content = sys), list(role = "user", content = msg)))
   go <- function(bd) httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/chat")), bd), 90))
-  r <- tryCatch(go(body), error = function(e) { bd <- body; bd$think <- NULL; go(bd) })
-  a <- httr2::resp_body_json(r)$message$content; if (is.null(a)) a <- ""
-  trimws(gsub("(?s)<think>.*?</think>", "", a, perl = TRUE)) }
+  ask1 <- function(bd) tryCatch(go(bd), error = function(e) { bd$think <- NULL; go(bd) })
+  said <- function(r) { x <- httr2::resp_body_json(r)$message$content; trimws(gsub("(?s)<think>.*?</think>", "", if (is.null(x)) "" else x, perl = TRUE)) }
+  a <- said(ask1(body))
+  ## a number said must stand in the facts, the earlier answers or the question (as written, rounded as said, as a percentage, or as the gap between
+  ## two of them), and a comparison of two numbers said must hold: a sentence that fails is left out. When none is left, the model is told why and asked once more.
+  W <- c(one = 1, two = 2, three = 3, four = 4, five = 5, six = 6, seven = 7, eight = 8, nine = 9, ten = 10, eleven = 11, twelve = 12, twenty = 20, hundred = 100)
+  num <- function(s) regmatches(s, gregexpr("[0-9]+(?:[.,][0-9]+)*", s, perl = TRUE))[[1]]
+  val <- function(x) suppressWarnings(as.numeric(gsub(",", "", x)))
+  src <- paste(ctx, past, q); sv <- c(val(num(src)), unname(W[intersect(names(W), tolower(regmatches(src, gregexpr("[A-Za-z]+", src))[[1]]))]))
+  sv <- unique(sv[!is.na(sv)]); gaps <- if (length(sv) > 1 && length(sv) <= 80) abs(outer(sv, sv, "-")) else numeric()
+  near <- function(x, v) any(abs(x - v) < 1e-9)
+  bears <- function(x) { v <- val(x); if (is.na(v)) return(TRUE); d <- if (grepl(".", x, fixed = TRUE)) nchar(sub("^[^.]*\\.", "", x)) else 0L
+    near(sv, v) || near(round(sv, d), v) || near(round(100 * sv, d), v) || near(round(sv / 100, max(d, 2L)), v) || (d > 0 && length(gaps) > 0 && near(round(gaps, d), v)) }
+  holds <- function(s) { t <- gsub("\\b[A-Za-z]+-?[0-9]+\\b|\\b[0-9]+(st|nd|rd|th)\\b", " ", s, perl = TRUE)
+    m <- regmatches(t, regexec("([0-9]+(?:\\.[0-9]+)?)[^0-9]*?\\b(higher|greater|more|above|exceeds?|exceeding|better|beats?|outperforms?|lower|less|below|worse|smaller|fewer)\\b[^0-9]*?([0-9]+(?:\\.[0-9]+)?)", t, perl = TRUE))[[1]]
+    if (length(m) != 4) return(TRUE); x <- as.numeric(m[2]); y <- as.numeric(m[4]); up <- grepl("^(higher|greater|more|above|exceed|better|beat|outperform)", m[3])
+    is.na(x) || is.na(y) || x == y || up == (x > y) }
+  keep <- function(a) { ss <- trimws(unlist(strsplit(a, "(?<=[.!?])\\s+", perl = TRUE))); ss <- ss[nzchar(ss)]
+    ok <- vapply(ss, function(s) all(vapply(num(s), bears, TRUE)) && holds(s), TRUE, USE.NAMES = FALSE); list(out = paste(ss[ok], collapse = " "), drop = ss[!ok]) }
+  k <- keep(a)
+  if (!nzchar(k$out) && length(k$drop)) {
+    b2 <- body; b2$messages <- c(body$messages, list(list(role = "assistant", content = a), list(role = "user", content = paste(
+      "That answer gave a number the facts do not give, or compared two numbers the wrong way round. Answer again in at most three short sentences,",
+      "with every number exactly as written in the facts or the earlier answers, and before saying one number is higher or lower than another, check it."))))
+    a2 <- tryCatch(said(ask1(b2)), error = function(e) ""); k2 <- keep(a2); k <- list(out = k2$out, drop = c(k$drop, k2$drop)) }
+  structure(k$out, dropped = k$drop) }
 ask_warm <- function(url, model) { try(httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/generate")),
   list(model = model, prompt = "", keep_alive = "2h")), 120)), silent = TRUE); TRUE }
 ask_ctx <- function(B, ids) paste(sprintf("[%s] %s %s", B$source[ids], B$question[ids], B$answer[ids]), collapse = "\n")
+## a follow-up: level 2 leans on the last answer by its form ("why?", "is that good?", "what about the camera traps?", "and the sound model?", "tell me more");
+## level 1 is a short question that says it, that or they with at most two words of its own ("is it fast?"), a follow-up only when no record fits it alone
+ASK_FU2 <- paste0("^(how come|how so|what about|how about|what else|(is|are|was|were|does|do|did|can|could|would|will|has|have) (that|those|these|they)\\b|",
+  "what (does|do|did) (that|those|these)\\b|what do you mean|meaning\\b|explain (that |it |this |them |those )?(more|further|again|in detail|simply)\\b|",
+  "tell (me|us|them) more|more (detail|details|on (that|this|it)|about (that|this|it))|(can you )?elaborate|go on\\b|in what way|which (one|ones)\\b|",
+  "compared (to|with) what|really\\b|how (sure|certain) are you|how do you know( that)?$|why not\\b|give (me |us |them )?an example|for example|like what|any examples?\\b)")
+## said aloud, only a short follow-up that asks ("why is that", "is that good") is taken; small talk to the judges ("does that make sense?") never is
+ASK_FU_SAY <- "^(why|how|what|which|is|are|was|were|does|do|did|can|could|would|will|has|have|tell (me|us|them) more|explain)\\b"
+ASK_PHATIC <- paste0("^(is|does|did|was|are|can|could) (that|this|it|everything|my screen|my voice|the screen|i|you|we)( all)? ",
+  "(ok|okay|fine|clear|alright|all right|visible|audible|make sense|makes sense|loud enough|hear me|see (it|this|that|my screen))\\b|",
+  "^can you (all )?(hear|see) (me|us|it|this|my screen)|^am i audible|^are you able to (hear|see)")
+ask_followup <- function(s, spoken = FALSE) {
+  s0 <- tolower(trimws(ask_lead(s))); r <- ask_norm1(s); if (!nzchar(r)) return(0L); w <- strsplit(r, " ")[[1]]; n <- length(w)
+  if (spoken && (n > 12 || !grepl(ASK_FU_SAY, r, perl = TRUE) || grepl(ASK_PHATIC, r, perl = TRUE))) return(0L)
+  k <- length(ask_tok(r))
+  if (grepl(ASK_FU2, r, perl = TRUE) || (n <= 4 && grepl("^why\\b", r)) || (grepl("^(and|but|also)\\b", s0) && n <= 8 && k <= 3)) return(2L)
+  if (n <= 8 && k <= 2 && any(w %in% c("it", "its", "that", "those", "these", "they", "them", "this", "there"))) return(1L)
+  0L }
 ASK_QW <- c("what", "how", "why", "when", "where", "which", "who", "whose", "whom", "can", "could", "do", "does", "did", "is", "are", "was", "were",
   "will", "would", "should", "shall", "may", "might", "have", "has", "tell", "explain", "describe", "walk", "suppose", "if", "whats", "hows", "what's", "how's")
 ASK_FILL <- c("so", "and", "but", "okay", "ok", "alright", "right", "now", "then", "also", "um", "uh", "hmm", "sir", "madam", "maam", "ma'am", "mam",
@@ -260,7 +315,7 @@ ask_guide_ui <- function(tab) div(class = "ask-guide", `data-tab` = tab,
 ask_guide_sys <- function(tab) paste0("You are the guide built into the ", tab, " tab of Canopy Sentinel, a system that names wildlife species from sound recordings, ",
   "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. A hackathon judge who is not a specialist is looking at this tab now. ",
   "Explain simply what the tab shows and how to read it, naming the main items on the screen. Use only the facts given: what the tab is for, ",
-  "the text now on its screen and the project records. Write for someone with no technical background, in short everyday words. Never use these terms: ",
+  "the text now on its screen, the project records and the earlier answers shown. ", ASK_FU_SYS, " Write for someone with no technical background, in short everyday words. Never use these terms: ",
   "macro-F1, F1, conformal, calibration, CUSUM, Mann-Kendall, tau, novelty, recurrence, bootstrap, prototype, radius, encoder, embedding, cluster, p-value. ",
   "Say what they measure instead, for example: a score out of 1 for how well it names species; how often its short list of possible species held the right one; ",
   "recordings set aside for checking; whether activity rose or fell over the years; a group of similar records; how unlike anything it knows. ",
@@ -294,19 +349,31 @@ ask_server <- function(input, output, session) {
   ask_heard("page", "", "page opened")
   if (is.null(ASK_IMP$warm) && requireNamespace("callr", quietly = TRUE)) { m0 <- ask_pick_model(ask_models())
     if (nzchar(m0)) ASK_IMP$warm <- callr::r_bg(ask_warm, list(url = ASK_OLLAMA, model = m0), package = FALSE) }
+  ## an exchange worth remembering: an answer, a guide's reading or an improvement run (not a scroll or a tab opened, not a stopped answer)
+  ok_turn <- function(x) !isTRUE(x$pending) && !identical(x$src, "Done on this page") && nzchar(x$a %||% "") && !startsWith(x$a, "Stopped:")
+  turns <- function(L, n) lapply(tail(Filter(ok_turn, L), n), function(x) list(q = x$qm %||% x$q, a = substr(x$a, 1, 600), raw = x$q, id = x$ids %||% x$id))
   ask_one <- function(q, via = "typed") {
     q <- trimws(q); if (nchar(q) < 3) return(invisible())
     j0 <- job(); if (!is.null(j0)) { try(j0$p$kill(), silent = TRUE); put(j0$i, a = "Stopped: a new question came first.", pending = FALSE); job(NULL) }
-    B <- ask_load(); m <- ask_match(B, q); top <- m$top
-    e <- list(q = q, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), id = B$id[top], pending = FALSE)
-    if (m$strong) { e$a <- B$answer[top]; e$src <- sprintf("From the record: %s, \"%s\"", B$source[top], B$question[top]) } else {
-      mod <- ask_pick_model(ask_models()); ids <- head(m$order, 3)
+    ## the conversation so far goes with every written answer; a follow-up is looked up together with the question before it and is never
+    ## answered by repeating a record word for word
+    B <- ask_load(); m <- ask_match(B, q); top <- m$top; H <- turns(log(), 3)
+    lv <- if (length(H)) ask_followup(q) else 0L; fu <- lv == 2L || (lv == 1L && !m$strong); prev <- if (length(H)) H[[length(H)]]$raw else ""
+    e <- list(q = q, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), id = B$id[top], pending = FALSE, fu = lv == 2L)
+    if (m$strong && !fu) { e$a <- B$answer[top]; e$src <- sprintf("From the record: %s, \"%s\"", B$source[top], B$question[top]) } else {
+      mod <- ask_pick_model(ask_models())
+      ## a follow-up keeps the records the answer before it stood on, then what fits the two questions together
+      ids <- if (!fu) head(m$order, 3) else { mf <- ask_match(B, paste(prev, q))$order; pid <- match(head(H[[length(H)]]$id, 2), B$id); pid <- pid[!is.na(pid)]
+        if (lv == 2L) head(unique(c(if (m$strong) top, pid, mf)), 3) else head(unique(c(head(m$order, 2), mf)), 3) }
+      e$ids <- B$id[ids]
       if (nzchar(mod) && requireNamespace("callr", quietly = TRUE)) {
-        e$a <- "Writing an answer from the three closest records..."; e$pending <- TRUE
-        e$src <- sprintf("Local model %s on this laptop, from: %s", mod, paste(B$source[ids], collapse = "; "))
-        p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = q, ctx = ask_ctx(B, ids), sys = ASK_SYS), package = FALSE)
+        e$a <- if (lv == 2L) "Following on from the answer before..." else "Writing an answer from the three closest records..."; e$pending <- TRUE
+        e$src <- sprintf("Local model %s on this laptop, %sfrom: %s", mod, if (lv == 2L) sprintf("following on from \"%s\", ", prev) else if (length(H)) "with the conversation so far, " else "",
+                         paste(B$source[ids], collapse = "; "))
+        p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = q, ctx = ask_ctx(B, ids), sys = ASK_SYS,
+                                                  hist = lapply(H, function(h) h[c("q", "a")]), hint = lv == 2L), package = FALSE)
         job(list(p = p, i = length(log()) + 1, t0 = Sys.time()))
-      } else { e$a <- B$answer[top]; e$src <- sprintf("Closest record, not an exact fit: %s, \"%s\"", B$source[top], B$question[top]) } }
+      } else { e$a <- B$answer[ids[1]]; e$src <- sprintf("Closest record, not an exact fit: %s, \"%s\"", B$source[ids[1]], B$question[ids[1]]) } }
     log(c(log(), list(e))) }
   ask_improve <- function(q, via = "typed") {
     want <- ask_imp_mod(q); note <- ""; mod <- want
@@ -321,7 +388,11 @@ ask_server <- function(input, output, session) {
     log(c(log(), list(e))) }
   observe({ j <- job(); req(j); invalidateLater(400)
     if (j$p$is_alive()) { if (as.numeric(difftime(Sys.time(), j$t0, units = "secs")) > 75) { try(j$p$kill(), silent = TRUE); put(j$i, a = "The local model took too long; the presenter will answer.", pending = FALSE); job(NULL) }; return() }
-    a <- tryCatch(j$p$get_result(), error = function(e) "")
+    a <- tryCatch(j$p$get_result(), error = function(e) ""); dr <- attr(a, "dropped"); a <- as.character(a); if (!length(a)) a <- ""
+    if (length(dr)) ask_heard("guard", log()[[j$i]]$q, "left out: a number or a comparison the record does not bear out", dr)
+    ## nothing left that the facts bear out: the closest record's own words; for a follow-up, the record after the one the last answer stood on
+    if (!nzchar(a)) { e0 <- isolate(log())[[j$i]]; i0 <- e0$ids; i0 <- i0[if (isTRUE(e0$fu) && length(i0) > 1) 2 else 1]
+      k0 <- match(if (length(i0) && !is.na(i0[1])) i0[1] else "", (B0 <- ask_load())$id); if (!is.na(k0)) a <- B0$answer[k0] }
     put(j$i, a = if (nzchar(a)) a else "The local model did not answer; the presenter will answer.", pending = FALSE); job(NULL)
     ask_heard("local model", log()[[j$i]]$q, "answer written by the local model", a) })
   observe({ s <- imp(); req(s); invalidateLater(1000)
@@ -346,7 +417,7 @@ ask_server <- function(input, output, session) {
   ## a question put to a tab's guide: kept in the guide's box (and in the main log unless i is NA), answered when ask.js sends the tab's screen text
   guide_reg <- function(tab, q, via, qm, first = NULL, i = NA_integer_) {
     a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
-    G <- gd(); G[[tab]] <- c(G[[tab]], list(list(q = trimws(q), a = a0, time = format(Sys.time(), "%H:%M"), via = heard_of(via), pending = TRUE))); gd(G)
+    G <- gd(); G[[tab]] <- c(G[[tab]], list(list(q = trimws(q), qm = qm, a = a0, time = format(Sys.time(), "%H:%M"), via = heard_of(via), pending = TRUE))); gd(G)
     id <- sprintf("g%s_%d", format(Sys.time(), "%H%M%S"), sample.int(1e6, 1)); assign(id, list(tab = tab, k = length(G[[tab]]), i = i, q = trimws(q), qm = qm, via = via), envir = GREQ); id }
   guide_ask <- function(tab, q, via, qm = q, before = list(), after = list(), delay = 1600, first = NULL) {
     q <- trimws(q); a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
@@ -354,25 +425,35 @@ ask_server <- function(input, output, session) {
     id <- guide_reg(tab, q, via, qm, first, i)
     do(c(before, list(list(guide = list(tab = tab, id = id), delay = delay)), after)); invisible(id) }
   gfin <- function(r, a, mod = NULL) { G <- gd(); if (length(G[[r$tab]]) >= r$k) { G[[r$tab]][[r$k]]$a <- a; G[[r$tab]][[r$k]]$pending <- FALSE; gd(G) }
-    if (!is.na(r$i)) put(r$i, a = a, pending = FALSE, src = sprintf("The %s tab's guide, from the text on the tab%s", r$tab, if (is.null(mod)) "" else sprintf(" and the project record (local model %s)", mod)))
-    ask_heard("tab guide", r$q, paste(r$tab, "guide answered"), a) }
+    said <- if (isTRUE(r$hint)) sprintf(", following on from \"%s\"", r$prev) else if (isTRUE(r$nh > 0)) ", the conversation so far" else ""
+    if (!is.na(r$i)) put(r$i, a = a, pending = FALSE, src = sprintf("The %s tab's guide, from the text on the tab%s%s", r$tab, said, if (is.null(mod)) "" else sprintf(" and the project record (local model %s)", mod)))
+    ask_heard("tab guide", r$q, paste0(r$tab, " guide answered", if (isTRUE(r$hint)) " a follow-up" else ""), a) }
   guide_start <- function(g) { id <- g$id %||% ""
     if (!nzchar(id) || !exists(id, envir = GREQ, inherits = FALSE)) return(); r <- get(id, envir = GREQ); rm(list = id, envir = GREQ)
     j0 <- gjob(); if (!is.null(j0)) { try(j0$p$kill(), silent = TRUE); gjob(NULL); gfin(j0, "Stopped: a new question came first.") }
-    txt <- substr(as.character(g$text %||% ""), 1, 4000); B <- ask_load(); ids <- head(ask_match(B, paste(r$qm, r$tab))$order, 3)
+    ## the guide knows the conversation: the two exchanges before this question, and its own last reading of this tab (on the tour, say);
+    ## a follow-up ("is that good?") is looked up together with the question it follows
+    L <- log(); H <- turns(if (!is.na(r$i)) L[seq_len(r$i - 1)] else L, 2)
+    own <- Filter(function(x) !x$raw %in% vapply(H, function(h) h$raw, ""), turns(head(gd()[[r$tab]], r$k - 1), 3))
+    H <- c(tail(own, 1), H); hint <- length(H) > 0 && ask_followup(r$q) == 2L; prev <- if (length(H)) H[[length(H)]]$raw else ""
+    txt <- substr(as.character(g$text %||% ""), 1, 4000); B <- ask_load(); ids <- head(ask_match(B, paste(if (hint) prev else "", r$qm, r$tab))$order, 3)
+    if (hint) { pid <- match(head(H[[length(H)]]$id, 1), B$id); if (length(pid) && !is.na(pid)) ids <- head(unique(c(pid, ids)), 3) }
     ctx <- paste0("What the ", r$tab, " tab is for: ", ASK_TABS[[r$tab]]$what, "\n\nText now on the screen of the ", r$tab, " tab:\n",
                   if (nzchar(trimws(txt))) txt else "(nothing readable on the screen yet)", "\n\nProject records:\n", ask_ctx(B, ids),
                   "\n\nTerms, kept apart: a 95% CI (95% interval) is the range in which the true value of that one number is likely to lie, given the size of the test set. ",
                   "A plausible set is the short list of species still possible for one observation; how often it held the right species is a different number. Never join two numbers into one claim.")
     mod <- ask_pick_model(ask_models())
     if (!nzchar(mod) || !requireNamespace("callr", quietly = TRUE)) return(gfin(r, ASK_TABS[[r$tab]]$what))
-    p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = r$qm, ctx = ctx, sys = ask_guide_sys(r$tab)), package = FALSE)
-    gjob(c(r, list(p = p, t0 = Sys.time(), mod = mod))) }
+    p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = r$qm, ctx = ctx, sys = ask_guide_sys(r$tab),
+                                              hist = lapply(H, function(h) h[c("q", "a")]), hint = hint), package = FALSE)
+    gjob(c(r, list(p = p, t0 = Sys.time(), mod = mod, nh = length(H), hint = hint, prev = prev))) }
   ## a fault in one answer never stops the page during a call: it is logged in ask/heard.csv and the presenter answers
   observeEvent(input$ask_guide, tryCatch(guide_start(input$ask_guide), error = function(e) ask_heard("tab guide", "", paste("guide error:", conditionMessage(e)))))
   observe({ j <- gjob(); req(j); invalidateLater(400)
     if (j$p$is_alive()) { if (as.numeric(difftime(Sys.time(), j$t0, units = "secs")) > 60) { try(j$p$kill(), silent = TRUE); gjob(NULL); gfin(j, ASK_TABS[[j$tab]]$what) }; return() }
-    a <- tryCatch(j$p$get_result(), error = function(e) ""); gjob(NULL); gfin(j, if (nzchar(trimws(a))) a else ASK_TABS[[j$tab]]$what, j$mod) })
+    a <- tryCatch(j$p$get_result(), error = function(e) ""); dr <- attr(a, "dropped"); a <- as.character(a); if (!length(a)) a <- ""; gjob(NULL)
+    if (length(dr)) ask_heard("guard", j$q, "left out: a number or a comparison the record does not bear out", dr)
+    gfin(j, if (nzchar(trimws(a))) a else ASK_TABS[[j$tab]]$what, j$mod) })
   observeEvent(input$guide_typed, { g <- input$guide_typed; tb <- g$tab %||% ""; qq <- trimws(g$q %||% "")
     if (nzchar(qq) && tb %in% ASK_GUIDE_TABS) tryCatch({ guide_ask(tb, qq, "typed", delay = 100); ask_heard("typed", qq, paste("asked the", tb, "guide")) },
       error = function(e) ask_heard("typed", qq, paste("guide error:", conditionMessage(e)))) })
@@ -415,17 +496,24 @@ ask_server <- function(input, output, session) {
       did <- vapply(ch$acts, function(y) paste0(y$kind, if (!is.null(y$tab)) paste0(":", y$tab) else if (!is.null(y$dir)) paste0(":", y$dir) else ""), "")
       return(ask_heard(via, q0, paste0("chain: ", paste(did, collapse = " > "), if (nzchar(ch$q)) " > question" else ""), last()$a)) }
     x <- ask_action(q); if (nzchar(x$kind)) { ask_act(q, via, x); return(ask_heard(via, q0, paste0(x$kind, if (!is.null(x$tab)) paste0(":", x$tab) else ""))) }
-    if (via %in% c("typed", "relay") || ask_is_question(q)) {
-      ## a question about a tab, or about what is on the screen, goes to that tab's own guide, which reads the tab before it answers
+    spoken <- !via %in% c("typed", "relay"); said <- Filter(function(x) !identical(x$src, "Done on this page"), log())
+    if (spoken && grepl(ASK_PHATIC, ask_norm1(q), perl = TRUE)) return(ask_heard(via, q0, "heard, small talk to the judges (no action)"))
+    ## a follow-up said aloud is taken even when it is short ("why is that?", "is that good?")
+    fl <- if (length(Filter(ok_turn, said))) ask_followup(q) else 0L
+    if (!spoken || ask_is_question(q) || (fl > 0L && ask_followup(q, spoken = TRUE) > 0L)) {
+      ## a question about a tab, or about what is on the screen, goes to that tab's own guide, which reads the tab before it answers;
+      ## a follow-up goes back to the guide that gave the last answer, unless it names another tab
       ta <- ask_tab_about(q); ct <- cur_tab()
+      if (!nzchar(ta) && fl == 2L && length(said)) { g <- sub("^The (.+?) tab's guide.*$", "\\1", said[[length(said)]]$src %||% ""); tq <- ask_tab_of(q)
+        if (g %in% ASK_GUIDE_TABS && (!nzchar(tq) || identical(tq, g))) ta <- g }
       if (!nzchar(ta) && ct != "Ask" && grepl(ASK_SCREEN, tolower(q), perl = TRUE) && !isTRUE(ask_match(ask_load(), q)$strong)) ta <- ct
       if (nzchar(ta)) { mv <- !identical(ta, ct)
         guide_ask(ta, q, via, qm = q, before = if (mv) list(list(tab = ta, wait = 900)) else list(), delay = if (mv) 1600 else 200, first = if (mv) ASK_TABS[[ta]]$what else NULL)
-        return(ask_heard(via, q0, paste0("question to the ", ta, " guide"))) }
+        return(ask_heard(via, q0, paste0("question to the ", ta, " guide", if (fl == 2L) " (follow-up)" else ""))) }
       ask_one(q, via)
       ## the answer stays in the box on every tab, while the app opens the tab that holds its evidence
       t <- ask_tab_of(q); if (nzchar(t) && !identical(t, cur_tab())) do(list(list(tab = t)))
-      e <- last(); return(ask_heard(via, q0, paste0("question", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
+      e <- last(); return(ask_heard(via, q0, paste0("question", if (isTRUE(e$fu)) " (follow-up)" else "", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
     ask_heard(via, q0, "heard, no action (not a question or an order)") }
   ## an empty Send does nothing (20 Dec rehearsal: empty rows in ask/heard.csv)
   safe <- function(q, via) tryCatch(handle(q, via), error = function(e) { ask_heard(via, q, paste("error:", conditionMessage(e))); note(q, via, "Heard; the presenter will answer this one.") })
