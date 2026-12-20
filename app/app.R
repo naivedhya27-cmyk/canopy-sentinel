@@ -223,7 +223,13 @@ server <- function(input, output, session) {
                  else "The animal finder boxed no animal, person or vehicle at its threshold, so the whole picture is read."))) }
     req(!is.null(r$spec), file.exists(r$spec))
     uri <- paste0("data:image/png;base64,", jsonlite::base64_enc(readBin(r$spec, "raw", file.info(r$spec)$size)))
-    card(card_header("What the model heard"), tags$img(src = uri, alt = "Spectrogram of the uploaded recording with call events boxed", style = "width:100%;height:auto"),
+    ## the recording itself, playable above its spectrogram (her word, 20 Dec 2026: "there is no play button in ... what the model heard")
+    j <- job(); au <- NULL
+    if (!is.null(j$f) && file.exists(j$f) && isTRUE(file.info(j$f)$size <= 15e6)) {
+      mt <- switch(tolower(tools::file_ext(j$name %||% j$f)), wav = "audio/wav", m4a = "audio/mp4", flac = "audio/flac", ogg = "audio/ogg", "audio/mpeg")
+      au <- tags$audio(controls = NA, preload = "auto", style = "width:100%;margin-bottom:.5rem", `aria-label` = "Play the recording the model heard",
+                       src = paste0("data:", mt, ";base64,", jsonlite::base64_enc(readBin(j$f, "raw", file.info(j$f)$size)))) }
+    card(card_header("What the model heard"), au, tags$img(src = uri, alt = "Spectrogram of the uploaded recording with call events boxed", style = "width:100%;height:auto"),
       src_note("Log-mel spectrogram of the upload; orange boxes are the call events the detector found.")) })
   output$answer <- renderUI({
     r <- res(); if (!is.null(r$err)) return(div(class = "alert alert-warning", r$err))
