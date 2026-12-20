@@ -1,5 +1,5 @@
 ## cs_pics.R - Canopy Sentinel picture step: pretrained picture embeddings (ConvNeXt-Tiny, ImageNet-22k) for every camera-trap frame and iNaturalist photo, a blur score per picture, and the ENA24 near-duplicate groups (embedding cosine 0.95 or more, connected components) that its splits are drawn on
-## Use: Rscript R/cs_pics.R probe | embed [model=convnext_tiny_22k] [threads=2] [batch=32] [device=auto] | dups [thr=0.95] | unfail   [data=<dir>]
+## Use: Rscript R/cs_pics.R probe | embed [model=convnext_tiny_22k|dinov2_s14|dinov2_b14] [threads=2] [batch=32] [device=auto] | dups [thr=0.95] | unfail   [data=<dir>]
 ## Not: cs_feats.R - that step reads sound; pictures need a different reader, a pretrained vision network and the duplicate grouping
 suppressPackageStartupMessages({ library(data.table); library(torch); library(torchvision) })
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
@@ -14,12 +14,16 @@ MODEL <- kv("model", "convnext_tiny_22k")
 say <- function(...) cat(sprintf(...), "\n", sep = "")
 
 backbone <- function(name = MODEL) {
+  ## DINOv2 (self-supervised, no label in its training) is read from its published safetensors by cs_vit.R; the torchvision networks come with their own weights
+  if (startsWith(name, "dinov2_")) { z <- c(dinov2_s14 = "small", dinov2_b14 = "base")[[name]]; source(file.path(here, "cs_vit.R"))
+    return(cs_dinov2(z, dir = file.path(DATA, "models", "hf", paste0("facebook__dinov2-", z)))) }
   m <- switch(name, convnext_tiny_22k = model_convnext_tiny_22k(pretrained = TRUE), convnext_tiny_1k = model_convnext_tiny_1k(pretrained = TRUE),
               efficientnet_b0 = model_efficientnet_b0(pretrained = TRUE), resnet50 = model_resnet50(pretrained = TRUE))
   m$eval(); m
 }
 ## the pooled feature vector: the network's last layer before the class scores
 embed_fn <- function(m) {
+  if (inherits(m, "cs_dinov2")) return(function(x) m(x))   # DINOv2: the class token beside the mean patch token
   nm <- names(m$children)
   if ("head" %in% nm) { m$head <- nn_identity(); return(function(x) m(x)) }   # ConvNeXt: pooled, normalised features
   if ("classifier" %in% nm) {
@@ -39,14 +43,22 @@ if (verb == "probe") {
 
 if (verb == "embed") {
   I <- fread(file.path(DATA, "items", "items.csv"))[modality == "picture" & on_disk == TRUE & !(role %in% c("excluded", "unused"))]
-  rows_f <- file.path(FE, sprintf("pics_%s_rows.csv", MODEL)); done <- if (file.exists(rows_f)) fread(rows_f)$item_id else character()
+  rows_f <- file.path(FE, sprintf("pics_%s_rows.csv", MODEL)); fast <- startsWith(MODEL, "dinov2_")
+  ## fresh=yes starts a network's embedding over (never the shipped ConvNeXt one): its shards and rows are set aside first
+  if (kv("fresh", "no") == "yes") { if (MODEL == "convnext_tiny_22k") stop("fresh=yes is refused for the shipped network")
+    old <- c(list.files(FE, sprintf("^pics_%s_\\d+\\.pt$", MODEL), full.names = TRUE), rows_f[file.exists(rows_f)]); say("FRESH: %d earlier files of %s removed", length(old), MODEL); unlink(old) }
+  done <- if (file.exists(rows_f)) fread(rows_f)$item_id else character()
   I <- I[!(item_id %in% done)]; bs <- as.integer(kv("batch", "32"))
   m <- backbone(); f <- embed_fn(m); m$to(device = dev)
   sh <- length(list.files(FE, sprintf("^pics_%s_\\d+\\.pt$", MODEL))); t0 <- Sys.time()
   for (b in split(seq_len(nrow(I)), ceiling(seq_len(nrow(I)) / bs))) {
     xs <- list(); ok <- logical(length(b)); why <- character(length(b)); blur <- rep(NA_real_, length(b)); w0 <- h0 <- rep(NA_integer_, length(b))
     for (j in seq_along(b)) { p <- I$file[b[j]]
-      r <- tryCatch({ im <- magick::image_read(p)[1]; inf <- magick::image_info(im); w0[j] <- inf$width; h0[j] <- inf$height   # the first frame of a multi-frame file
+      r <- tryCatch(if (fast) {   # DINOv2: one reduced-scale decode; size and blur are already on the ConvNeXt rows
+        im <- magick::image_read(p, defines = c("jpeg:size" = sprintf("%dx%d", 2L * CS$img, 2L * CS$img)))[1]; inf <- magick::image_info(im)
+        if (inf$width < 32 || inf$height < 32) stop("picture smaller than 32 px")
+        cs_image_tensor(magick::image_scale(magick::image_convert(im, colorspace = "sRGB"), sprintf("%dx%d!", CS$img, CS$img))) } else {
+        im <- magick::image_read(p)[1]; inf <- magick::image_info(im); w0[j] <- inf$width; h0[j] <- inf$height   # the first frame of a multi-frame file
         if (inf$width < 32 || inf$height < 32) stop("picture smaller than 32 px")
         blur[j] <- cs_blur(p); cs_image_tensor(cs_read_image(p)) }, error = function(e) e)
       if (inherits(r, "error")) why[j] <- substr(conditionMessage(r), 1, 200) else { ok[j] <- TRUE; xs[[length(xs) + 1]] <- r } }

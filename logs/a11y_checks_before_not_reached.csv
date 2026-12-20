@@ -1,0 +1,12 @@
+tab,tag,type,txt
+Analyse,input,radio,photo
+Camera traps,input,radio,day
+Camera traps,input,radio,night
+Unfamiliar,input,radio,reject
+Unfamiliar,input,radio,name
+Discoveries,input,radio,photo
+Discoveries,input,radio,camera
+Discoveries,input,radio,known
+Discoveries,input,radio,reject
+Game,input,radio,""
+Game,input,radio,Hirundinidae

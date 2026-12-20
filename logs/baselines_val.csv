@@ -1,0 +1,11 @@
+time,mod,method,val_macro_f1,val_items,classes,train_items,head_enc,head_weight_decay
+2026-12-20 14:30:20,photo,most common species,3e-04,168,40,974,crops:0.1:both,
+2026-12-20 14:30:20,photo,nearest species mean,0.4931,168,40,974,crops:0.1:both,
+2026-12-20 14:30:20,photo,five nearest neighbours,0.4518,168,40,974,crops:0.1:both,
+2026-12-20 14:30:20,photo,"same probe, whole frame only",0.4506,168,40,974,crops:0.1:both,
+2026-12-20 14:30:20,photo,the head (probe on crops:0.1:both),0.5556,168,40,974,crops:0.1:both,1
+2026-12-20 14:31:31,camera,most common species,2e-04,312,57,2035,crops:0.3:both,
+2026-12-20 14:31:31,camera,nearest species mean,0.2752,312,57,2035,crops:0.3:both,
+2026-12-20 14:31:31,camera,five nearest neighbours,0.3141,312,57,2035,crops:0.3:both,
+2026-12-20 14:31:31,camera,"same probe, whole frame only",0.3445,312,57,2035,crops:0.3:both,
+2026-12-20 14:31:31,camera,the head (probe on crops:0.3:both),0.3626,312,57,2035,crops:0.3:both,1

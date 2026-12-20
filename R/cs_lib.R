@@ -127,6 +127,11 @@ cs_read_image <- function(path, size = CS$img) {
   im <- magick::image_read(path)[1]; im <- magick::image_convert(im, colorspace = "sRGB")   # the first frame of a multi-frame file
   magick::image_scale(im, sprintf("%dx%d!", size, size))
 }
+## the same squared picture, with libjpeg decoding a large frame at a reduced scale first (a 20-megapixel camera-trap frame reads in a fraction of the time); the DINOv2 features are made and served through this reader only
+cs_read_image_fast <- function(path, size = CS$img) {
+  im <- magick::image_read(path, defines = c("jpeg:size" = sprintf("%dx%d", 2L * size, 2L * size)))[1]; im <- magick::image_convert(im, colorspace = "sRGB")
+  magick::image_scale(im, sprintf("%dx%d!", size, size))
+}
 cs_image_tensor <- function(im) {
   a <- as.integer(magick::image_data(im, channels = "rgb"))   # [h, w, 3]
   x <- torch::torch_tensor(aperm(a, c(3, 1, 2)) / 255, dtype = torch::torch_float())

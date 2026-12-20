@@ -1,0 +1,21 @@
+set,colours,vision,min_distance,closest_pair,second_cue,verdict,time
+"verdict colours (known, ambiguous, unfamiliar, noise)",4,normal,15.5,#0072B2 #555555,each verdict is also written in words,pass,2026-12-20 15:01:59
+"verdict colours (known, ambiguous, unfamiliar, noise)",4,protan,14.9,#D55E00 #555555,each verdict is also written in words,pass,2026-12-20 15:01:59
+"verdict colours (known, ambiguous, unfamiliar, noise)",4,deutan,13.1,#E69F00 #D55E00,each verdict is also written in words,pass,2026-12-20 15:01:59
+"verdict colours (known, ambiguous, unfamiliar, noise)",4,tritan,13.9,#0072B2 #555555,each verdict is also written in words,pass,2026-12-20 15:01:59
+map cluster fills,8,normal,24.6,#FF8888 #888800,each marker's pop-up names its cluster,pass,2026-12-20 15:01:59
+map cluster fills,8,protan,13,#FF8888 #888800,each marker's pop-up names its cluster,pass,2026-12-20 15:01:59
+map cluster fills,8,deutan,13,#FF8888 #00CCDD,each marker's pop-up names its cluster,pass,2026-12-20 15:01:59
+map cluster fills,8,tritan,13.4,#888800 #0072B2,each marker's pop-up names its cluster,pass,2026-12-20 15:01:59
+Discoveries plot groups,4,normal,22.6,#3A3A3A #0072B2,each group also has its own marker shape,pass,2026-12-20 15:01:59
+Discoveries plot groups,4,protan,21.9,#0072B2 #D55E00,each group also has its own marker shape,pass,2026-12-20 15:01:59
+Discoveries plot groups,4,deutan,20.5,#BBBBBB #D55E00,each group also has its own marker shape,pass,2026-12-20 15:01:59
+Discoveries plot groups,4,tritan,22.4,#3A3A3A #0072B2,each group also has its own marker shape,pass,2026-12-20 15:01:59
+Unfamiliar plot groups,3,normal,24.1,#BBBBBB #D55E00,legend and hover text name each group,pass,2026-12-20 15:01:59
+Unfamiliar plot groups,3,protan,21.9,#0072B2 #D55E00,legend and hover text name each group,pass,2026-12-20 15:01:59
+Unfamiliar plot groups,3,deutan,20.5,#BBBBBB #D55E00,legend and hover text name each group,pass,2026-12-20 15:01:59
+Unfamiliar plot groups,3,tritan,25.8,#BBBBBB #0072B2,legend and hover text name each group,pass,2026-12-20 15:01:59
+Evidence histogram sides,2,normal,31.2,#0072B2 #D55E00,legend names each side,pass,2026-12-20 15:01:59
+Evidence histogram sides,2,protan,21.9,#0072B2 #D55E00,legend names each side,pass,2026-12-20 15:01:59
+Evidence histogram sides,2,deutan,28.2,#0072B2 #D55E00,legend names each side,pass,2026-12-20 15:01:59
+Evidence histogram sides,2,tritan,30.9,#0072B2 #D55E00,legend names each side,pass,2026-12-20 15:01:59

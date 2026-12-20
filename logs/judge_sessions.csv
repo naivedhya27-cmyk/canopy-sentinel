@@ -71,3 +71,11 @@ time,url,session,secs_to_answer,answered,shiny_errors,server_now_mb,server_peak_
 2026-12-19 23:24:42,http://127.0.0.1:8081,8,1.66,TRUE,0,2927.8,2929.5,2.84,TRUE,linux_t1_malloc
 2026-12-19 23:24:47,http://127.0.0.1:8081,9,1.84,TRUE,0,2790.9,2929.5,2.82,TRUE,linux_t1_malloc
 2026-12-19 23:24:51,http://127.0.0.1:8081,10,1.38,TRUE,0,2790.3,2929.5,2.56,TRUE,linux_t1_malloc
+2026-12-20 14:21:39,http://127.0.0.1:8081,1,3.08,TRUE,0,3963.9,5405.5,3.22,TRUE,first-time-user-laptop
+2026-12-20 14:21:45,http://127.0.0.1:8081,2,2.74,TRUE,0,3996.1,5405.5,2.91,TRUE,first-time-user-laptop
+2026-12-20 14:23:33,http://127.0.0.1:8090,1,8.01,TRUE,0,2990.9,3014.7,3.75,TRUE,live-branch-clean-copy
+2026-12-20 14:23:40,http://127.0.0.1:8090,2,3.7,TRUE,0,3173.8,3174.9,2.65,TRUE,live-branch-clean-copy
+2026-12-20 14:23:46,http://127.0.0.1:8090,3,2.7,TRUE,0,3115.2,3358.6,2.91,TRUE,live-branch-clean-copy
+2026-12-20 15:27:40,http://127.0.0.1:8081,1,2.16,TRUE,0,3983.7,5405.5,2.92,TRUE,after_a11y_protect
+2026-12-20 15:27:47,http://127.0.0.1:8081,2,2.73,TRUE,0,4172.4,5405.5,3.7,TRUE,after_a11y_protect
+2026-12-20 15:27:53,http://127.0.0.1:8081,3,2.64,TRUE,0,4114.6,5405.5,2.66,TRUE,after_a11y_protect
