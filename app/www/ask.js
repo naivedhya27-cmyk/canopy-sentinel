@@ -17,25 +17,36 @@
     Shiny.setInputValue('ask_voice', { q: text, t: Date.now(), via: mode || 'mic' }, { priority: 'event' });
   }
   function SRclass() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
+  var running = false, firstFinal = 0, MAX_HOLD = 6000;
+  function flush() { clearTimeout(timer); var q = heard; heard = ''; firstFinal = 0; if (q.trim()) send(q); }
   function makeRec() {
     var SR = SRclass(), r = new SR(); r.lang = 'en-IN'; r.continuous = true; r.interimResults = true;
+    r.onstart = function () { running = true; };
     r.onresult = function (e) {
-      var interim = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; if (x.isFinal) heard += x[0].transcript + ' '; else interim += x[0].transcript; }
+      var interim = '', fin = false;
+      for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; if (x.isFinal) { heard += x[0].transcript + ' '; fin = true; } else interim += x[0].transcript; }
       live((heard + interim).trim());
-      clearTimeout(timer);
-      if (heard.trim()) timer = setTimeout(function () { var q = heard; heard = ''; send(q); }, QUIET_MS);
+      // a finished sentence goes after a short quiet; a room that never goes quiet (two voices, the call on speakers) still sends it within six seconds
+      if (fin) { if (!firstFinal) firstFinal = Date.now(); clearTimeout(timer); if (Date.now() - firstFinal > MAX_HOLD) flush(); else timer = setTimeout(flush, QUIET_MS); }
     };
-    r.onerror = function (e) { if (e.error !== 'no-speech' && e.error !== 'aborted') status((mode === 'meet' ? 'Meet' : 'Microphone') + ': ' + e.error); };
+    r.onerror = function (e) { if (e.error !== 'no-speech' && e.error !== 'aborted') status((mode === 'meet' ? 'Meet' : 'Microphone') + ': ' + e.error + ', starting again'); };
     r.onend = function () {
-      if (!mode) return;
-      setTimeout(function () {
-        if (!mode || rec !== r) return;
-        try { if (mode === 'meet' && track && track.readyState === 'live') r.start(track); else if (mode === 'mic') r.start(); } catch (err) { }
-      }, 250);
+      running = false; if (heard.trim()) flush(); if (!mode) return;
+      if (document.hidden) status('Paused: Chrome stops hearing in a tab that is off screen. It starts again by itself when Canopy Sentinel is in front (the Meet can stay behind it)');
+      setTimeout(function () { restart(r); }, 250);
     };
     return r;
   }
+  function restart(r) {
+    if (!mode || rec !== r || running || document.hidden) return;
+    try { if (mode === 'meet' && track && track.readyState === 'live') r.start(track); else if (mode === 'mic') r.start(); } catch (err) { }
+  }
+  // a recogniser that stopped (an error, the tab hidden, Chrome's own time limit) is started again within two seconds
+  setInterval(function () { if (mode && rec && !running && !document.hidden) restart(rec); }, 2000);
+  document.addEventListener('visibilitychange', function () {
+    if (!mode || document.hidden) return;
+    status(mode === 'meet' ? 'Hearing the Google Meet: questions are answered, orders are carried out' : 'Hearing the room through the microphone: questions are answered, orders are carried out');
+    if (rec && !running) restart(rec); });
   function stopAll(msg) {
     mode = ''; clearTimeout(timer); heard = '';
     if (rec) { try { rec.abort(); } catch (err) { } rec = null; }
