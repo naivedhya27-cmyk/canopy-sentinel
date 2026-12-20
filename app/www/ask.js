@@ -17,7 +17,14 @@
     Shiny.setInputValue('ask_voice', { q: text, t: Date.now(), via: mode || 'mic' }, { priority: 'event' });
   }
   function SRclass() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
-  var running = false, firstFinal = 0, MAX_HOLD = 6000;
+  var running = false, firstFinal = 0, MAX_HOLD = 6000, meetAn = null, micAn = null, useMix = false, lastErr = '', nres = 0;
+  // what the ears get, every 3 s while listening, to the server (ask/diag.csv): the call's sound level, the microphone's, the mixer and the recogniser
+  function level(an) { if (!an) return -1; try { var a = new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.round(Math.sqrt(s / a.length) * 10000) / 10000; } catch (err) { return -2; } }
+  setInterval(function () {
+    if (!mode || !window.Shiny || !Shiny.setInputValue) return;
+    Shiny.setInputValue('ask_diag', { mode: mode, mix: useMix, actx: actx ? actx.state : '', track: track ? track.readyState : '', meet: level(meetAn), mic: level(micAn), running: running,
+      results: nres, err: lastErr, hidden: document.hidden, chrome: ((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || ''), t: Date.now() }, { priority: 'event' });
+  }, 3000);
   function flush() { clearTimeout(timer); var q = heard; heard = ''; firstFinal = 0; if (q.trim()) send(q); }
   function makeRec() {
     var SR = SRclass(), r = new SR(); r.lang = 'en-IN'; r.continuous = true; r.interimResults = true;
@@ -27,9 +34,9 @@
       for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; if (x.isFinal) { heard += x[0].transcript + ' '; fin = true; } else interim += x[0].transcript; }
       live((heard + interim).trim());
       // a finished sentence goes after a short quiet; a room that never goes quiet (two voices, the call on speakers) still sends it within six seconds
-      if (fin) { if (!firstFinal) firstFinal = Date.now(); clearTimeout(timer); if (Date.now() - firstFinal > MAX_HOLD) flush(); else timer = setTimeout(flush, QUIET_MS); }
+      if (fin) { nres++; if (!firstFinal) firstFinal = Date.now(); clearTimeout(timer); if (Date.now() - firstFinal > MAX_HOLD) flush(); else timer = setTimeout(flush, QUIET_MS); }
     };
-    r.onerror = function (e) { if (e.error !== 'no-speech' && e.error !== 'aborted') status((mode === 'meet' ? 'Meet' : 'Microphone') + ': ' + e.error + ', starting again'); };
+    r.onerror = function (e) { lastErr = e.error + (e.message ? ': ' + e.message : ''); if (e.error !== 'no-speech' && e.error !== 'aborted') status((mode === 'meet' ? 'Meet' : 'Microphone') + ': ' + e.error + ', starting again'); };
     r.onend = function () {
       running = false; if (heard.trim()) flush(); if (!mode) return;
       if (document.hidden) status('Paused: Chrome stops hearing in a tab that is off screen. It starts again by itself when Canopy Sentinel is in front (the Meet can stay behind it)');
@@ -59,6 +66,8 @@
     if (!SRclass()) { status('This browser has no speech recognition: type the question'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { status('This browser cannot share a tab: use the microphone'); return; }
     stopAll('Choose the Google Meet tab and keep Also share tab audio on');
+    // the sound mixer is made at the press itself, so Chrome lets it run (made after the share box closes, it can stay silent: 20 Dec rehearsal)
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { actx = null; }
     var cc = window.CaptureController ? new CaptureController() : null;
     var opts = { video: { displaySurface: 'browser', frameRate: 1 },
       audio: { suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -71,20 +80,29 @@
     if (!track) { stopAll('No sound came with that share: press again, pick the Meet tab and turn on Also share tab audio'); return; }
     var ended = function () { if (mode === 'meet') stopAll('The Meet share ended'); };
     track.onended = ended; stream.getVideoTracks().forEach(function (v) { v.onended = ended; });
-    // the presenter's own voice is not in the Meet tab's sound, so the microphone is mixed in: her requests are heard too
+    // the presenter's own voice is not in the Meet tab's sound, so the microphone is mixed in: his requests are heard too
     var meetTrack = track;
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (err) { mic = null; }
-    try {
-      actx = new (window.AudioContext || window.webkitAudioContext)(); var dest = actx.createMediaStreamDestination();
-      actx.createMediaStreamSource(new MediaStream([meetTrack])).connect(dest);
-      if (mic) actx.createMediaStreamSource(mic).connect(dest);
-      if (actx.state === 'suspended') { try { await actx.resume(); } catch (err) { } }
-      track = dest.stream.getAudioTracks()[0] || meetTrack;
-    } catch (err) { track = meetTrack; }
-    var own = mic ? ' and your own voice' : ' (the microphone was not allowed, so only the call is heard)';
+    useMix = false; meetAn = null; micAn = null;
+    if (actx) {
+      try {
+        if (actx.state !== 'running') { try { await actx.resume(); } catch (err) { } }
+        var dest = actx.createMediaStreamDestination(), ms = actx.createMediaStreamSource(new MediaStream([meetTrack]));
+        meetAn = actx.createAnalyser(); meetAn.fftSize = 2048; ms.connect(meetAn); ms.connect(dest);
+        if (mic) { var mm = actx.createMediaStreamSource(mic); micAn = actx.createAnalyser(); micAn.fftSize = 2048; mm.connect(micAn); mm.connect(dest); }
+        if (actx.state === 'running') { track = dest.stream.getAudioTracks()[0] || meetTrack; useMix = track !== meetTrack; }
+      } catch (err) { lastErr = 'mixer: ' + err.message; }
+    }
+    if (!useMix) track = meetTrack;
+    var own = useMix ? (mic ? ' and your own voice' : ' (the microphone was not allowed, so only the call is heard)') : ' (the call alone: the sound mixer did not start)';
     mode = 'meet'; rec = makeRec();
-    try { rec.start(track); status('Hearing the Google Meet' + own + ': questions are answered, and a request to improve the model starts a run'); }
-    catch (err) { stopAll('This Chrome cannot hear a tab (' + err.message + '): use the microphone with the call on speakers'); return; }
+    try { rec.start(track); status('Hearing the Google Meet' + own + ': questions are answered, orders are carried out'); }
+    catch (err) {
+      lastErr = 'start: ' + err.message;
+      // a Chrome that cannot hear a tab directly hears the room instead: the call on the speakers reaches the microphone
+      try { mode = 'mic'; rec = makeRec(); rec.start(); status('This Chrome cannot hear the tab directly (' + err.message + '): hearing the room instead, keep the call on the speakers'); }
+      catch (e2) { stopAll('Microphone: ' + e2.message); return; }
+    }
     buttons();
   }
   function startMic() {

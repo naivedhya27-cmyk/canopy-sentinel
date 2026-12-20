@@ -300,7 +300,12 @@ ask_server <- function(input, output, session) {
       e <- last(); return(ask_heard(via, q, paste0("question", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
     ask_heard(via, q, "heard, no action (not a question or an order)") }
   observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); handle(q, "typed") })
-  observeEvent(input$ask_voice, { v <- input$ask_voice; handle(v$q, if (is.null(v$via)) "mic" else v$via) })
+  observeEvent(input$ask_voice, { v <- input$ask_voice; if (nzchar(trimws(v$q %||% ""))) handle(v$q, if (is.null(v$via)) "mic" else v$via) })
+  ## the page's ears, every 3 s while listening (ask.js): kept in ask/diag.csv, so a call that is not heard shows why (silent mixer, no call sound, recogniser stopped)
+  observeEvent(input$ask_diag, { d <- input$ask_diag; f <- file.path(ASK_DIR, "diag.csv")
+    try(data.table::fwrite(data.table::data.table(time = format(Sys.time(), "%H:%M:%S"), mode = d$mode %||% "", mix = isTRUE(d$mix), actx = d$actx %||% "", track = d$track %||% "",
+      meet = d$meet %||% NA_real_, mic = d$mic %||% NA_real_, running = isTRUE(d$running), results = d$results %||% NA_integer_, err = d$err %||% "", hidden = isTRUE(d$hidden),
+      chrome = d$chrome %||% ""), f, append = file.exists(f)), silent = TRUE) })
   output$ask_log <- renderUI({ L <- log(); if (!length(L)) return(tags$p(class = "text-muted", "Nothing asked yet."))
     tagList(lapply(rev(seq_along(L)), function(i) { e <- L[[i]]
       div(style = "border-bottom:1px solid #e5e5e5;padding:.6rem 0",
