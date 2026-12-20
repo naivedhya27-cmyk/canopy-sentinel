@@ -129,9 +129,10 @@ if (sys.nframe() == 0L) local({
   if (verb == "check") {
     C <- cs_protect_cats(); rows <- list(); add <- function(view, d, note = "") rows[[length(rows) + 1]] <<- cbind(data.table(view = view), d, data.table(note = note))
     ## 1. every public table with coordinates
-    for (f in c(list.files(AD, "\\.csv$", full.names = TRUE), list.files(DOCS, "\\.csv$", full.names = TRUE))) {
+    for (f in c(list.files(AD, "\\.csv$", full.names = TRUE, recursive = TRUE), list.files(DOCS, "\\.csv$", full.names = TRUE, recursive = TRUE))) {   # sub-folders too (app/data/reviews)
       h <- names(fread(f, nrows = 0)); la <- intersect(c("lat", "latitude", "decimalLatitude"), h)[1]; lo <- intersect(c("lon", "longitude", "decimalLongitude"), h)[1]
-      if (is.na(la) || is.na(lo)) next
+      geo <- grep("(?i)(^|_)(lat|lon|lng|latitude|longitude|coord)", h, perl = TRUE, value = TRUE)   # any other column that could hold a place is named, never passed over in silence
+      if (is.na(la) || is.na(lo)) { if (length(geo)) add(sub(paste0("^", ROOT, "/"), "", f), data.table(threatened_points = NA_integer_, on_grid = NA_integer_, cell_10km = NA_integer_), sprintf("not read as points: place-like columns %s", paste(geo, collapse = ", "))); next }
       D <- fread(f, colClasses = "character"); rel <- sub(paste0("^", ROOT, "/"), "", f)
       if (basename(f) == "grid.csv") { code <- C$code[match(D$species, C$name)]; t <- code %in% CS_PROTECT$threatened; res <- as.numeric(D$res)
         add(rel, data.table(threatened_points = sum(t), on_grid = sum(t), cell_10km = sum(t & res * CS_PROTECT$km_deg * cos(pmin(abs(as.numeric(D$lat)) + res / 2, 89.99) * pi / 180) >= CS_PROTECT$min_km)), "model output on a grid; each cell's own size checked"); next }
