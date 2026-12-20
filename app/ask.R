@@ -98,7 +98,7 @@ ASK_QW <- c("what", "how", "why", "when", "where", "which", "who", "whose", "who
   "will", "would", "should", "shall", "may", "might", "have", "has", "tell", "explain", "describe", "walk", "suppose", "if", "whats", "hows", "what's", "how's")
 ASK_FILL <- c("so", "and", "but", "okay", "ok", "alright", "right", "now", "then", "also", "um", "uh", "hmm", "sir", "madam", "maam", "ma'am", "mam",
   "yeah", "yes", "well", "hello", "hi", "actually", "basically", "fine", "good", "great", "nice", "thank", "thanks", "you", "one", "next", "last",
-  "hey", "canopy", "sentinel")
+  "hey", "canopy", "sentinel", "first", "firstly", "kindly", "quickly")
 ask_norm <- function(s) { w <- strsplit(trimws(tolower(gsub("[^A-Za-z0-9' ]+", " ", s))), "\\s+")[[1]]; w[nzchar(w)] }
 ask_is_question <- function(s) {
   s <- tolower(trimws(s)); w <- strsplit(gsub("[^a-z0-9' ?]+", " ", s), "\\s+")[[1]]; w <- gsub("\\?", "", w[nzchar(w)]); w <- w[nzchar(w)]
@@ -201,7 +201,10 @@ ASK_TABS <- list(
   Evidence = list(cue = "evidence|every number|metrics?|accura|macro|\\bf1\\b|performance|how good|how well|results|proof|benchmark|confidence interval",
     what = "Evidence: every number with its 95% interval, its bar and its source. Test numbers were read once per frozen model and each read is logged with the model's hash."))
 ASK_DO_VERB <- "^(show|open|go|take|switch|move|navigate|jump|bring|display|scroll|run|try|test|analy[sz]e|identify|classify|play|start|give|walk|tour|explain|demonstrate|demo|load|pick|let'?s|let us|lets|can you|could you|would you|will you|please|i want|i'd like|we want|now)\\b"
-ask_norm1 <- function(s) { w <- ask_norm(s); k <- 1; while (k <= length(w) && w[k] %in% ASK_FILL) k <- k + 1; if (k > length(w)) "" else paste(w[k:length(w)], collapse = " ") }
+## "do one thing" before an order (20 Dec rehearsal: "do one thing go to camera traps") is no part of the order
+ASK_LEAD <- "^\\s*(?:(?:okay|ok|so|and|now|sir|madam|ma'am|maam|yes|right|alright|then|please)[,.!]?\\s+)*(?:do one thing|one more thing|one thing)\\b[,.!:]?\\s*"
+ask_lead <- function(s) sub(ASK_LEAD, "", s, ignore.case = TRUE, perl = TRUE)
+ask_norm1 <- function(s) { w <- ask_norm(ask_lead(s)); k <- 1; while (k <= length(w) && w[k] %in% ASK_FILL) k <- k + 1; if (k > length(w)) "" else paste(w[k:length(w)], collapse = " ") }
 ## a tab said by its own name: "the map tab", "open camera traps", "go to the review queue"
 ask_tab_named <- function(s) { s <- tolower(s)
   nm <- names(ASK_TABS)[vapply(tolower(names(ASK_TABS)), function(n) grepl(sprintf("\\b%s\\s*(tab|page|screen|section)\\b|(go to|open|open up|switch to|move to|take (me|us|them) to|jump to|navigate to|back to|show( me| us| them)?|see) (the )?%s$", n, n), s, perl = TRUE), TRUE)]
@@ -211,7 +214,10 @@ ask_tab_of <- function(s) { s <- tolower(s); nm <- ask_tab_named(s); if (nzchar(
 ## what is said, as one action: tour, explain the tab on screen, scroll, run a real example, open a tab; "" when it is no order
 ask_action <- function(s) { r <- ask_norm1(s); if (!nzchar(r)) return(list(kind = ""))
   if (grepl("\\b(tour|walk (me|us|them) through (the |this |your )?(app|application|tabs|whole|product|dashboard|tool|everything|all)|show (me|us|them) (around|everything|all the tabs|every tab|each tab)|what does (each|every) tab|go through (all|every|each) (the )?tabs?)", r)) return(list(kind = "tour"))
-  if (grepl("(what does this (tab|page|screen|section) (do|show|mean)|what is (this|on) (the )?(tab|page|screen)|explain (this|the current) (tab|page|screen)|what am i looking at|what are we (looking at|seeing)|what is this showing|what does it show here)", r)) return(list(kind = "explain"))
+  if (grepl(paste0("(what does this (tab|page|screen|section) (do|show|mean)|what is (this|on) (the )?(tab|page|screen)|explain (this|the current) (tab|page|screen)|what am i looking at|what are we (looking at|seeing)|what is this showing|what does it show here|",
+    "tell (me|us|them) what (everything|each thing|all this|all of this|this tab|this page|this screen|this section)( here)? (sho\\w*|does|do|means?|is)|",
+    "tell (me|us|them) what (it|this|that) (sho\\w*|means?)( here)?$|what (does|do) (everything|all this|all of this|each thing|each part)( here)? (sho\\w*|mean|do)|",
+    "^explain( (it|this|that|everything|all this|all of this))?( to (me|us|them))?$|^what (it|this) sho\\w*$)"), r, perl = TRUE)) return(list(kind = "explain"))
   if (grepl("\\bscroll\\b", r) || grepl("^(please |can you |could you |now |just )*((go|move) (down|up|to the (top|bottom|end))|page (down|up)|(go )?(back )?to the top)\\b", r))
     return(list(kind = "scroll", dir = if (grepl("\\btop\\b|beginning|start", r)) "top" else if (grepl("bottom|\\bend\\b", r)) "bottom" else if (grepl("\\bup\\b", r)) "up" else "down"))
   cmd <- grepl(ASK_DO_VERB, r, perl = TRUE); nm <- ask_tab_named(r)
@@ -219,9 +225,50 @@ ask_action <- function(s) { r <- ask_norm1(s); if (!nzchar(r)) return(list(kind 
   if (cmd && grepl("(analy[sz]e|identif|classif|run|try|test|demo|show).*(bird|sound|recording|\\bcall\\b|audio|song|camera|trap|frame|photo|picture|image|example|file|it live|live)|\\bdemo\\b|live demo", r)) {
     snd <- !grepl("camera|trap|frame|photo|picture|image", r); return(list(kind = "demo", snd = snd, tab = "Analyse")) }
   t <- ask_tab_of(r); if (cmd && nzchar(t)) return(list(kind = "tab", tab = t)); list(kind = "") }
+## an order in parts (20 Dec rehearsal: "go to evidence tab and then scroll and tell me what everything shows" only scrolled): each part is done in
+## turn on the page, and a question part is answered in the box. Only when the first part is itself an order, so a question that says "and" stays one question.
+ASK_SPLIT <- "\\s*(?:[,;.!?]+|\\band then\\b|\\bthen\\b|\\bafter that\\b|\\band also\\b|\\band\\b)\\s*"
+ask_parts <- function(s) { p <- trimws(strsplit(tolower(ask_lead(s)), ASK_SPLIT, perl = TRUE)[[1]]); p[nzchar(p)] }
+ask_chain <- function(s) {
+  p <- ask_parts(s); if (length(p) < 2) return(NULL)
+  a <- lapply(p, ask_action); k <- vapply(a, function(x) x$kind, "")
+  if (!nzchar(k[1]) || any(k == "tour")) return(NULL)
+  ## a later part that only names a tab takes the first part's verb: "open the map and then the trends"
+  for (i in seq_along(p)[-1]) if (!nzchar(k[i])) { nm <- ask_tab_named(paste("show", ask_norm1(p[i]))); if (nzchar(nm)) { a[[i]] <- list(kind = "tab", tab = nm); k[i] <- "tab" } }
+  qs <- p[!nzchar(k) & vapply(p, ask_is_question, TRUE)]
+  if (sum(nzchar(k)) < 2 && !length(qs)) return(NULL)
+  ## a bare "scroll" inside an order goes through the whole tab, down and back up
+  for (i in which(k == "scroll")) if (!grepl("\\b(up|down|top|bottom|end|beginning|start)\\b", p[i])) a[[i]]$dir <- "slow"
+  list(acts = a[nzchar(k)], q = if (length(qs)) paste(qs, collapse = ". ") else "") }
 ask_float_ui <- function() div(id = "ask_float", style = "position:fixed;right:16px;bottom:16px;width:min(440px,92vw);max-height:46vh;overflow:auto;z-index:1080;background:#fff;border:1px solid #c9d3dd;border-left:5px solid #0072B2;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:.7rem .9rem;display:none",
   tags$button(type = "button", class = "btn-close", style = "float:right", `aria-label` = "Hide the answer box", onclick = "document.getElementById('ask_float').style.display='none'"),
   div(id = "ask_float_say", style = "display:none;font-size:1.02rem;margin:0 1.6rem .5rem 0;color:#0b3d62;font-weight:500"), uiOutput("ask_float_body"))
+## ---- the tab guides (his word, 20 Dec 2026: "for every tab there should be a separate chat assistant which will explain that tab when I will ask that
+## tab ... a main ask tab which will switch between the tab and scroll, and this tab should actually communicate with the separate chat ... in each tab"):
+## every tab but Ask carries its own guide at its top. The main Ask opens the tab and scrolls; the tab's guide reads the text on the tab's screen and explains it.
+ASK_GUIDE_TABS <- setdiff(names(ASK_TABS), "Ask")
+ask_slug <- function(t) gsub("[^a-z0-9]+", "_", tolower(t))
+ask_guide_explain <- function(t) sprintf("Explain what the %s tab shows on the screen now and how to read its main numbers.", t)
+ask_guide_ui <- function(tab) div(class = "ask-guide", `data-tab` = tab,
+  style = "border:1px solid #c9d3dd;border-left:4px solid #009E73;border-radius:8px;padding:.5rem .75rem;margin:0 0 1rem 0;background:#fbfdfc",
+  div(style = "display:flex;gap:.5rem;align-items:center;flex-wrap:wrap",
+    tags$strong(style = "color:#00694d", sprintf("%s guide", tab)),
+    tags$input(type = "text", class = "form-control form-control-sm", style = "flex:1;min-width:220px", `aria-label` = sprintf("Ask the %s guide", tab),
+               placeholder = "Ask about this tab: what it shows, what a number means"),
+    tags$button(type = "button", class = "btn btn-sm btn-outline-success ask-guide-go", "Ask this tab")),
+  uiOutput(paste0("guide_log_", ask_slug(tab))))
+ask_guide_sys <- function(tab) paste0("You are the guide built into the ", tab, " tab of Canopy Sentinel, a system that names wildlife species from sound recordings, ",
+  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. A hackathon judge is looking at this tab now. ",
+  "Explain clearly what the tab shows and how to read it, naming the actual items and numbers on the screen. Use only the facts given: what the tab is for, ",
+  "the text now on its screen and the project records. Keep every number exactly as written. Answer in at most five short sentences of plain English, ",
+  "in the first person singular. If the facts do not answer the question, reply exactly: The record does not cover that; the presenter will answer.")
+## a question about what is on the screen ("what does this number mean", "what is shown here"): the open tab's guide answers it
+ASK_SCREEN <- paste0("\\b(this|these|that|those) (tab|page|screen|chart|table|graph|plot|map|number|numbers|figure|column|columns|row|rows|bar|bars|cluster|clusters|list|value|values|",
+  "colou?rs?|points?|dots?|line|lines)\\b|\\bhere\\b|on (the |this )?screen|(we|you|i) (can )?see|\\bshown\\b|\\bshowing\\b")
+## a question that names a tab ("what does the map show", "tell me about the discoveries tab"): that tab's guide answers it
+ask_tab_about <- function(s) { s <- tolower(s)
+  for (n in ASK_GUIDE_TABS) if (grepl(sprintf("\\b(what does|what do|what is on|what's on|what is in|what's in|explain|describe|tell (me|us|them) about|walk (me|us|them) through|what can (i|we) see (in|on)) (the |this )?%s\\b", tolower(n)), s, perl = TRUE)) return(n)
+  "" }
 ask_ui <- function() tagList(
   tags$script(src = "ask.js"),
   card(card_header("Ask Canopy Sentinel"),
@@ -279,28 +326,97 @@ ask_server <- function(input, output, session) {
   do <- function(steps) session$sendCustomMessage("ask_do", list(steps = steps))
   cur_tab <- function() { t <- isolate(input$cs_nav); if (is.null(t) || !t %in% names(ASK_TABS)) "Analyse" else t }
   note <- function(q, via, a, src = "Done on this page") log(c(log(), list(list(q = trimws(q), a = a, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), pending = FALSE, src = src))))
+  ## the tab guides: each placed at the top of its tab; a question for a tab goes to its guide with the tab's own screen text (ask.js reads it and sends it back)
+  gd <- reactiveVal(setNames(vector("list", length(ASK_GUIDE_TABS)), ASK_GUIDE_TABS)); gjob <- reactiveVal(NULL); GREQ <- new.env()
+  for (t in ASK_GUIDE_TABS) insertUI(sprintf(".tab-content > .tab-pane[data-value='%s']", t), "afterBegin", ask_guide_ui(t))
+  for (t in ASK_GUIDE_TABS) local({ tt <- t; oid <- paste0("guide_log_", ask_slug(tt))
+    output[[oid]] <- renderUI({ G <- gd()[[tt]]
+      if (!length(G)) return(div(class = "small text-muted", style = "margin-top:.3rem", "Ask me anything about this tab. A question about this tab said in the Meet opens it and comes to me."))
+      e <- G[[length(G)]]; older <- head(rev(head(G, -1)), 3)
+      tagList(div(style = "margin-top:.45rem", div(class = "small text-muted", paste0(e$time, ", ", e$via)), div(style = "font-weight:600", e$q), div(style = "white-space:pre-wrap;margin-top:.15rem", e$a)),
+        if (length(older)) tags$details(class = "small", style = "margin-top:.3rem", tags$summary(class = "text-muted", sprintf("%d earlier on this tab", length(older))),
+          lapply(older, function(x) div(style = "margin-top:.3rem", tags$b(x$q), div(style = "white-space:pre-wrap", x$a))))) })
+    outputOptions(output, oid, suspendWhenHidden = FALSE) })
+  guide_ask <- function(tab, q, via, qm = q, before = list(), after = list(), delay = 1600, first = NULL) {
+    q <- trimws(q); tm <- format(Sys.time(), "%H:%M"); a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
+    G <- gd(); G[[tab]] <- c(G[[tab]], list(list(q = q, a = a0, time = tm, via = heard_of(via), pending = TRUE))); gd(G); k <- length(G[[tab]])
+    log(c(log(), list(list(q = q, a = a0, time = tm, heard = heard_of(via), pending = TRUE, src = sprintf("The %s tab's guide", tab))))); i <- length(log())
+    id <- sprintf("g%s_%d", format(Sys.time(), "%H%M%S"), sample.int(1e6, 1)); assign(id, list(tab = tab, k = k, i = i, q = q, qm = qm, via = via), envir = GREQ)
+    do(c(before, list(list(guide = list(tab = tab, id = id), delay = delay)), after)); invisible(id) }
+  gfin <- function(r, a, mod = NULL) { G <- gd(); if (length(G[[r$tab]]) >= r$k) { G[[r$tab]][[r$k]]$a <- a; G[[r$tab]][[r$k]]$pending <- FALSE; gd(G) }
+    put(r$i, a = a, pending = FALSE, src = sprintf("The %s tab's guide, from the text on the tab%s", r$tab, if (is.null(mod)) "" else sprintf(" and the project record (local model %s)", mod)))
+    ask_heard("tab guide", r$q, paste(r$tab, "guide answered"), a) }
+  guide_start <- function(g) { id <- g$id %||% ""
+    if (!nzchar(id) || !exists(id, envir = GREQ, inherits = FALSE)) return(); r <- get(id, envir = GREQ); rm(list = id, envir = GREQ)
+    j0 <- gjob(); if (!is.null(j0)) { try(j0$p$kill(), silent = TRUE); gjob(NULL); gfin(j0, "Stopped: a new question came first.") }
+    txt <- substr(as.character(g$text %||% ""), 1, 4000); B <- ask_load(); ids <- head(ask_match(B, paste(r$qm, r$tab))$order, 3)
+    ctx <- paste0("What the ", r$tab, " tab is for: ", ASK_TABS[[r$tab]]$what, "\n\nText now on the screen of the ", r$tab, " tab:\n",
+                  if (nzchar(trimws(txt))) txt else "(nothing readable on the screen yet)", "\n\nProject records:\n", ask_ctx(B, ids),
+                  "\n\nTerms, kept apart: a 95% CI (95% interval) is the range in which the true value of that one number is likely to lie, given the size of the test set. ",
+                  "A plausible set is the short list of species still possible for one observation; how often it held the right species is a different number. Never join two numbers into one claim.")
+    mod <- ask_pick_model(ask_models())
+    if (!nzchar(mod) || !requireNamespace("callr", quietly = TRUE)) return(gfin(r, ASK_TABS[[r$tab]]$what))
+    p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = r$qm, ctx = ctx, sys = ask_guide_sys(r$tab)), package = FALSE)
+    gjob(c(r, list(p = p, t0 = Sys.time(), mod = mod))) }
+  ## a fault in one answer never stops the page during a call: it is logged in ask/heard.csv and the presenter answers
+  observeEvent(input$ask_guide, tryCatch(guide_start(input$ask_guide), error = function(e) ask_heard("tab guide", "", paste("guide error:", conditionMessage(e)))))
+  observe({ j <- gjob(); req(j); invalidateLater(400)
+    if (j$p$is_alive()) { if (as.numeric(difftime(Sys.time(), j$t0, units = "secs")) > 60) { try(j$p$kill(), silent = TRUE); gjob(NULL); gfin(j, ASK_TABS[[j$tab]]$what) }; return() }
+    a <- tryCatch(j$p$get_result(), error = function(e) ""); gjob(NULL); gfin(j, if (nzchar(trimws(a))) a else ASK_TABS[[j$tab]]$what, j$mod) })
+  observeEvent(input$guide_typed, { g <- input$guide_typed; tb <- g$tab %||% ""; qq <- trimws(g$q %||% "")
+    if (nzchar(qq) && tb %in% ASK_GUIDE_TABS) tryCatch({ guide_ask(tb, qq, "typed", delay = 100); ask_heard("typed", qq, paste("asked the", tb, "guide")) },
+      error = function(e) ask_heard("typed", qq, paste("guide error:", conditionMessage(e)))) })
   ask_act <- function(q, via, x) {
     if (x$kind == "tour") { tabs <- setdiff(names(ASK_TABS), "Ask")
       do(lapply(tabs, function(t) list(tab = t, say = ASK_TABS[[t]]$what, scroll = "slow", wait = 9000)))
       return(note(q, via, sprintf("Touring all %d tabs, about 9 seconds each, each one explained in this box as it opens.", length(tabs)))) }
-    if (x$kind == "explain") { t <- cur_tab(); do(list(list(glow = "main"))); return(note(q, via, ASK_TABS[[t]]$what)) }
+    if (x$kind == "explain") { t <- cur_tab(); if (t == "Ask") { do(list(list(glow = "main"))); return(note(q, via, ASK_TABS[[t]]$what)) }
+      return(guide_ask(t, q, via, qm = sprintf("%s (asked about the %s tab on the screen now)", q, t), before = list(list(glow = "main", wait = 300)), delay = 200, first = ASK_TABS[[t]]$what)) }
     if (x$kind == "scroll") { do(list(list(scroll = x$dir))); return(note(q, via, sprintf("Scrolled %s.", switch(x$dir, top = "to the top", bottom = "to the bottom", x$dir)))) }
     if (x$kind == "demo") { b <- if (x$snd) "demo_snd" else "demo_cam"
       do(list(list(tab = "Analyse"), list(click = b, wait = 400), list(scrollto = "answer", wait = 6000), list(scrollto = "spec_card")))
       return(note(q, via, sprintf("Opened Analyse and ran a real %s from the test split, which no model learned from; the answer, its reasons and %s appear there.",
                                   if (x$snd) "bird recording" else "camera-trap frame", if (x$snd) "the recording with its spectrogram" else "the box where the model looked"))) }
-    if (x$kind == "tab") { do(list(list(tab = x$tab))); return(note(q, via, ASK_TABS[[x$tab]]$what)) } }
+    if (x$kind == "tab") { if (x$tab == "Ask") { do(list(list(tab = x$tab))); return(note(q, via, ASK_TABS[[x$tab]]$what)) }
+      return(guide_ask(x$tab, q, via, qm = ask_guide_explain(x$tab), before = list(list(tab = x$tab, wait = 900)), first = ASK_TABS[[x$tab]]$what)) }
+    if (x$kind == "chain") { steps <- list(); done <- character(); t <- cur_tab(); cut <- 0L; demo <- FALSE
+      for (y in x$acts) {
+        if (y$kind == "tab") { steps <- c(steps, list(list(tab = y$tab, wait = 1000))); t <- y$tab; cut <- length(steps); done <- c(done, paste("opened", y$tab)) }
+        if (y$kind == "scroll") { steps <- c(steps, list(list(scroll = y$dir, wait = if (y$dir == "slow") 7600 else 1200)))
+          done <- c(done, switch(y$dir, slow = "scrolled through it", top = "went to the top", bottom = "went to the bottom", paste("scrolled", y$dir))) }
+        if (y$kind == "explain") steps <- c(steps, list(list(glow = "main", wait = 2600)))
+        if (y$kind == "demo") { demo <- TRUE; t <- "Analyse"; steps <- c(steps, list(list(tab = "Analyse"), list(click = if (y$snd) "demo_snd" else "demo_cam", wait = 400), list(scrollto = "answer", wait = 6000), list(scrollto = "spec_card")))
+          done <- c(done, sprintf("ran a real %s from the test split", if (y$snd) "bird recording" else "camera-trap frame")) } }
+      d <- paste(done, collapse = ", "); if (nzchar(d)) { substr(d, 1, 1) <- toupper(substr(d, 1, 1)); d <- paste0(d, ".\n") }
+      if (demo || t == "Ask") { do(steps); note(q, via, paste0(d, ASK_TABS[[t]]$what)); if (nzchar(x$q %||% "")) ask_one(x$q, via); return(invisible()) }
+      ## the tab's guide starts reading as soon as its tab is open, while the scrolling goes on
+      return(guide_ask(t, q, via, qm = if (nzchar(x$q %||% "")) x$q else ask_guide_explain(t), before = steps[seq_len(cut)], after = if (cut > 0) steps[-seq_len(cut)] else steps,
+                       first = paste0(d, ASK_TABS[[t]]$what))) } }
   last <- function() { L <- log(); if (length(L)) L[[length(L)]] else list(a = "", src = "") }
   handle <- function(q, via) {
-    if (ask_is_improve(q)) { ask_improve(q, via); do(list(list(tab = "Ask"))); return(ask_heard(via, q, "improve", last()$a)) }
-    x <- ask_action(q); if (nzchar(x$kind)) { ask_act(q, via, x); return(ask_heard(via, q, paste0(x$kind, if (!is.null(x$tab)) paste0(":", x$tab) else ""))) }
-    if (via == "typed" || ask_is_question(q)) { ask_one(q, via)
+    q0 <- q; q <- ask_lead(q); if (!nzchar(trimws(q))) return(ask_heard(via, q0, "heard, no action (not a question or an order)"))
+    if (ask_is_improve(q) || any(vapply(ask_parts(q), ask_is_improve, TRUE))) { ask_improve(q, via); do(list(list(tab = "Ask"))); return(ask_heard(via, q0, "improve", last()$a)) }
+    ch <- ask_chain(q)
+    if (!is.null(ch)) { ask_act(q, via, list(kind = "chain", acts = ch$acts, q = ch$q))
+      did <- vapply(ch$acts, function(y) paste0(y$kind, if (!is.null(y$tab)) paste0(":", y$tab) else if (!is.null(y$dir)) paste0(":", y$dir) else ""), "")
+      return(ask_heard(via, q0, paste0("chain: ", paste(did, collapse = " > "), if (nzchar(ch$q)) " > question" else ""), last()$a)) }
+    x <- ask_action(q); if (nzchar(x$kind)) { ask_act(q, via, x); return(ask_heard(via, q0, paste0(x$kind, if (!is.null(x$tab)) paste0(":", x$tab) else ""))) }
+    if (via == "typed" || ask_is_question(q)) {
+      ## a question about a tab, or about what is on the screen, goes to that tab's own guide, which reads the tab before it answers
+      ta <- ask_tab_about(q); ct <- cur_tab()
+      if (!nzchar(ta) && ct != "Ask" && grepl(ASK_SCREEN, tolower(q), perl = TRUE) && !isTRUE(ask_match(ask_load(), q)$strong)) ta <- ct
+      if (nzchar(ta)) { mv <- !identical(ta, ct)
+        guide_ask(ta, q, via, qm = q, before = if (mv) list(list(tab = ta, wait = 900)) else list(), delay = if (mv) 1600 else 200, first = if (mv) ASK_TABS[[ta]]$what else NULL)
+        return(ask_heard(via, q0, paste0("question to the ", ta, " guide"))) }
+      ask_one(q, via)
       ## the answer stays in the box on every tab, while the app opens the tab that holds its evidence
       t <- ask_tab_of(q); if (nzchar(t) && !identical(t, cur_tab())) do(list(list(tab = t)))
-      e <- last(); return(ask_heard(via, q, paste0("question", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
-    ask_heard(via, q, "heard, no action (not a question or an order)") }
-  observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); handle(q, "typed") })
-  observeEvent(input$ask_voice, { v <- input$ask_voice; if (nzchar(trimws(v$q %||% ""))) handle(v$q, if (is.null(v$via)) "mic" else v$via) })
+      e <- last(); return(ask_heard(via, q0, paste0("question", if (nzchar(t)) paste0(", opened ", t) else ""), c(e$a, "|", e$src))) }
+    ask_heard(via, q0, "heard, no action (not a question or an order)") }
+  ## an empty Send does nothing (20 Dec rehearsal: empty rows in ask/heard.csv)
+  safe <- function(q, via) tryCatch(handle(q, via), error = function(e) { ask_heard(via, q, paste("error:", conditionMessage(e))); note(q, via, "Heard; the presenter will answer this one.") })
+  observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); if (nzchar(trimws(q %||% ""))) safe(q, "typed") })
+  observeEvent(input$ask_voice, { v <- input$ask_voice; if (nzchar(trimws(v$q %||% ""))) safe(v$q, if (is.null(v$via)) "mic" else v$via) })
   ## the page's ears, every 3 s while listening (ask.js): kept in ask/diag.csv, so a call that is not heard shows why (silent mixer, no call sound, recogniser stopped)
   observeEvent(input$ask_diag, { d <- input$ask_diag; f <- file.path(ASK_DIR, "diag.csv")
     try(data.table::fwrite(data.table::data.table(time = format(Sys.time(), "%H:%M:%S"), mode = d$mode %||% "", mix = isTRUE(d$mix), actx = d$actx %||% "", track = d$track %||% "",

@@ -142,10 +142,27 @@
       if (s.scroll) setTimeout(function () { scrollDo(s.scroll); }, 350);
       if (s.scrollto) setTimeout(function () { var e = el(s.scrollto); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
       if (s.glow) glow();
+      if (s.guide) { var g = s.guide; setTimeout(function () { guideSend(g); }, s.delay || 1600); }
     } catch (err) { }
     playT = setTimeout(function () { busy = false; play(); }, s.wait || 700);
   }
   var playT = null;
+  // the tab guides: the guide of a tab gets the tab's own screen text (its own box left out) with the question's id, and answers from it on the server
+  function paneOf(tab) { var p = null; document.querySelectorAll('.tab-content > .tab-pane').forEach(function (x) { if (!p && x.getAttribute('data-value') === tab) p = x; }); return p; }
+  function guideSend(g) {
+    if (!window.Shiny || !Shiny.setInputValue) return; var p = paneOf(g.tab), t = '';
+    if (p) { t = p.innerText || ''; var gb = p.querySelector('.ask-guide'); if (gb && gb.innerText) t = t.replace(gb.innerText, ''); }
+    t = t.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 4000);
+    Shiny.setInputValue('ask_guide', { tab: g.tab, id: g.id, text: t, t: Date.now() }, { priority: 'event' });
+  }
+  function guideTyped(box) {
+    var i = box ? box.querySelector('input') : null, q = i ? i.value.trim() : ''; if (!q || !window.Shiny) return; i.value = '';
+    Shiny.setInputValue('guide_typed', { tab: box.getAttribute('data-tab'), q: q, t: Date.now() }, { priority: 'event' });
+  }
+  document.addEventListener('click', function (ev) { var b = ev.target && ev.target.closest ? ev.target.closest('.ask-guide-go') : null; if (!b) return; ev.preventDefault(); guideTyped(b.closest('.ask-guide')); }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || !ev.target || !ev.target.closest || ev.target.tagName !== 'INPUT') return; var box = ev.target.closest('.ask-guide'); if (!box) return;
+    ev.preventDefault(); guideTyped(box); }, true);
   function hands() {
     if (!window.Shiny || !Shiny.addCustomMessageHandler) return false;
     Shiny.addCustomMessageHandler('ask_do', function (m) { steps = (m && m.steps) ? m.steps.slice() : []; clearTimeout(playT); busy = false; play(); });
