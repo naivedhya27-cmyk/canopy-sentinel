@@ -88,6 +88,42 @@
     if (t.id === 'ask_meet') { if (mode === 'meet') stopAll(); else startMeet(); }
     else { if (mode === 'mic') stopAll(); else startMic(); }
   }, true);
-  window.__canopyAsk = { send: send, meet: startMeet, mic: startMic, stop: stopAll,
+  // the hands: the server sends steps (open a tab, show a line, press a button, scroll), played in order; a new order replaces the steps still waiting
+  var steps = [], busy = false, sayT = null;
+  function float(show) { var f = el('ask_float'); if (f) f.style.display = show ? 'block' : 'none'; }
+  function say(t, hold) { var s = el('ask_float_say'); if (!s) return; clearTimeout(sayT); s.textContent = t || ''; s.style.display = t ? 'block' : 'none';
+    if (t) { float(true); sayT = setTimeout(function () { s.style.display = 'none'; }, hold || 15000); } }
+  function openTab(name) {
+    var a = null; document.querySelectorAll('.navbar a.nav-link, .navbar a[data-value]').forEach(function (x) { if (!a && ((x.getAttribute('data-value') || '') === name || x.textContent.trim() === name)) a = x; });
+    if (!a || a.classList.contains('active')) return;
+    var show = function () { try { if (window.bootstrap && bootstrap.Tab) bootstrap.Tab.getOrCreateInstance(a).show(); else a.click(); } catch (err) { a.click(); } };
+    show(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(function () { if (!a.classList.contains('active')) { a.click(); show(); } }, 400); }
+  function scrollDo(d) { var h = window.innerHeight * 0.7, max = document.documentElement.scrollHeight - window.innerHeight;
+    if (d === 'top') window.scrollTo({ top: 0, behavior: 'smooth' }); else if (d === 'bottom') window.scrollTo({ top: max, behavior: 'smooth' });
+    else if (d === 'up') window.scrollBy({ top: -h, behavior: 'smooth' }); else if (d === 'down') window.scrollBy({ top: h, behavior: 'smooth' });
+    else if (d === 'slow' && max > 60) { setTimeout(function () { window.scrollTo({ top: max, behavior: 'smooth' }); }, 3000); setTimeout(function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }, 6800); } }
+  function glow() { var p = document.querySelector('.tab-content > .tab-pane.active'); if (!p) return; p.style.outline = '3px solid #E69F00'; p.style.outlineOffset = '4px'; setTimeout(function () { p.style.outline = ''; }, 2500); }
+  function play() {
+    if (busy || !steps.length) return; busy = true; var s = steps.shift();
+    try {
+      if (s.tab) openTab(s.tab);
+      if (s.say !== undefined && s.say !== null) say(s.say, s.wait ? s.wait + 3000 : 15000);
+      if (s.click) { var b = el(s.click); if (b) b.click(); }
+      if (s.scroll) setTimeout(function () { scrollDo(s.scroll); }, 350);
+      if (s.scrollto) setTimeout(function () { var e = el(s.scrollto); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+      if (s.glow) glow();
+    } catch (err) { }
+    playT = setTimeout(function () { busy = false; play(); }, s.wait || 700);
+  }
+  var playT = null;
+  function hands() {
+    if (!window.Shiny || !Shiny.addCustomMessageHandler) return false;
+    Shiny.addCustomMessageHandler('ask_do', function (m) { steps = (m && m.steps) ? m.steps.slice() : []; clearTimeout(playT); busy = false; play(); });
+    if (window.jQuery) jQuery(document).on('shiny:value', function (e) { if (e.name === 'ask_float_body' && e.value && e.value.html && e.value.html.trim()) setTimeout(function () { if (!steps.length && !busy) say(''); float(true); }, 0); });
+    return true;
+  }
+  if (!hands()) document.addEventListener('DOMContentLoaded', hands);
+  window.__canopyAsk = { send: send, meet: startMeet, mic: startMic, stop: stopAll, steps: function () { return steps.length; },
     state: function () { return { mode: mode, track: track ? track.readyState : '', sr: !!SRclass(), gdm: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), cc: !!window.CaptureController }; } };
 })();

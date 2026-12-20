@@ -169,6 +169,55 @@ ask_imp_finish <- function(run, adopt = TRUE) {
       if (file.copy(new[1], run$lf, overwrite = TRUE)) sw <- if (ask_reload(run$mod)) "The app now uses the improved head for every new file." else "Saved; the app takes it at its next start." } }
   list(ok = TRUE, gain = gain, text = sprintf("Validation macro-F1 went from %.3f (the current head, %s) to %.3f (%d seeds), up %.3f, in %s. %s The test split was not read.",
                                                st$one, cw, st$ens, run$n, gain, took, sw)) }
+## ---- the hands (her word, 20 Dec 2026: "it should switch between all the tabs according to the need ... scrolling, switching between the tabs ...
+## and giving host the answer that what does what"): what is said moves the app itself. Each tab with the words that call it and what it does, in the app's own words.
+ASK_TABS <- list(
+  Analyse = list(cue = "analy[sz]|upload|drop a|identif|classif|live answer|demo|try it|test it|the answer box",
+    what = "Analyse: drop a recording or a photo and get the four-way answer (known species, ambiguous, unfamiliar or noise) with its reasons, what the model heard or looked at, and how long it took. The two buttons run a real test-split recording or camera-trap frame."),
+  Ask = list(cue = "\\bask (tab|page|panel)|questions? (tab|page|log)|improvement run|retrain(ing)? (run|progress)",
+    what = "Ask: the questions heard in the Meet with their answers, and the improvement runs a request starts, each judged on the validation split."),
+  Species = list(cue = "\\bspecies (list|table|tab|page|results)|which species|how many species|list of species|per species|test recall|download (the )?(csv|pdf|observations)",
+    what = "Species: every observation's verdict and calibrated confidence by source and verdict, with each species' test recall and F1, downloadable as CSV or a PDF report."),
+  Map = list(cue = "\\bmaps?\\b|where (are|is|do|were)|location|geograph|plausib\\w* (map|layer)|grid|on the map",
+    what = "Map: where the observations are, where each species is plausible in a chosen month on a 1-degree grid (the habitat model), and the unfamiliar clusters."),
+  Sounds = list(cue = "\\bsounds? (tab|page|library|list)|spectrogram|call events?|listen to|play (a|the) (recording|sound|call)",
+    what = "Sounds: pick any recording to see its spectrogram with the call events boxed by the detector, and play it."),
+  `Camera traps` = list(cue = "camera[- ]?traps? (tab|page|frames)|camera frames|\\bframes\\b|night (frames|shots)|day or night|time of day|camera traps?$",
+    what = "Camera traps: frames filtered by time of day and verdict, each with the region the model relied on and its answer."),
+  Unfamiliar = list(cue = "unfamiliar|clusters?|encoder'?s? space|expert'?s? decision|unknown species|never (seen|heard)|unseen|novel",
+    what = "Unfamiliar: the observations the gate called unfamiliar, grouped without any name in the encoder's space, with the expert's decision to confirm, reject or name a cluster."),
+  Discoveries = list(cue = "discover|uncharted|signal|registry|12th|twelfth|mission|new species|investigation report|unknown signature",
+    what = "Discoveries: the Uncharted Signal. Unknown signatures grouped without names, ranked by novelty, recurrence and reliability, each entry with its evidence, the before and after numbers, and the automated investigation report."),
+  Trends = list(cue = "trend|activity|monthly|cusum|mann|diversity|climate|rainfall|elevation|diel|active (at|by)|peak (hour|time)",
+    what = "Trends: each species' activity by month with CUSUM alarms and Mann-Kendall tests, diversity against place and climate, and when animals are active, every p-value Holm-corrected."),
+  `Review queue` = list(cue = "review queue|\\bqueue\\b|budget|prioriti|triage|look at first",
+    what = "Review queue: what an expert should look at first within a review budget, with three reasons for each, downloadable as CSV or PDF."),
+  Game = list(cue = "\\bgame\\b|name that call|quiz",
+    what = "Game: Name that call. A real recording the system could not place; the listener picks the closest group, and the picks are kept as labels for the expert."),
+  Evidence = list(cue = "evidence|every number|metrics?|accura|macro|\\bf1\\b|performance|how good|how well|results|proof|benchmark|confidence interval",
+    what = "Evidence: every number with its 95% interval, its bar and its source. Test numbers were read once per frozen model and each read is logged with the model's hash."))
+ASK_DO_VERB <- "^(show|open|go|take|switch|move|navigate|jump|bring|display|scroll|run|try|test|analy[sz]e|identify|classify|play|start|give|walk|tour|explain|demonstrate|demo|load|pick|let'?s|let us|lets|can you|could you|would you|will you|please|i want|i'd like|we want|now)\\b"
+ask_norm1 <- function(s) { w <- ask_norm(s); k <- 1; while (k <= length(w) && w[k] %in% ASK_FILL) k <- k + 1; if (k > length(w)) "" else paste(w[k:length(w)], collapse = " ") }
+## a tab said by its own name: "the map tab", "open camera traps", "go to the review queue"
+ask_tab_named <- function(s) { s <- tolower(s)
+  nm <- names(ASK_TABS)[vapply(tolower(names(ASK_TABS)), function(n) grepl(sprintf("\\b%s\\s*(tab|page|screen|section)\\b|(go to|open|open up|switch to|move to|take (me|us|them) to|jump to|navigate to|back to|show( me| us| them)?|see) (the )?%s$", n, n), s, perl = TRUE), TRUE)]
+  if (length(nm)) nm[length(nm)] else "" }
+ask_tab_of <- function(s) { s <- tolower(s); nm <- ask_tab_named(s); if (nzchar(nm)) return(nm)
+  hit <- vapply(ASK_TABS, function(t) grepl(t$cue, s, perl = TRUE), TRUE); if (any(hit)) names(ASK_TABS)[which(hit)[1]] else "" }
+## what is said, as one action: tour, explain the tab on screen, scroll, run a real example, open a tab; "" when it is no order
+ask_action <- function(s) { r <- ask_norm1(s); if (!nzchar(r)) return(list(kind = ""))
+  if (grepl("\\b(tour|walk (me|us|them) through (the |this |your )?(app|application|tabs|whole|product|dashboard|tool|everything|all)|show (me|us|them) (around|everything|all the tabs|every tab|each tab)|what does (each|every) tab|go through (all|every|each) (the )?tabs?)", r)) return(list(kind = "tour"))
+  if (grepl("(what does this (tab|page|screen|section) (do|show|mean)|what is (this|on) (the )?(tab|page|screen)|explain (this|the current) (tab|page|screen)|what am i looking at|what are we (looking at|seeing)|what is this showing|what does it show here)", r)) return(list(kind = "explain"))
+  if (grepl("\\bscroll\\b", r) || grepl("^(please |can you |could you |now |just )*((go|move) (down|up|to the (top|bottom|end))|page (down|up)|(go )?(back )?to the top)\\b", r))
+    return(list(kind = "scroll", dir = if (grepl("\\btop\\b|beginning|start", r)) "top" else if (grepl("bottom|\\bend\\b", r)) "bottom" else if (grepl("\\bup\\b", r)) "up" else "down"))
+  cmd <- grepl(ASK_DO_VERB, r, perl = TRUE); nm <- ask_tab_named(r)
+  if (cmd && nzchar(nm)) return(list(kind = "tab", tab = nm))
+  if (cmd && grepl("(analy[sz]e|identif|classif|run|try|test|demo|show).*(bird|sound|recording|\\bcall\\b|audio|song|camera|trap|frame|photo|picture|image|example|file|it live|live)|\\bdemo\\b|live demo", r)) {
+    snd <- !grepl("camera|trap|frame|photo|picture|image", r); return(list(kind = "demo", snd = snd, tab = "Analyse")) }
+  t <- ask_tab_of(r); if (cmd && nzchar(t)) return(list(kind = "tab", tab = t)); list(kind = "") }
+ask_float_ui <- function() div(id = "ask_float", style = "position:fixed;right:16px;bottom:16px;width:min(440px,92vw);max-height:46vh;overflow:auto;z-index:1080;background:#fff;border:1px solid #c9d3dd;border-left:5px solid #0072B2;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:.7rem .9rem;display:none",
+  tags$button(type = "button", class = "btn-close", style = "float:right", `aria-label` = "Hide the answer box", onclick = "document.getElementById('ask_float').style.display='none'"),
+  div(id = "ask_float_say", style = "display:none;font-size:1.02rem;margin:0 1.6rem .5rem 0;color:#0b3d62;font-weight:500"), uiOutput("ask_float_body"))
 ask_ui <- function() tagList(
   tags$script(src = "ask.js"),
   card(card_header("Ask Canopy Sentinel"),
@@ -221,7 +270,27 @@ ask_server <- function(input, output, session) {
     st <- ask_imp_status(s$run)
     if (st$alive) { put(s$i, stage = sprintf("%s (%s)", st$stage, ask_mmss(st$el))); return() }
     f <- ask_imp_finish(s$run); put(s$i, a = f$text, pending = FALSE, stage = NULL); imp(NULL) })
-  handle <- function(q, via) { if (ask_is_improve(q)) ask_improve(q, via) else if (via == "typed" || ask_is_question(q)) ask_one(q, via) }
+  ## the hands: every step goes to ask.js as one list (open a tab, scroll, press a button, show a line), played in order on the page
+  do <- function(steps) session$sendCustomMessage("ask_do", list(steps = steps))
+  cur_tab <- function() { t <- isolate(input$cs_nav); if (is.null(t) || !t %in% names(ASK_TABS)) "Analyse" else t }
+  note <- function(q, via, a, src = "Done on this page") log(c(log(), list(list(q = trimws(q), a = a, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), pending = FALSE, src = src))))
+  ask_act <- function(q, via, x) {
+    if (x$kind == "tour") { tabs <- setdiff(names(ASK_TABS), "Ask")
+      do(lapply(tabs, function(t) list(tab = t, say = ASK_TABS[[t]]$what, scroll = "slow", wait = 9000)))
+      return(note(q, via, sprintf("Touring all %d tabs, about 9 seconds each, each one explained in this box as it opens.", length(tabs)))) }
+    if (x$kind == "explain") { t <- cur_tab(); do(list(list(glow = "main"))); return(note(q, via, ASK_TABS[[t]]$what)) }
+    if (x$kind == "scroll") { do(list(list(scroll = x$dir))); return(note(q, via, sprintf("Scrolled %s.", switch(x$dir, top = "to the top", bottom = "to the bottom", x$dir)))) }
+    if (x$kind == "demo") { b <- if (x$snd) "demo_snd" else "demo_cam"
+      do(list(list(tab = "Analyse"), list(click = b, wait = 400), list(scrollto = "answer", wait = 6000), list(scrollto = "spec_card")))
+      return(note(q, via, sprintf("Opened Analyse and ran a real %s from the test split, which no model learned from; the answer, its reasons and %s appear there.",
+                                  if (x$snd) "bird recording" else "camera-trap frame", if (x$snd) "the recording with its spectrogram" else "the box where the model looked"))) }
+    if (x$kind == "tab") { do(list(list(tab = x$tab))); return(note(q, via, ASK_TABS[[x$tab]]$what)) } }
+  handle <- function(q, via) {
+    if (ask_is_improve(q)) { ask_improve(q, via); do(list(list(tab = "Ask"))); return(invisible()) }
+    x <- ask_action(q); if (nzchar(x$kind)) return(ask_act(q, via, x))
+    if (via == "typed" || ask_is_question(q)) { ask_one(q, via)
+      ## the answer stays in the box on every tab, while the app opens the tab that holds its evidence
+      t <- ask_tab_of(q); if (nzchar(t) && !identical(t, cur_tab())) do(list(list(tab = t))) } }
   observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); handle(q, "typed") })
   observeEvent(input$ask_voice, { v <- input$ask_voice; handle(v$q, if (is.null(v$via)) "mic" else v$via) })
   output$ask_log <- renderUI({ L <- log(); if (!length(L)) return(tags$p(class = "text-muted", "Nothing asked yet."))
@@ -231,4 +300,8 @@ ask_server <- function(input, output, session) {
         div(style = "white-space:pre-wrap;margin:.3rem 0", e$a),
         if (!is.null(e$stage)) div(class = "small", style = "color:#1a7f37;font-weight:600", e$stage),
         div(class = "small text-muted", paste0(e$time, ", ", e$heard, " | ", e$src))) })) })
+  ## the floating box: the newest question or order and its answer, on whichever tab is open
+  output$ask_float_body <- renderUI({ L <- log(); if (!length(L)) return(NULL); e <- L[[length(L)]]
+    tagList(div(class = "small text-muted", "Canopy Sentinel heard"), div(style = "font-weight:600", e$q), div(style = "white-space:pre-wrap;margin:.3rem 0", e$a),
+      if (!is.null(e$stage)) div(class = "small", style = "color:#1a7f37;font-weight:600", e$stage), div(class = "small text-muted", paste0(e$time, ", ", e$heard))) })
   invisible(NULL) }

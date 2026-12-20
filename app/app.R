@@ -36,7 +36,8 @@ if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as
 ## which live models this build carries: the answer box only promises what is loaded
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
-## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run
+## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run,
+## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box
 ASK_OK <- tryCatch({ source(file.path(APP, "ask.R"), local = environment()); TRUE }, error = function(e) { message("ask.R: ", conditionMessage(e)); FALSE })
 if (!ASK_OK) { ask_ui <- function() card(card_header("Ask"), p("Not available in this build.")); ask_server <- function(...) NULL }
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
@@ -84,7 +85,9 @@ if (!is.null(OBS)) OBS[, `:=`(top = nice(top), label = nice(label), reason1 = ni
 empty_note <- function(what) div(class = "alert alert-secondary", sprintf("%s appear here once the pipeline has written them (R/cs_bundle.R).", what))
 
 ui <- page_navbar(
-  title = "Canopy Sentinel", theme = theme, fillable = FALSE, lang = "en",
+  title = "Canopy Sentinel", theme = theme, fillable = FALSE, lang = "en", id = "cs_nav",
+  ## the Ask panel's floating answer box: seen on every tab, so a judge reads the answer while the app shows the tab that holds its evidence
+  footer = if (exists("ask_float_ui")) ask_float_ui(),
   header = tags$head(tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$style(HTML("a:focus, button:focus, input:focus, select:focus { outline: 3px solid #E69F00 !important; outline-offset: 2px; }
                      .card { margin-bottom: 1rem; } .tbl-wrap { overflow-x: auto; } img.thumb { max-width: 100%; height: auto; border-radius: 4px; }")),
