@@ -57,7 +57,7 @@ The analysis plan fixed the bars, splits and methods first. Every setting was ch
 Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: data 17 of 17, maths 43 of 43, app 5 of 5.
 
 **19. What does not work yet?**
-The README lists every bar we missed. The biggest misses: 45% of held-out items still get a known name, a plain softmax threshold flags held-out species better than our gate, camera-trap species naming is weak, and the review queue's top 5% caught none of the held-out species on test (lift 0.000).
+The README lists every bar we missed. The biggest misses: 45% of held-out items still get a known name, a plain softmax threshold flags held-out species better than our gate, and camera-trap species naming is weak. The review queue sits at its bar rather than clear of it: the app's own test reading gave a lift of 0.000 only because the rows it read hold none of the held-out species, which sit in their own split; read afterwards inside the same collections, its top 5% holds held-out species at 3.0 times their base rate (95% interval 1.5 to 5.1).
 
 **20. What would you do next?**
 Feed the review queue's answers back as labels, so the Western Ghats pool teaches the models its own species. Fine-tune the picture network on the camera frames instead of reading frozen features. Fit the queue on held-out stand-ins as well as on the pool, so it ranks every kind of unfamiliar observation.

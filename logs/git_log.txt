@@ -1,4 +1,3 @@
-[1] "C:\\Users\\Minal\\AppData\\Local\\Temp\\RtmpwP4khA"
 291fc7694bf8d9354d316a05093b732f445b315c 2026-12-19 17:11:41 +0530 Field app, live answer path, trend tests, app bundle and its checks
 bc1a49b8e5f9fd747fd9645e572f4950fbc47426 2026-12-19 16:37:27 +0530 Analysis plan version 4.0, before any species, gate, fusion, queue or cluster test read: habitat forest size, quality factor, joined answer and gate, same-archive noise check, field-only queue; review queue and clusters step; shared item representations
 6ff191952ed7854b68c83f1e7d71576952cba059 2026-12-19 16:30:24 +0530 Habitat model with its logged test read; scoring per modality (temperature, conformal gate, noise detector); fusion of sound, photo and place by Dempster's rule; the test reader; encoder batch fix
