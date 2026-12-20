@@ -127,6 +127,11 @@ cs_read_image <- function(path, size = CS$img) {
   im <- magick::image_read(path)[1]; im <- magick::image_convert(im, colorspace = "sRGB")   # the first frame of a multi-frame file
   magick::image_scale(im, sprintf("%dx%d!", size, size))
 }
+## the same squared picture, with libjpeg decoding a large frame at a reduced scale first (a 20-megapixel camera-trap frame reads in a fraction of the time); the DINOv2 features are made and served through this reader only
+cs_read_image_fast <- function(path, size = CS$img) {
+  im <- magick::image_read(path, defines = c("jpeg:size" = sprintf("%dx%d", 2L * size, 2L * size)))[1]; im <- magick::image_convert(im, colorspace = "sRGB")
+  magick::image_scale(im, sprintf("%dx%d!", size, size))
+}
 cs_image_tensor <- function(im) {
   a <- as.integer(magick::image_data(im, channels = "rgb"))   # [h, w, 3]
   x <- torch::torch_tensor(aperm(a, c(3, 1, 2)) / 255, dtype = torch::torch_float())
@@ -201,6 +206,18 @@ cs_boot_ci <- function(f, n, B = 1000, seed = 1, groups = NULL) {
     ug <- unique(groups); ix <- split(seq_len(n), groups)
     replicate(B, f(unlist(ix[sample(as.character(ug), length(ug), replace = TRUE)], use.names = FALSE))) }
   c(est = f(seq_len(n)), lo = quantile(v, 0.025, names = FALSE, na.rm = TRUE), hi = quantile(v, 0.975, names = FALSE, na.rm = TRUE))
+}
+cs_ci_fill <- function(R, lf, how, B = 1000, seed = 2026, key = "metric") {
+  ## intervals for a reading already logged: R holds the recomputed rows (key, est, lo, hi); only a row whose recomputed estimate equals the logged one to 4 decimals gets its interval written into the log; every row goes to <log>_ci.csv
+  L0 <- fread(lf); for (k in c("lo", "hi")) set(L0, j = k, value = if (k %in% names(L0)) suppressWarnings(as.numeric(L0[[k]])) else rep(NA_real_, nrow(L0)))
+  setcolorder(L0, c(names(L0)[seq_len(match("est", names(L0)))], "lo", "hi"))
+  m <- match(R[[key]], L0[[key]]); el <- suppressWarnings(as.numeric(L0$est[m])); er <- as.numeric(R$est)
+  same <- !is.na(m) & is.finite(el) & is.finite(er) & abs(el - er) < 1e-4
+  for (j in which(same & is.finite(R$lo) & is.finite(R$hi))) { set(L0, i = m[j], j = "lo", value = as.numeric(R$lo[j])); set(L0, i = m[j], j = "hi", value = as.numeric(R$hi[j])) }
+  fwrite(L0, lf)
+  CI <- data.table(metric = R[[key]], est_logged = el, est_again = er, lo = as.numeric(R$lo), hi = as.numeric(R$hi), same, time = format(Sys.time(), "%Y-%m-%d %H:%M:%S"), B = B, seed = seed, how = how)
+  fwrite(CI, sub("\\.csv$", "_ci.csv", lf))
+  cat(sprintf("CI %s: %d numbers, %d recomputed equal to the log and given an interval -> %s\n", basename(lf), nrow(CI), sum(same & is.finite(CI$lo)), sub("\\.csv$", "_ci.csv", lf))); CI
 }
 cs_perm_test <- function(a_correct, b_correct, metric = mean, B = 10000, seed = 1) {
   ## paired permutation test of a gain of model b over model a: swap the two models' outputs item by item
@@ -340,7 +357,8 @@ cs_cluster_stability <- function(X, fit_fun, B = 30, seed = 1) {
     for (j in seq_along(ids)) { a <- u[c0[u] == ids[j]]; if (!length(a)) next
       best <- 0; for (k in setdiff(unique(cb), 0)) { bb <- u[cb == k]; jac <- length(intersect(a, bb)) / length(union(a, bb)); if (jac > best) best <- jac }
       J[b, j] <- best } }
-  mean(colMeans(J, na.rm = TRUE), na.rm = TRUE)
+  ## each cluster's own mean rides along (named by cluster), so an interval can resample the clusters; the value itself is unchanged
+  pc <- colMeans(J, na.rm = TRUE); names(pc) <- ids; out <- mean(pc, na.rm = TRUE); attr(out, "per_cluster") <- pc; out
 }
 
 ## ------------------------------------------------------------------ one recording, measured as the batch step measures it
