@@ -168,6 +168,8 @@ dict <- function() {
   if (!is.null(Hd)) { Hd <- Hd[tag %in% c(ST, PT, CT)][, .SD[.N], by = tag]
     for (j in 1:3) { r <- Hd[tag == c(ST, PT, CT)[j]]; k <- c("sound", "photo", "camera")[j]; if (nrow(r)) { put(paste0("val_", k, "_f1"), f3(r$val_macro_f1)); put(paste0("nov_", k), r$nov_score) } } }
   Ts <- rdl("tests.csv"); if (!is.null(Ts)) { Ts <- Ts[only != "all", .SD[.N], by = only]; put("tests_line", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = ", ")) }
+  CF <- rdl("cfar_noise_runs.csv"); if (!is.null(CF) && nrow(CF)) { cf <- CF[.N]; put("cfar_set", sprintf("%.2f", cf$set_rate)); put("cfar_rate", sprintf("%.4f", cf$rate)); put("cfar_hi", sprintf("%.4f", cf$hi))
+    put("cfar_clips", fmt(cf$clips)); put("cfar_frames", fmt(cf$frames)); put("cfar_worst", cf$worst_noise); put("cfar_worst_hi", sprintf("%.4f", cf$worst_hi)); put("cfar_shift", sprintf("%.5f", cf$max_level_shift)) }
   MC <- rdl("mission_checks.csv"); if (!is.null(MC) && nrow(MC)) { for (j in seq_len(nrow(MC))) { put(sprintf("mc%d", j), MC$detail[j]); put(sprintf("mc%d_status", j), if (MC$status[j] == "pass") "Met" else "Not met") }; put("mc_line", sprintf("%d of %d", sum(MC$status == "pass"), nrow(MC))) }
   AE <- rdl("ask_eval_runs.csv"); if (!is.null(AE) && nrow(AE)) { AE <- AE[questions == max(questions), .SD[.N], by = writer]
     for (w in AE$writer) { a <- AE[writer == w]; put(paste0("ask_", w, "_model"), a$model); put(paste0("ask_", w, "_n"), a$questions); put(paste0("ask_", w, "_kept"), f3(a$numbers_kept))

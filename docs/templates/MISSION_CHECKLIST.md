@@ -61,8 +61,8 @@ Met means the line is built and measured, and every bar set for it beforehand is
 | Distinguish environmental noise from biological signals | the noise detector | the noise rows above | Partly: wind and human-made below 80% |
 | Correlate evidence across multiple data sources | Analyse tab | {{gain_points}} points of macro-F1 added by joining the sources | Met |
 | Multimodal artificial intelligence | R/cs_eval.R | sound, photo and place joined; the numbers above | Met |
-| Acoustic signal processing | R/cs_feats.R | band-pass, a CFAR call detector, log-mel and PCEN windows, each checked in the maths tests ({{tests_line}}) | Met |
-| Self-supervised learning | R/cs_ssl.R | contrastive training (SimCLR, NT-Xent loss) on unlabelled windows before fine-tuning; logs/backbone_val.csv | Met |
+| Acoustic signal processing | R/cs_feats.R | band-pass, a CFAR call detector, log-mel and PCEN windows, each checked in the maths tests ({{tests_line}}); on {{cfar_clips}} real noise-only recordings the detector's false-alarm rate is {{cfar_rate}} a frame against its set {{cfar_set}} | Met |
+| Self-supervised learning | R/cs_ssl.R | contrastive training (SimCLR, NT-Xent loss) on unlabelled windows before fine-tuning; logs/backbone_pick.csv and logs/ssl_resnet18_s2026.csv | Met |
 | Open-set recognition | R/cs_heads.R | held-out species AUROC {{heldout_auroc}}; {{heldout_known_pct}} of held-out test items still get a known name | Partly: too many held-out items named |
 | Unsupervised clustering | R/cs_triage.R, R/cs_discover.R | purity {{purity}}, NMI {{nmi}}, bootstrap stability {{stability}} | Partly: stability is low |
 | Explainable AI | Review queue, Evidence tab | three named reasons on every queued flag; ambiguous answers wrong {{ambig_ratio}} times as often | Met |
