@@ -1,0 +1,35 @@
+id,question,record
+N01,What is Canopy Sentinel for?,J1
+N02,What data was it trained on?,J2
+N03,How well does it do on the species it was trained on?,J3
+N04,How does it spot species that were never in training?,J4
+N05,Would a simple softmax cut-off not do the job?,J5
+N06,"How do you combine the sound, the photo and the location?",J6
+N07,What happens when the recording and the picture point to different species?,J7
+N08,What about recordings full of background noise?,J8
+N09,When should I believe its answer?,J9
+N10,What can it do with camera-trap images?,J10
+N11,How does it perform in the Western Ghats?,J11
+N12,Does its accuracy last as recordings get newer?,J12
+N13,How do you cluster the observations it does not recognise?,J13
+N14,How do you choose which observations an expert reviews first?,J14
+N15,What can it tell me about habitats and trends over time?,J15
+N16,How quick is one answer?,J16
+N17,How can I be sure the test set was not used for tuning?,J17
+N18,Can I verify the results on my own?,J18
+N19,What are its known weaknesses?,J19
+N20,What are your next steps?,J20
+N21,What came out of the 12th-hour mission?,J21
+N22,How do you separate a new species from noise or from a variant of a species it knows?,J22
+N23,Can it take in new observations without being retrained?,J23
+N24,Did you meet the 12th-hour targets?,J24
+N25,Why does the app show two versions?,J25
+N26,Did you look at the test data while tuning?,R1
+N27,Does a softmax threshold beat your gate?,R2
+N28,Which rule joins the sources?,R3
+N29,What are the response times?,R4
+N30,Is there a way to re-run the checks?,R5
+N31,How do you tell an unknown animal from noise?,R6
+N32,"Who are the customers, and what do similar tools cost?",R7
+N33,How much reviewing work does it take off an expert?,R8
+N34,Could the unfamiliar flag just be detecting a different dataset?,R9
