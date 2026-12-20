@@ -181,9 +181,43 @@ Its names are hidden from every model. They are read only on validation items, t
 | Reason | Items |
 |---|---|
 | digital silence in 5% or more of frames | 170 |
-| the same file content as an item kept (the Xeno-canto copy is kept first) | 10 |
+| the same file content as an item kept (the first copy kept: Xeno-canto, then iNaturalist) | 10 |
 | source recording in two ESC-50 folds | 9 |
-| the file could not be fetched (the row stays in the table and is never read) | 3 |
+| the file could not be fetched | 3 |
+| the audio step could not read the file | 2 |
+
+## Audit: every rule and its count
+
+R/cs_items.R audit writes one log tying every stated rule to its count (logs/data_audit.csv, 63 rules), lists every inconsistency it finds one row each (logs/data_inconsistencies.csv, 693 rows: duplicate keys, shared bytes, near-copy pictures, joined groups, names reconciled to the GBIF Backbone, synonyms) and every row left out or never read with its reason (logs/data_left_out.csv, 950 rows, 0 without a reason). Every missing value in every column of the item table falls under a stated rule: 151,543 missing values in 22 columns, 0 that no rule covers (rules A01 to A37 of the log, each with its handling). The other rules, counted on the same item table (MD5 5504cb484e64813ca36906a5f68832fb):
+
+| Rule | Step | What | Count | Unit | Handling |
+|---|---|---|---|---|---|
+| A38 | left out or never read | an ESC-50 class outside the noise, animal-sound and possibly-known lists (R/cs_items.R) | 756 | items | kept in the item table, never read by any step |
+| A39 | left out or never read | digital silence in 5% or more of frames | 170 | items | kept in the item table, never read by any step |
+| A40 | left out or never read | the same file content as an item kept (the first copy kept: Xeno-canto, then iNaturalist) | 10 | items | kept in the item table, never read by any step |
+| A41 | left out or never read | source recording in two ESC-50 folds | 9 | items | kept in the item table, never read by any step |
+| A42 | left out or never read | the file could not be fetched | 3 | items | kept in the item table, never read by any step |
+| A43 | left out or never read | the audio step could not read the file | 2 | items | kept in the item table, never read by any step |
+| A44 | split | items in use still waiting for a split | 0 | items | none |
+| A45 | duplicate record key | Xeno-canto catalogue numbers listed more than once in the pulled lists | 0 | items | one row kept |
+| A46 | duplicate record key | iNaturalist observations listed more than once in the pulled list | 0 | items | one item per sound and per photo of an observation (item keys checked below) |
+| A47 | duplicate record key | Snapshot Kruger frames of this table listed more than once in the season metadata | 5 | items | its place, time and sequence are read from its first row |
+| A48 | duplicate record key | ESC-50 clips named more than once in its LICENSE file | 0 | items | the first line is read |
+| A49 | duplicate record key | item keys used twice in the item table | 0 | items | none |
+| A50 | duplicate content | pulled files sharing one MD5 | 19 | items | in 9 groups; the first copy is kept and the rest left out, and their recordist or observer groups are joined so one recording never sits in two splits |
+| A51 | duplicate content | ESC-50 clips hashed by this audit (MD5), as the pull manifest does not hold them | 2,000 | items | 0 groups of clips share bytes; 0 clips share bytes with a pulled file |
+| A52 | duplicate content | ENA24 pictures that are near copies of another (picture-embedding cosine at or above the step's threshold, R/cs_pics.R) | 1,600 | items | joined into 434 groups; a group sits in one split |
+| A53 | joined groups | one species recorded on the same day at the same place (0.01 degree) under two names | 13 | links | the groups become one set that takes one split |
+| A54 | joined groups | the same file bytes under two names | 5 | links | the groups become one set that takes one split |
+| A55 | joined groups | one person's name written two ways | 26 | links | the groups become one set that takes one split |
+| A56 | joined groups | items whose split comes from a joined set | 595 | items | each takes its set's split |
+| A57 | names reconciled | Xeno-canto recordings that arrive with their GBIF Backbone species key | 5,870 | items | pulled through GBIF, so already on the backbone |
+| A58 | names reconciled | iNaturalist items whose iNaturalist name differs from the GBIF Backbone accepted name | 108 | items | the GBIF Backbone name is the label (14 name pairs) |
+| A59 | names reconciled | camera-trap labels matched to the GBIF Backbone (match types EXACT:65) | 65 | labels | of 65 labels; the accepted key is the label key, so a synonym resolves to its accepted name; 2 labels matched other than exactly as asked |
+| A60 | names reconciled | ESC-50 animal labels matched to the GBIF Backbone (match types EXACT:12) | 12 | labels | of 12 labels; the accepted key is the label key, so a synonym resolves to its accepted name; 1 label matched other than exactly as asked |
+| A61 | split check | recordist, observer or camera-site groups shared between two splits | 0 | groups | must be 0 (R/cs_items.R check and R/cs_tests.R test it) |
+| A62 | split check | held-out species or camera classes in train, validation or calibration, or in the unlabelled pool | 0 | items | must be 0 |
+| A63 | split check | file contents used twice among the items in use | 0 | contents | must be 0 |
 
 ## People
 

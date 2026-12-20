@@ -34,49 +34,52 @@ The answers go to batch_out/answers.csv. When the folder carries species names (
 
 <!-- numbers:start -->
 
-| What the brief asks | Measure | Result | Bar | Met | Source |
-|---|---|---|---|---|---|
-| Accuracy of known species recognition | fused macro-F1 | 0.852 (95% CI 0.826 to 0.871) | >= 0.90 | no | species test |
-|  | worst known-species recall | 0.633 | >= 0.50 | yes | species test |
-|  | Western Ghats strip, fused macro-F1 (15 species) | 0.784 (95% CI 0.562 to 0.856) | >= 0.75 | yes | strip test |
-|  | Western Ghats strip, fused right among those named | 0.960 |  |  | strip test |
-| Unknown species detection | held-out species flagged, AUROC | 0.748 | >= 0.90 | no | species test |
-|  | held-out species, FPR at 95% TPR | 0.603 | <= 0.35 | no | species test |
-|  | held-out items given a known label | 0.449 | <= 0.10 | no | species test |
-|  | held-out camera classes flagged, AUROC | 0.869 | >= 0.90 | no | camera test |
-| Multimodal data integration | fusion gain over sound alone (paired), points | 13.900 | >= 5, p < 0.01 | yes | species test |
-|  | fusion gain permutation p | 0.0005 | < 0.01 | yes | species test |
-|  | accuracy with photo removed / full | 0.982 | >= 0.90 | yes | species test |
-|  | accuracy with sound removed / full | 0.547 | >= 0.90 | no | species test |
-|  | cross-modal conflicts settled (right or ambiguous) | 0.923 | >= 0.80 | yes | species test |
-| Acoustic signals and spectrograms | alone macro-F1, sound | 0.713 | >= 0.80 | no | species test |
-|  | Western Ghats strip, sound macro-F1 (15 species) | 0.760 (95% CI 0.500 to 0.835) | >= 0.75 | yes | strip test |
-| Noise resilience and uncertainty | worst-quality quartile accuracy / best | 0.858 | >= 0.80 | yes | species test |
-|  | grade D and E accuracy / grade A | 0.705 | >= 0.75 | no | species test |
-|  | Spearman of uncertainty with grade | -0.175 | <= -0.5 | no | species test |
-|  | frames called noise, precision | 0.735 | >= 0.90 | no | camera test |
-| Camera-trap observations | camera macro-F1 | 0.350 (95% CI 0.267 to 0.359) | >= 0.80 | no | camera test |
-|  | false triggers against animal frames, AUROC | 0.972 | >= 0.95 | yes | camera test |
-|  | animal finder, box AP at IoU 0.5 | 0.857 | >= 0.50 | yes | finder test |
-|  | Kruger frames with no animal told apart from frames with one, AUROC | 0.938 |  |  | finder test |
-| Clustering of biological patterns and unknown biological clusters | clusters NMI (test) | 0.502 | >= 0.60 | no | queue test |
-|  | clusters ARI (test) | 0.093 | >= 0.50 | no | queue test |
-|  | artefact against biological clusters, purity | 0.897 | >= 0.90 | no | queue test |
-|  | cluster stability (bootstrap Jaccard) | 0.374 | >= 0.75 | no | queue test |
-| Explainability and scientific reasoning | ambiguous error rate / rest | 6.709 | >= 2 | yes | species test |
-| Biodiversity trends and ecological correlations | alone macro-F1, place | 0.387 |  |  | species test |
-|  | before-2022 head against the random-split head | 0.665 | 0.90 to 1.10 (within 10%) | no | time test |
-|  | habitat model, test AUC over 40 species: median (lowest) | 0.960 (0.804) | 0.80 or more | yes | habitat test |
-| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 17 of 17; maths 43 of 43; app 5 of 5 | all pass | yes | test suite |
-|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.877 (1.529) | 2 s or less each | yes | speed log |
-|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.570 (1.915) | 2 s or less each | yes | speed log |
-|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.438 (1.642) | 2 s or less each | yes | speed log |
-| Prediction confidence and investigation priorities | expected calibration error | 0.040 | <= 0.05 | yes | species test |
-|  | conformal coverage | 0.959 | 0.93 to 0.97 | yes | species test |
-|  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 (the test rows this reads hold none of the held-out species, so it measured nothing; read afterwards inside the same collections: median 3.035, 95% interval 1.517 to 5.058, docs/MODEL_RISK_VALIDATION.md) | >= 3 | no | queue test |
-|  | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | >= 3 | no | queue test |
+| What the brief asks | Measure | Result | n | Bar | Met | Source |
+|---|---|---|---|---|---|---|
+| Accuracy of known species recognition | fused macro-F1 | 0.852 (95% CI 0.826 to 0.871) | 1,233 | >= 0.90 | no | species test |
+|  | worst known-species recall | 0.633 (95% CI 0.294 to 0.658) | 40 | >= 0.50 | yes | species test |
+|  | Western Ghats strip, fused macro-F1 (15 species) | 0.784 (95% CI 0.562 to 0.856) | 72 | >= 0.75 | yes | strip test |
+|  | Western Ghats strip, fused right among those named | 0.960 (95% CI 0.900 to 1.000) | 50 |  |  | strip test |
+| Unknown species detection | held-out species flagged, AUROC | 0.748 (95% CI 0.724 to 0.770) | 1,240 | >= 0.90 | no | species test |
+|  | held-out species, FPR at 95% TPR | 0.603 (95% CI 0.558 to 0.661) | 1,240 | <= 0.35 | no | species test |
+|  | held-out items given a known label | 0.449 (95% CI 0.418 to 0.479) | 1,240 | <= 0.10 | no | species test |
+|  | held-out camera classes flagged, AUROC | 0.869 (95% CI 0.827 to 0.907) | 643 | >= 0.90 | no | camera test |
+| Multimodal data integration | fusion gain over sound alone (paired), points | 13.900 (95% CI 11.910 to 16.905) | 1,233 | >= 5, p < 0.01 | yes | species test |
+|  | fusion gain permutation p | 0.0005 |  | < 0.01 | yes | species test |
+|  | accuracy with photo removed / full | 0.982 (95% CI 0.966 to 0.995) | 1,233 | >= 0.90 | yes | species test |
+|  | accuracy with sound removed / full | 0.547 (95% CI 0.504 to 0.597) | 1,233 | >= 0.90 | no | species test |
+|  | cross-modal conflicts settled (right or ambiguous) | 0.923 (95% CI 0.906 to 0.939) | 1,134 | >= 0.80 | yes | species test |
+| Acoustic signals and spectrograms | alone macro-F1, sound | 0.713 (95% CI 0.676 to 0.730) | 1,233 | >= 0.80 | no | species test |
+|  | Western Ghats strip, sound macro-F1 (15 species) | 0.760 (95% CI 0.500 to 0.835) | 72 | >= 0.75 | yes | strip test |
+| Noise resilience and uncertainty | worst-quality quartile accuracy / best | 0.858 (95% CI 0.789 to 0.937) | 1,233 | >= 0.80 | yes | species test |
+|  | grade D and E accuracy / grade A | 0.705 (95% CI 0.532 to 0.866) | 869 | >= 0.75 | no | species test |
+|  | Spearman of uncertainty with grade | -0.175 (95% CI -0.244 to -0.106) | 869 | <= -0.5 | no | species test |
+|  | frames called noise, precision | 0.735 (95% CI 0.538 to 0.955) | 49 | >= 0.90 | no | camera test |
+| Camera-trap observations | camera macro-F1 | 0.350 (95% CI 0.267 to 0.359) | 599 | >= 0.80 | no | camera test |
+|  | false triggers against animal frames, AUROC | 0.972 (95% CI 0.942 to 0.997) | 633 | >= 0.95 | yes | camera test |
+|  | animal finder, box AP at IoU 0.5 | 0.857 (95% CI 0.817 to 0.897) | 579 frames | >= 0.50 | yes | finder test |
+|  | Kruger frames with no animal told apart from frames with one, AUROC | 0.938 (95% CI 0.781 to 1.000) | 54 frames |  |  | finder test |
+| Clustering of biological patterns and unknown biological clusters | clusters NMI (test) | 0.502 (95% CI 0.466 to 0.539) | 154 | >= 0.60 | no | queue test |
+|  | clusters ARI (test) | 0.093 (95% CI 0.060 to 0.161) | 154 | >= 0.50 | no | queue test |
+|  | artefact against biological clusters, purity | 0.897 (95% CI 0.830 to 0.960) | 117 | >= 0.90 | no | queue test |
+|  | cluster stability (bootstrap Jaccard) | 0.374 (95% CI 0.270 to 0.480) | 14 clusters | >= 0.75 | no | queue test |
+| Explainability and scientific reasoning | ambiguous error rate / rest | 6.709 (95% CI 5.389 to 8.627) | 174 | >= 2 | yes | species test |
+| Biodiversity trends and ecological correlations | alone macro-F1, place | 0.387 (95% CI 0.353 to 0.411) | 1,233 |  |  | species test |
+|  | before-2022 head against the random-split head | 0.665 (95% CI 0.584 to 0.742) | 711 | 0.90 to 1.10 (within 10%) | no | time test |
+|  | habitat model, test AUC over 40 species: median (lowest) | 0.960 (95% CI 0.948 to 0.979; lowest 0.804) | 40 species | 0.80 or more | yes | habitat test |
+| Overall functionality and innovation | automated tests, last run of each group: passed of run | data 17 of 17; maths 43 of 43; app 4 of 5 |  | all pass | no | test suite |
+|  | live path, sound: median (slowest) seconds per observation, 1 CPU thread | 1.239 (95% CI 0.675 to 1.931; slowest 2.089) | 10 timed | 2 s or less each | no | speed log |
+|  | live path, camera: median (slowest) seconds per observation, 1 CPU thread | 2.832 (95% CI 2.621 to 2.932; slowest 3.155) | 10 timed | 2 s or less each | no | speed log |
+|  | live path, photo: median (slowest) seconds per observation, 1 CPU thread | 2.462 (95% CI 2.415 to 2.536; slowest 2.667) | 10 timed | 2 s or less each | no | speed log |
+|  | live path, sound: median (slowest) seconds per observation, 2 CPU threads | 0.930 (95% CI 0.539 to 1.536; slowest 1.621) | 10 timed | 2 s or less each | yes | speed log |
+|  | live path, camera: median (slowest) seconds per observation, 2 CPU threads | 1.616 (95% CI 1.525 to 1.768; slowest 1.970) | 10 timed | 2 s or less each | yes | speed log |
+|  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.451 (95% CI 1.402 to 1.474; slowest 1.529) | 10 timed | 2 s or less each | yes | speed log |
+| Prediction confidence and investigation priorities | expected calibration error | 0.040 (95% CI 0.032 to 0.060) | 1,233 | <= 0.05 | yes | species test |
+|  | conformal coverage | 0.959 (95% CI 0.947 to 0.972) | 1,233 | 0.93 to 0.97 | yes | species test |
+|  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 (95% CI 0.000 to 0.000) | 1,356 | >= 3 | no | queue test |
+|  | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 (95% CI 1.515 to 2.885) | 1,820 | >= 3 | no | queue test |
 
-18 of the 36 measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.
+17 of the 39 measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. Each interval is a 95% percentile bootstrap of 1,000 resamples (whole recordist or site groups for test answers, species for the habitat model, timed observations for speed; for the clusters' NMI, which reads higher on any resample's fewer distinct items, the estimate plus or minus 1.96 bootstrap standard errors), recomputed from the saved answers of that one reading and kept only where the recomputation gives the logged estimate again (logs/*_ci.csv); n is the number of items behind each number. Counts, the slowest timing, the lowest species and the permutation p-value are observed values, not estimates, and carry no interval. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.
 
 Sources:
 
@@ -111,7 +114,7 @@ Sources:
 - held-out camera classes, FPR at 95% TPR: 0.381, against a bar of <= 0.35 (logs/test_camera_crops_0_3_both_s2026.csv).
 - held-out frames given a known label: 0.190, against a bar of <= 0.10 (logs/test_camera_crops_0_3_both_s2026.csv).
 - frames called noise, precision: 0.735, against a bar of >= 0.90 (logs/test_camera_crops_0_3_both_s2026.csv).
-- queue top 5% unfamiliar rate / base rate (design roles): 0.000, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv). The test rows this reads hold none of the held-out species, which sit in their own split, so it measured nothing. Read afterwards inside the same collections (Xeno-canto and iNaturalist), the top 5% holds held-out species at a median of 3.035 times their base rate (95% interval 1.517 to 5.058): at the bar, not clear of it (docs/MODEL_RISK_VALIDATION.md).
+- queue top 5% unfamiliar rate / base rate (design roles): 0.000, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
 - queue top 5% unfamiliar rate / base rate (with the pool's other species): 1.939, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
 - clusters NMI (test): 0.502, against a bar of >= 0.60 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
 - clusters ARI (test): 0.093, against a bar of >= 0.50 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
@@ -128,13 +131,15 @@ Sources:
 - held-out camera classes, FPR at 95% TPR (five seeds): mean 0.393, SD 0.008, 0.381 to 0.402, against a bar of each seed <= 0.35 (logs/test_seeds_camera_crops_0_3_both_sx.csv).
 - held-out frames given a known label (five seeds): mean 0.180, SD 0.020, 0.160 to 0.210, against a bar of each seed <= 0.10, spread 2 points or less (logs/test_seeds_camera_crops_0_3_both_sx.csv).
 - frames called noise, precision (five seeds): mean 0.779, SD 0.061, 0.735 to 0.854, against a bar of SD <= 0.02 (logs/test_seeds_camera_crops_0_3_both_sx.csv).
+- live path, sound, slowest timed observation on 1 CPU thread (s): 2.089, against a bar of 2 s or less (logs/latency.csv).
+- live path, camera, slowest timed observation on 1 CPU thread (s): 3.155, against a bar of 2 s or less (logs/latency.csv).
+- live path, photo, slowest timed observation on 1 CPU thread (s): 2.667, against a bar of 2 s or less (logs/latency.csv).
 - Why the head trained on recordings made before 2022 falls short, read on validation only: on the 263 validation recordings made from 2023 on, it scores a macro-F1 of 0.345, random draws of the same size 0.398 and the whole random split 0.495. So 65% of the gap is the smaller training set; on the 35 species it heard before 2022 it trails a same-size draw by 0.014 (logs/temporal_why.csv).
 - Five sound networks together reach a validation macro-F1 of 0.739 against 0.716 for one, but take up to 3.640 s per recording against the 2 s bar, so the app runs one (logs/ensemble_decision.csv).
 - A plain baseline matches or beats the system, the max-softmax threshold: held-out species flagged, AUROC: ours 0.748, the baseline 0.792, difference -0.044, 95% CI -0.073 to -0.019; held-out species, FPR at 95% TPR: ours 0.603, the baseline 0.588; validation: unfamiliar pool species flagged, AUROC: ours 0.795, the baseline 0.888 (logs/report_baselines.csv; docs/REPORT.md).
 - A plain baseline matches or beats the system, the max-softmax threshold (0.574, naming 81.8% of known items as ours does): held-out items given a known name: ours 0.449, the baseline 0.440; names right among known items named: ours 0.933, the baseline 0.937; wrong names per 100 names given: ours 39.911, the baseline 39.228 (logs/report_baselines.csv; docs/REPORT.md).
 - The species test read covers the 1,233 known test observations with a recording; the 124 with a photo and no recording were left out of it. Scored apart from the same saved answers, they reach a macro-F1 of 0.922 and an accuracy of 0.919 over 39 species (logs/report_photo_only.csv).
-- On one CPU thread the live path is slower than the 2 s bar for pictures: median (slowest) sound 1.02 s (1.75), camera 2.43 s (2.97), photo 2.37 s (2.47) per observation (run of 2026-12-20 04:39:55). The animal finder takes 1.80 to 2.44 s of each picture answer; the whole-picture and cut-out networks take about 0.2 s each. The speed above is read on two threads on the build laptop's CPU. The free host gives one CPU, so its picture answers run at about the one-thread pace or slower; its own cores were not timed (logs/latency.csv).
-- On Linux, run the way the free host runs it (Ubuntu 24.04 on a GitHub Actions runner with 2 cores, R 4.6.0, one torch thread; R/cs_ci.R measure): 10 of 10 judge sessions showed the answer, the slowest in 2.12 s; the camera frame was answered in 10 of 10, median 2.18 s, slowest 2.57 s; 0 Shiny errors; the server peaked at 2,940.2 MB, under the 3,500 MB bar and the Free plan's 4 GB. The same test on the build laptop under Windows peaked at 3,778.6 MB. Fixing glibc's mmap and trim thresholds at 128 KB with at most 2 arenas left the Linux peak at 2,929.5 MB and cut the memory held after three camera frames from 2,507.3 MB to 1,230.2 MB, but slowed the camera answer to a median of 2.69 s, so the host runs without them (logs/judge_sessions.csv, notes linux_t1 and linux_t1_malloc; logs/memory_steps.csv; logs/ci_run.log).
+- On one CPU thread the live path is slower than the 2 s bar: median sound 1.24 s, camera 2.83 s, photo 2.46 s per observation (run of 2026-12-20 15:54:53). The speed above is read on two threads, the free host's count, on the build laptop's CPU; the free host's own cores were not timed (logs/latency.csv).
 - The unlabelled pool holds the Western Ghats strip alone: the wider South Asian part the plan adds (section 1.2) was never fetched (docs/DATA_CARD.md).
 
 <!-- misses:end -->

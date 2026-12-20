@@ -1,4 +1,4 @@
-## cs_items.R - Canopy Sentinel item table: every sound, picture and record from the five sources (Xeno-canto, iNaturalist, ESC-50, LILA ENA24, LILA Snapshot Kruger) in one table with its label, GBIF Backbone key, role, split, group, place, date, quality, licence and rights holder; an audit of missing fields, duplicates and label reconciliation; a check that no group and no held-out species crosses splits
+## cs_items.R - Canopy Sentinel item table: every sound, picture and record from the five sources (Xeno-canto, iNaturalist, ESC-50, LILA ENA24, LILA Snapshot Kruger) in one table with its label, GBIF Backbone key, role, split, group, place, date, quality, licence and rights holder; an audit of missing fields, duplicates and label reconciliation, with one log tying every stated rule to its count (logs/data_audit.csv), every inconsistency one row each and every row left out with its reason; a check that no group and no held-out species crosses splits
 ## Use: Rscript R/cs_items.R taxa | build | check | audit | ready [out=<csv>] | pool   [data=<dir>; default the CS_DATA variable, else ./data]
 ## Not: cs_lib.R / cs_feats.R - those turn files into numbers; this is the one table of what each file is, where it came from and where it may be used
 suppressPackageStartupMessages({ library(data.table) })
@@ -128,6 +128,7 @@ if (verb == "build") {
   I[source == "inaturalist" & role == "known" & wg == TRUE, `:=`(role = "unlabelled", label = NA_character_, stratum = "western_ghats")]
   ## ESC-50 clips with digital silence in 5% or more of their frames are left out (plan 1.4)
   I[, why_out := NA_character_]
+  I[role == "excluded" & source %in% c("ena24", "kruger"), why_out := paste0("the camera class ", label, " is marked excluded in ref/camera_taxa.csv")]
   af <- file.path(DATA, "feats", "audio", "audio_rows.csv")
   if (file.exists(af)) { A <- fread(af, select = c("item_id", "silent_share")); I <- merge(I, A[!duplicated(item_id)], by = "item_id", all.x = TRUE, sort = FALSE)
     I[source == "esc50" & !is.na(silent_share) & silent_share >= 0.05, `:=`(role = "excluded", why_out = "digital silence in 5% or more of frames")] }
@@ -185,21 +186,159 @@ if (verb == "check") {
   say(if (s0 + s1 + s2 + s3 + nrow(l1) + nrow(l2) + nrow(l3) + nrow(same) == 0) "CHECK PASS: 0 shared groups, 0 held-out leaks, 0 repeated contents" else "CHECK FAIL")
 }
 
-## ---------------------------------------------------------------- audit: missing fields, duplicates, label reconciliation
+## ---------------------------------------------------------------- audit: missing fields, duplicates, label reconciliation, and one log of every stated rule with its count
+## logs/data_audit.csv ties each stated rule to its count; logs/data_inconsistencies.csv lists every inconsistency found, one row each; logs/data_left_out.csv lists
+## every row left out or never read, with its reason. A missing value or a left-out row that no stated rule covers is itself listed as an inconsistency.
 if (verb == "audit") {
   I <- fread(file.path(OUT, "items.csv"))
-  cols <- c("label", "label_key", "group", "lat", "lon", "date", "elev_m", "quality", "licence", "rightsholder", "url")
-  miss <- I[, lapply(.SD, function(v) sum(is.na(v) | (is.character(v) & !nzchar(v)))), by = source, .SDcols = cols]
+  isna <- function(v) is.na(v) | (is.character(v) & !nzchar(v))
+  cols <- setdiff(names(I), "item_id")
+  miss <- I[, lapply(.SD, function(v) sum(isna(v))), by = source, .SDcols = cols]
   fwrite(miss, file.path(OUT, "audit_missing.csv"))
   dup_id <- I[duplicated(item_id)]
-  mf <- file.path(DATA, "manifest.csv"); md <- data.table()
-  if (file.exists(mf)) { m <- read_manifest(mf); m <- m[ok == TRUE & !is.na(md5) & nzchar(md5)][!duplicated(file, fromLast = TRUE)]
-    md <- m[, .(n = .N, files = paste(basename(file), collapse = " ")), by = md5][n > 1] }
+  m <- read_manifest(file.path(DATA, "manifest.csv")); md <- data.table(md5 = character(), n = integer(), files = character())
+  if (nrow(m)) md <- m[ok == TRUE & !is.na(md5) & nzchar(md5)][!duplicated(file, fromLast = TRUE)][, .(n = .N, files = paste(basename(file), collapse = " ")), by = md5][n > 1]
   rec <- I[source == "inaturalist" & !is.na(inat_name) & inat_name != label, .N, by = .(inat_name, label)]
   fwrite(rec, file.path(OUT, "audit_names_reconciled.csv")); fwrite(md, file.path(OUT, "audit_same_content.csv"))
-  say("AUDIT missing values by source written (%s)", file.path(OUT, "audit_missing.csv")); print(miss)
   say("AUDIT duplicate item keys %d; files with the same content hash %d groups; iNaturalist names merged into the GBIF Backbone name %d pairs", nrow(dup_id), nrow(md), nrow(rec))
-  if (nrow(rec)) print(rec)
+  LG <- file.path(ROOT, "logs"); dir.create(LG, showWarnings = FALSE); A <- list(); Q <- list(); IL <- "data_inconsistencies.csv"; LO <- "data_left_out.csv"
+  rule <- function(step, what, n, handling, unit = "items", listed = "") A[[length(A) + 1L]] <<- data.table(step = step, rule = what, count = as.integer(n), unit = unit, handling = handling, listed_in = listed)
+  inc <- function(kind, key, detail, handling) if (length(key)) Q[[length(Q) + 1L]] <<- data.table(kind = kind, subject = as.character(key), detail = as.character(detail), handling = handling)
+  ## 1. every missing value in every column, by source, under the first stated rule that covers it
+  noplace <- "no place prior is read for it and it counts as outside the Western Ghats strip; it is scored on its sound or picture alone"
+  notime <- "the time steps (the before-2022 check, the seasonal trends) read dated items only; the item keeps its own split"
+  noelev <- "the place step reads elevation from the WorldClim 2.1 layer at the point, so this field is a record only"
+  nograde <- "the grade check reads graded recordings only; the reliability weight uses each item's own signal-to-noise percentile, an unknown one at the middle (0.75)"
+  af <- file.path(DATA, "feats", "audio", "audio_fail.csv"); AF <- if (file.exists(af)) fread(af, select = c("item_id", "why")) else data.table(item_id = character(), why = character())
+  AF <- AF[!duplicated(item_id, fromLast = TRUE)]
+  L0 <- "role %in% c('excluded', 'unused') | !(on_disk %in% TRUE) | item_id %in% AF$item_id"
+  R1 <- function(field, cond, reason, handling) data.table(field = field, cond = cond, reason = reason, handling = handling)
+  MR <- rbind(
+    R1("label", "role == 'unlabelled'", "the name is hidden on purpose: the unlabelled pool (plan 1.2)", "kept apart in label_hidden and read only to score the review queue; the item trains no named class"),
+    R1(c("label_key", "taxon_key"), "source == 'esc50'", "an ESC-50 sound class is not a taxon (its animal classes carry their GBIF key as taxon_key)", "no ESC-50 class is a named class of any model"),
+    R1(c("label_key", "taxon_key"), "role %in% c('empty', 'false_trigger')", "a frame with no animal, or one set off by a vehicle, has no taxon", "read only as the empty or false-trigger frames of the camera checks"),
+    R1(c("label_key", "taxon_key", "label_hidden"), "role == 'unlabelled'", "the unlabelled pool's record carries no species name or GBIF species key", "the item trains no named class and carries no hidden name to score the review queue with"),
+    R1(c("silent_share"), "item_id %in% AF$item_id", "the audio step could not read the file (data/feats/audio/audio_fail.csv)", "never read (logs/data_left_out.csv)"),
+    R1("md5", "source == 'esc50'", "ESC-50 clips come out of one archive, not single pulls, so the pull manifest holds no MD5 for them", "this audit hashes every clip on disk itself (the ESC-50 content rule below)"),
+    R1("u", "source == 'esc50'", "ESC-50 keeps its own five folds, so it needs no group hash", "its split comes from its fold (1 and 2 train, 3 validation, 4 calibration, 5 test)"),
+    R1(c("lat", "lon"), "source %in% c('esc50', 'ena24', 'kruger')", "the source gives no coordinates", noplace),
+    R1(c("lat", "lon"), "source %in% c('xeno-canto', 'inaturalist')", "the record carries no coordinates", noplace),
+    R1(c("date", "year", "month"), "source %in% c('esc50', 'ena24')", "the source gives no date", notime),
+    R1(c("date", "year", "month"), "source %in% c('xeno-canto', 'inaturalist', 'kruger')", "the record carries no date", notime),
+    R1("elev_m", "source != 'xeno-canto'", "only Xeno-canto gives the recordist's elevation", noelev),
+    R1("elev_m", "source == 'xeno-canto'", "the recordist left it blank", noelev),
+    R1("country", "!(source %in% c('xeno-canto', 'kruger'))", "only Xeno-canto and Snapshot Kruger give a country", "shown in the app when given; no model reads it"),
+    R1("country", "source == 'xeno-canto'", "the recordist left it blank", "shown in the app when given; no model reads it"),
+    R1("quality", "source != 'xeno-canto'", "only Xeno-canto grades its recordings (A to E)", nograde),
+    R1("quality", "source == 'xeno-canto'", "the recording was never graded", nograde),
+    R1(c("licence", "rightsholder", "url"), "source == 'esc50'", "the clip's own line is missing from the ESC-50 LICENSE file", "the clip keeps the dataset licence (CC BY-NC 3.0) and is credited to ESC-50"),
+    R1(c("inat_set", "inat_name", "obscured"), "source != 'inaturalist'", "an iNaturalist field", "no other source has it"),
+    R1("esc_fold", "source != 'esc50'", "an ESC-50 field", "the other sources take their split from the group hash"),
+    R1("why_out", "role != 'excluded'", "only a left-out row carries a reason", "none needed"),
+    R1("why_out", "role == 'excluded' & source %in% c('ena24', 'kruger')", "a camera class marked excluded in ref/camera_taxa.csv, which the build wrote no text for", "the reason is written in logs/data_left_out.csv"),
+    R1("silent_share", "modality == 'picture'", "only sound files are read for silence", "none needed"),
+    R1(c("label_key", "taxon_key", "group", "group_own", "u", "md5", "silent_share", "lat", "lon", "date", "year", "month"), L0, "the row is left out or its file was never fetched", "never read (logs/data_left_out.csv)"))
+  for (f in cols) { d <- I[isna(I[[f]])]; if (!nrow(d)) next
+    d[, `:=`(reason_ = NA_character_, handling_ = NA_character_)]
+    for (j in which(MR$field == f)) { h <- is.na(d$reason_) & eval(parse(text = MR$cond[j]), d); h[is.na(h)] <- FALSE
+      if (any(h)) d[h, `:=`(reason_ = MR$reason[j], handling_ = MR$handling[j])] }
+    S <- d[, .N, by = .(source, reason_, handling_)][, .(N = sum(N), src = paste0(source, " ", N, collapse = ", ")), by = .(reason_, handling_)]
+    for (k in seq_len(nrow(S))) rule("missing value", sprintf("%s missing (%s): %s", f, S$src[k], fcoalesce(S$reason_[k], "no stated rule covers it")), S$N[k],
+                                    fcoalesce(S$handling_[k], "listed for review"), listed = if (is.na(S$reason_[k])) IL else "")
+    u <- d[is.na(reason_)]; inc("missing value no stated rule covers", u$item_id, sprintf("%s missing; %s, role %s", f, u$source, u$role), "listed for review") }
+  ## 2. every row left out or never read, with its reason
+  ct <- fread(file.path(REF, "camera_taxa.csv"))[role_hint == "excluded", paste(dataset, label)]
+  np <- function(p) tolower(normalizePath(p, winslash = "/", mustWork = FALSE))
+  ml <- if (nrow(m)) m[, .(f_ = np(file), status)][!duplicated(f_, fromLast = TRUE)] else data.table(f_ = character(), status = character())
+  X <- I[role %in% c("excluded", "unused") | !(on_disk %in% TRUE) | item_id %in% AF$item_id, .(item_id, source, modality, label, role, why_out, on_disk, f_ = np(file))]
+  X[, st_ := substr(ml$status[match(f_, ml$f_)], 1, 60)][, af_ := AF$why[match(item_id, AF$item_id)]]
+  X[, reason := fcase(role == "excluded" & grepl("^same bytes as ", fcoalesce(why_out, "")), "the same file content as an item kept (the first copy kept: Xeno-canto, then iNaturalist)",
+                      role == "excluded" & !is.na(why_out), why_out,
+                      role == "excluded" & paste(source, label) %in% ct, paste0("the camera class ", label, " is marked excluded in ref/camera_taxa.csv"),
+                      role == "unused" & source == "esc50", "an ESC-50 class outside the noise, animal-sound and possibly-known lists (R/cs_items.R)",
+                      !(on_disk %in% TRUE) & !is.na(st_), "the file could not be fetched",
+                      !(on_disk %in% TRUE), "the file was never fetched (no manifest row)",
+                      !is.na(af_), "the audio step could not read the file", default = NA_character_)]
+  X[, detail := fcase(grepl("^same bytes as ", fcoalesce(why_out, "")), why_out, reason %in% "the file could not be fetched", paste("manifest status", st_),
+                      reason %in% "the audio step could not read the file", paste0(af_, " (data/feats/audio/audio_fail.csv)"), default = "")]
+  LOx <- X[, .(item_id, source, modality, label, role, reason, detail)]; fwrite(LOx, file.path(LG, LO))
+  S <- LOx[, .N, by = .(reason = fcoalesce(reason, "no logged reason"))][order(-N)]
+  for (k in seq_len(nrow(S))) rule("left out or never read", S$reason[k], S$N[k], if (S$reason[k] == "no logged reason") "listed for review" else "kept in the item table, never read by any step", listed = LO)
+  u <- LOx[is.na(reason)]; inc("row left out without a logged reason", u$item_id, paste(u$source, u$role), "listed for review")
+  sb <- I[role == "excluded" & grepl("^same bytes as ", fcoalesce(why_out, ""))]; inc("an extra copy of the same file bytes", sb$item_id, sb$why_out, "left out; the first copy kept")
+  sl <- I[role == "excluded" & why_out %in% "digital silence in 5% or more of frames"]; inc("ESC-50 clip with digital silence in 5% or more of its frames", sl$item_id, "", "left out")
+  tw <- I[role == "excluded" & why_out %in% "source recording in two ESC-50 folds", .(n = .N, folds = paste(sort(unique(esc_fold)), collapse = " ")), by = group]
+  inc("one ESC-50 source recording cut into clips that sit in two folds", tw$group, paste(tw$n, "clips in folds", tw$folds), "its clips are left out")
+  pe <- I[split == "pending" & !(role %in% c("excluded", "unused")) & on_disk %in% TRUE]
+  rule("split", "items in use still waiting for a split", nrow(pe), if (nrow(pe)) "listed for review" else "none", listed = if (nrow(pe)) IL else "")
+  inc("item in use without a split", pe$item_id, paste(pe$source, pe$role), "listed for review")
+  ## 3. duplicates by record key: in the pulled lists and in the item table
+  have <- function(f) file.exists(file.path(M, f))
+  if (have("xc_get.csv")) { X0 <- rbindlist(list(fread(file.path(M, "xc_get.csv"), select = "xc"), if (have("xc_more_get.csv")) fread(file.path(M, "xc_more_get.csv"), select = "xc")), fill = TRUE)
+    dx <- X0[duplicated(xc), unique(xc)]; rule("duplicate record key", "Xeno-canto catalogue numbers listed more than once in the pulled lists", sum(duplicated(X0$xc)), "one row kept", listed = if (length(dx)) IL else "")
+    inc("a Xeno-canto catalogue number listed more than once", dx, "data/meta/xc_get.csv", "one row kept") }
+  if (have("inat_get.csv")) { N0 <- fread(file.path(M, "inat_get.csv"), select = "obs"); dn <- N0[duplicated(obs), unique(obs)]
+    rule("duplicate record key", "iNaturalist observations listed more than once in the pulled list", sum(duplicated(N0$obs)), "one item per sound and per photo of an observation (item keys checked below)", listed = if (length(dn)) IL else "")
+    inc("an iNaturalist observation listed more than once", dn, "data/meta/inat_get.csv", "item keys checked below") }
+  kr <- sub("^kru:", "", I[source == "kruger", item_id])
+  if (have("cam_kruger.csv") && length(kr)) { K0 <- fread(file.path(M, "cam_kruger.csv"), select = "image_id", colClasses = list(character = "image_id"))[image_id %in% kr]
+    dk <- K0[duplicated(image_id), unique(image_id)]
+    rule("duplicate record key", "Snapshot Kruger frames of this table listed more than once in the season metadata", sum(duplicated(K0$image_id)), "its place, time and sequence are read from its first row", listed = if (length(dk)) IL else "")
+    inc("a Snapshot Kruger frame listed more than once in the season metadata", paste0("kru:", dk), "data/meta/cam_kruger.csv", "first row read") }
+  lic <- readLines(file.path(RAW, "esc50", "ESC-50-master", "LICENSE"), warn = FALSE, encoding = "UTF-8")
+  lk_ <- sub("^- \\[([0-9]-[0-9]+-[A-Z])\\.ogg\\].*$", "\\1", grep("^- \\[[0-9]-[0-9]+-[A-Z]\\.ogg\\]", lic, value = TRUE))
+  rule("duplicate record key", "ESC-50 clips named more than once in its LICENSE file", sum(duplicated(lk_)), "the first line is read", listed = if (any(duplicated(lk_))) IL else "")
+  inc("an ESC-50 clip named more than once in its LICENSE file", unique(lk_[duplicated(lk_)]), "ESC-50 LICENSE", "first line read")
+  rule("duplicate record key", "item keys used twice in the item table", nrow(dup_id), if (nrow(dup_id)) "listed for review" else "none", listed = if (nrow(dup_id)) IL else "")
+  inc("an item key used twice", unique(dup_id$item_id), "items.csv", "listed for review")
+  ## 4. duplicates by content: the same bytes (MD5 of the pulled files) and near copies of a picture (embedding cosine)
+  rule("duplicate content", "pulled files sharing one MD5", sum(md$n), sprintf("in %d groups; the first copy is kept and the rest left out, and their recordist or observer groups are joined so one recording never sits in two splits", nrow(md)),
+       listed = paste(IL, "and items/audit_same_content.csv"))
+  inc("files with the same bytes (MD5)", md$md5, md$files, "first copy kept, the rest left out; groups joined")
+  ef <- I[source == "esc50" & on_disk %in% TRUE]
+  if (nrow(ef)) { eh <- data.table(item_id = ef$item_id, md5 = unname(tools::md5sum(ef$file)))
+    ed <- eh[, .(n = .N, items = paste(item_id, collapse = " ")), by = md5][n > 1]; ax <- eh[md5 %in% na.omit(I$md5)]
+    rule("duplicate content", "ESC-50 clips hashed by this audit (MD5), as the pull manifest does not hold them", nrow(eh),
+         sprintf("%d group%s of clips share bytes; %d clip%s share bytes with a pulled file", nrow(ed), if (nrow(ed) == 1) "" else "s", nrow(ax), if (nrow(ax) == 1) "" else "s"), listed = if (nrow(ed) + nrow(ax)) IL else "")
+    inc("ESC-50 clips with the same bytes", ed$md5, ed$items, "listed for review"); inc("an ESC-50 clip with the same bytes as a pulled file", ax$item_id, ax$md5, "listed for review") }
+  dg <- file.path(M, "ena24_groups.csv")
+  if (file.exists(dg)) { G <- fread(dg, colClasses = list(character = "image_id"))[, .N, by = dup_group][N > 1]
+    rule("duplicate content", "ENA24 pictures that are near copies of another (picture-embedding cosine at or above the step's threshold, R/cs_pics.R)", sum(G$N), sprintf("joined into %d groups; a group sits in one split", nrow(G)), listed = IL)
+    inc("near-copy ENA24 pictures joined into one group", paste0("dup:", G$dup_group), paste(G$N, "pictures"), "one group, one split") }
+  ## 5. groups joined so one recording, one outing or one person never sits in two splits (the build's three kinds of link, counted again here)
+  W <- I[source %in% c("xeno-canto", "inaturalist") & !is.na(group_own)]
+  W[, sess := fifelse(is.na(date) | is.na(lat) | is.na(lon) | is.na(label_hidden), NA_character_, paste(label_hidden, date, round(lat, 2), round(lon, 2)))]
+  W[, nm := gsub("[^a-z0-9]", "", tolower(sub("^(rec|obs):", "", group_own)))]
+  JK <- rbind(W[!is.na(sess), .(g = unique(group_own)), by = .(k = sess)][, kind := "one species recorded on the same day at the same place (0.01 degree) under two names"],
+              W[!is.na(md5), .(g = unique(group_own)), by = .(k = md5)][, kind := "the same file bytes under two names"],
+              W[nchar(nm) >= 5, .(g = unique(group_own)), by = .(k = paste0("name:", nm))][, kind := "one person's name written two ways"])[, if (.N > 1) .(groups = paste(sort(g), collapse = " + "), n = .N), by = .(kind, k)]
+  for (kd in unique(JK$kind)) rule("joined groups", kd, nrow(JK[kind == kd]), "the groups become one set that takes one split", unit = "links", listed = IL)
+  inc(paste("groups joined:", JK$kind), JK$groups, paste(JK$n, "groups"), "one set, one split")
+  rule("joined groups", "items whose split comes from a joined set", sum(I$group != I$group_own, na.rm = TRUE), "each takes its set's split", listed = "items/audit_joined_groups.csv")
+  ## 6. names reconciled to one taxonomy, the GBIF Backbone
+  rule("names reconciled", "Xeno-canto recordings that arrive with their GBIF Backbone species key", I[source == "xeno-canto" & !is.na(label_key), .N], "pulled through GBIF, so already on the backbone")
+  rule("names reconciled", "iNaturalist items whose iNaturalist name differs from the GBIF Backbone accepted name", sum(rec$N), sprintf("the GBIF Backbone name is the label (%d name pairs)", nrow(rec)), listed = paste(IL, "and items/audit_names_reconciled.csv"))
+  inc("an iNaturalist name that differs from the GBIF Backbone name", rec$inat_name, paste0("labelled ", rec$label, " (", rec$N, " items)"), "the GBIF Backbone accepted name is used")
+  for (nm in c("camera_taxa", "esc50_taxa")) { gf <- file.path(REF, paste0(nm, "_gbif.csv")); if (!file.exists(gf)) next; G <- fread(gf)
+    ok <- G$g_match %in% c("EXACT", "FUZZY") & !is.na(G$g_key); odd <- G[!(g_match %in% "EXACT") | !(g_status %in% "ACCEPTED") | toupper(rank_asked) != fcoalesce(g_rank, "")]
+    rule("names reconciled", sprintf("%s labels matched to the GBIF Backbone (match types %s)", if (nm == "camera_taxa") "camera-trap" else "ESC-50 animal", tab(G$g_match)), sum(ok),
+         sprintf("of %d labels; the accepted key is the label key, so a synonym resolves to its accepted name; %d label%s matched other than exactly as asked", nrow(G), nrow(odd), if (nrow(odd) == 1) "" else "s"), unit = "labels", listed = if (nrow(odd)) IL else "")
+    inc("a label matched to the GBIF Backbone other than exactly as asked", paste(odd$dataset, odd$label), sprintf("asked %s at %s rank; GBIF gives %s (%s, %s, %s match)", odd$scientific, odd$rank_asked, odd$g_name, odd$g_rank, odd$g_status, odd$g_match), "the accepted key is used") }
+  ## 7. the split rules, tested again (as the check step does)
+  U <- I[!(role %in% c("unused", "excluded"))]; gs <- function(s) unique(na.omit(U[split %in% s, group]))
+  sh <- length(intersect(gs("train"), gs("val"))) + length(intersect(gs(c("train", "val")), gs("test"))) + length(intersect(gs("cal"), gs("test"))) + length(intersect(gs(c("train", "val")), gs("cal")))
+  hkey <- unique(na.omit(U[role == "heldout", label_key])); hlab <- unique(U[role == "heldout", paste(source, label)]); fit <- U[split %in% c("train", "val", "cal")]
+  hl <- nrow(fit[label_key %in% hkey]) + nrow(fit[paste(source, label) %in% hlab]) + nrow(U[role == "unlabelled" & label_key %in% hkey])
+  same <- U[!is.na(md5) & nzchar(as.character(md5)), .N, by = md5][N > 1]
+  rule("split check", "recordist, observer or camera-site groups shared between two splits", sh, "must be 0 (R/cs_items.R check and R/cs_tests.R test it)", unit = "groups")
+  rule("split check", "held-out species or camera classes in train, validation or calibration, or in the unlabelled pool", hl, "must be 0")
+  rule("split check", "file contents used twice among the items in use", nrow(same), "must be 0", unit = "contents")
+  AU <- rbindlist(A); AU[, id := sprintf("A%02d", .I)]; setcolorder(AU, "id"); IN <- rbindlist(Q)
+  AU[, `:=`(time = format(Sys.time(), "%Y-%m-%d %H:%M"), items_md5 = digest::digest(file = file.path(OUT, "items.csv"), algo = "md5"))]
+  fwrite(AU, file.path(LG, "data_audit.csv")); fwrite(IN, file.path(LG, IL))
+  say("AUDIT LOG %d rules, each with its count -> logs/data_audit.csv; %d inconsistencies, one row each -> logs/%s; %d rows left out or never read, %d of them without a logged reason -> logs/%s; %d missing values no stated rule covers",
+      nrow(AU), nrow(IN), IL, nrow(LOx), sum(is.na(LOx$reason)), LO, if (nrow(IN)) sum(IN$kind == "missing value no stated rule covers") else 0L)
+  print(AU[, .(id, step, rule = substr(rule, 1, 100), count, unit, listed_in)], nrows = 200)
 }
 
 ## ---------------------------------------------------------------- ready: items whose file is whole on disk (a pulled file counts once the manifest holds it at the same size)

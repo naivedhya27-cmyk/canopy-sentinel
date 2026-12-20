@@ -1,4 +1,4 @@
 metric,est,lo,hi,bar,pass,n,time,check,enc,train_before_2022,train_all,classes_before_2022,test_from_2023,classes_in_test,wd_before_2022,wd_all
-"macro-F1, head trained on recordings made before 2022",0.3064,0.2575,0.3334,"",,711,2026-12-19 21:00:25,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1
-"macro-F1, head trained on the whole random training split",0.4606,0.4076,0.4842,"",,711,2026-12-19 21:00:25,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1
-before-2022 head against the random-split head,0.6652,,,0.90 to 1.10 (within 10%),FALSE,711,2026-12-19 21:00:25,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1
+"macro-F1, head trained on recordings made before 2022",0.3064,0.2575,0.3334,"",,711,2026-12-19T21:00:25Z,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1
+"macro-F1, head trained on the whole random training split",0.4606,0.4076,0.4842,"",,711,2026-12-19T21:00:25Z,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1
+before-2022 head against the random-split head,0.6652,0.5838,0.742,0.90 to 1.10 (within 10%),FALSE,711,2026-12-19T21:00:25Z,temporal,emb:emb_ssl_resnet18_s2026.pt,1029,2703,37,711,40,0.01,1

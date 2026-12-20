@@ -1,7 +1,7 @@
-metric,est,bar,pass,n,time,queue
-queue top 5% unfamiliar rate / base rate (design roles),0,>= 3,FALSE,1356,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
-queue top 5% unfamiliar rate / base rate (with the pool's other species),1.9388,>= 3,FALSE,1820,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
-clusters NMI (test),0.5022,>= 0.60,FALSE,154,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
-clusters ARI (test),0.0935,>= 0.50,FALSE,154,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
-"artefact against biological clusters, purity",0.8974,>= 0.90,FALSE,117,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
-cluster stability (bootstrap Jaccard),0.3744,>= 0.75,FALSE,,2026-12-19 21:10:44,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+metric,est,lo,hi,bar,pass,n,time,queue
+queue top 5% unfamiliar rate / base rate (design roles),0,0,0,>= 3,FALSE,1356,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+queue top 5% unfamiliar rate / base rate (with the pool's other species),1.9388,1.5149,2.8854,>= 3,FALSE,1820,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+clusters NMI (test),0.5022,0.4657,0.5388,>= 0.60,FALSE,154,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+clusters ARI (test),0.0935,0.0597,0.1612,>= 0.50,FALSE,154,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+"artefact against biological clusters, purity",0.8974,0.8303,0.9603,>= 0.90,FALSE,117,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl
+cluster stability (bootstrap Jaccard),0.3744,0.2701,0.4803,>= 0.75,FALSE,,2026-12-19T21:10:44Z,queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl

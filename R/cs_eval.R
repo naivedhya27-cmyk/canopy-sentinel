@@ -1,5 +1,5 @@
 ## cs_eval.R - Canopy Sentinel fusion and test scoring: joins each observation's sound and photo answers with its place prior by weighted log-linear pooling or by Dempster's rule (reliability = the modality's validation accuracy lowered by the item's own quality), whichever scores higher on validation, keeps Dempster's conflict either way, calibrates and gates the joined answer (temperature, Mondrian conformal, four verdicts), and is the only step that reads test labels, once per frozen output, with a line in logs/test_reads.csv
-## Use: Rscript R/cs_eval.R fuse sound=<preds tag> [photo=<preds tag>] [place=1] [seed=2026] [cal_frac=0.8] | test fused=<fused tag> [again=no] | test_camera camera=<camera preds tag> [again=no] | seeds tags=<test tag with SEED for the seed> [seeds=2026:2030] | status   [data=<dir>]
+## Use: Rscript R/cs_eval.R fuse sound=<preds tag> [photo=<preds tag>] [place=1] [seed=2026] [cal_frac=0.8] | test fused=<fused tag> [again=no] | test_camera camera=<camera preds tag> [again=no] | ci fused=<fused tag> [B=1000] (95% intervals for every number of a reading already taken, from its saved answers) | seeds tags=<test tag with SEED for the seed> [seeds=2026:2030] | status   [data=<dir>]
 ## Not: cs_heads.R - that answers one modality at a time with its own gate; this joins the modalities per observation (plan 3.5) and reads the section 4 numbers on test
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages(library(data.table))
@@ -198,6 +198,94 @@ if (verb == "test") {
   fwrite(data.table(time = stamp(), what = paste("fused test", ftag), model_md5 = mh, data_md5 = dh, n = nrow(te), plan = "9.0"), tr_f, append = file.exists(tr_f))
   print(R[, .(metric, est, lo, hi, bar, pass, n)])
   say("TEST %s: %d test observations (%d known, %d held-out); %d of %d bars met; logged in %s", ftag, nrow(te), nrow(tk), nrow(th), sum(R$pass %in% TRUE), sum(!is.na(R$pass)), tr_f)
+}
+
+if (verb == "ci") {
+  ## 95% intervals for the numbers of a test reading already taken, from the very rows that reading scored: no model reads test again and nothing is chosen from them.
+  ## A percentile bootstrap that redraws whole groups (recordists, observers, camera sites), the known rows and the held-out rows apart, B draws from seed 2026.
+  ## Each estimate is first recomputed on all rows, and an interval is written into the reading's log only where the recomputed estimate equals the logged one;
+  ## a p-value or a design figure (the CI half-width) gets none. Every interval is also kept in logs/test_<tag>_ci.csv with how it was drawn.
+  ftag <- kv("fused"); mtag <- kv("camera"); if (is.null(ftag) == is.null(mtag)) stop("give fused=<fused tag> or camera=<camera preds tag>")
+  B <- as.integer(kv("B", "1000")); tag <- if (is.null(ftag)) mtag else ftag; nz <- NULL
+  lf <- file.path(LG, paste0("test_", tag, ".csv")); if (!file.exists(lf)) stop("no test reading is logged for ", tag, "; the intervals come after the one reading"); L0 <- fread(lf)
+  if (!is.null(ftag)) {
+  F <- fread(file.path(PR, paste0(ftag, ".csv"))); cls <- readLines(file.path(PR, paste0(ftag, "_classes.txt"))); K <- length(cls)
+  for (c in c("s_item", "p_item", "s_top", "p_top_mod", "h_top", "ll_top", "nophoto_top", "nosound_top", "noplace_top")) set(F, j = c, value = as.character(F[[c]]))
+  for (c in intersect(c("q_s", "q_p", "novelty", "nov_p", "conflict", "implaus", "cp_max", "cp_top"), names(F))) set(F, j = c, value = as.numeric(F[[c]]))
+  I <- fread(ITEMS, select = c("item_id", "obs_id", "label", "label_hidden")); n0 <- L0[metric == "fused macro-F1", n][1]
+  ## the rows the logged reading scored: a reading taken before the photo-only fix (see the test verb) joined each label through the recording id alone
+  lab_fix <- I$label[match(cs_first_item(F$s_item, F$p_item), I$item_id)]; lab_old <- I$label[match(F$s_item, I$item_id)]; nk <- function(l) sum(F$split == "test" & F$role == "known" & l %in% cls)
+  rows_how <- "labels joined through each observation's first item"; F[, label := lab_fix]
+  if (!is.na(n0) && nk(lab_fix) != n0 && nk(lab_old) == n0) { F[, label := lab_old]; rows_how <- "labels joined through the recording id alone, as the logged reading did (photo-only observations unlabelled, docs/REPORT.md scores them apart)" }
+  te <- F[split %in% c("test", "heldout")]; tk <- te[split == "test" & role == "known" & label %in% cls]; th <- te[split == "heldout"]; y <- match(tk$label, cls)
+  Pf <- as.matrix(tk[, paste0("pf_", seq_len(K)), with = FALSE]); CPk <- as.matrix(tk[, paste0("cp_", seq_len(K)), with = FALSE])
+  fl <- fread(file.path(LG, "fusion.csv"))[tag == ftag][.N]; best <- if (isTRUE(fl$val_f1_paired_photo >= fl$val_f1_paired_sound)) "p_top_mod" else "s_top"
+  mf <- function(t, l) cs_macro_f1(t, l, cls); pkf <- function(ik) ik[!is.na(tk$s_item[ik]) & !is.na(tk$p_item[ik])]
+  nov <- function(ik, ih) { s <- c(1 - th$nov_p[ih], 1 - tk$nov_p[ik]); p <- c(rep(TRUE, length(ih)), rep(FALSE, length(ik))); o <- is.finite(s); list(s = s[o], p = p[o]) }
+  ## every number as the test verb computes it, as a function of the known rows ik and the held-out rows ih drawn
+  M <- list(
+    "worst known-species recall" = function(ik, ih) min(vapply(cls, function(k) { s <- tk$label[ik] == k; if (!any(s)) NA_real_ else mean(tk$top[ik][s] == k) }, 0), na.rm = TRUE),
+    "alone macro-F1, sound" = function(ik, ih) { t <- tk$s_top[ik]; r <- !is.na(t); mf(t[r], tk$label[ik][r]) },
+    "alone macro-F1, photo" = function(ik, ih) { t <- tk$p_top_mod[ik]; r <- !is.na(t); mf(t[r], tk$label[ik][r]) },
+    "alone macro-F1, place" = function(ik, ih) { t <- tk$h_top[ik]; r <- !is.na(t); mf(t[r], tk$label[ik][r]) },
+    gain = function(ik, ih) { j <- pkf(ik); lv <- sort(unique(tk$label[j])); 100 * (cs_macro_f1(tk$top[j], tk$label[j], lv) - cs_macro_f1(tk[[best]][j], tk$label[j], lv)) },
+    "accuracy with photo removed / full" = function(ik, ih) { j <- pkf(ik); mean(tk$nophoto_top[j] == tk$label[j]) / mean(tk$top[j] == tk$label[j]) },
+    "accuracy with sound removed / full" = function(ik, ih) { j <- pkf(ik); mean(tk$nosound_top[j] == tk$label[j]) / mean(tk$top[j] == tk$label[j]) },
+    "log-linear pooling macro-F1 (paired)" = function(ik, ih) { j <- pkf(ik); mf(tk$ll_top[j], tk$label[j]) },
+    "fused macro-F1 (paired)" = function(ik, ih) { j <- pkf(ik); mf(tk$top[j], tk$label[j]) },
+    "cross-modal conflicts settled (right or ambiguous)" = function(ik, ih) { j <- pkf(ik); j <- j[which(tk$s_top[j] != tk$p_top_mod[j])]; mean(tk$top[j] == tk$label[j] | tk$verdict[j] == "ambiguous") },
+    "expected calibration error" = function(ik, ih) cs_ece(Pf[ik, , drop = FALSE], y[ik]),
+    "conformal coverage" = function(ik, ih) mean(CPk[cbind(ik, y[ik])] > ALPHA),
+    "ambiguous error rate / rest" = function(ik, ih) { a <- tk$verdict[ik] == "ambiguous"; e <- tk$top[ik] != tk$label[ik]; mean(e[a]) / max(mean(e[!a]), 1e-9) },
+    "known items called unfamiliar (about 0.05 by design)" = function(ik, ih) mean(tk$verdict[ik] == "unfamiliar"),
+    "held-out species called unfamiliar" = function(ik, ih) mean(th$verdict[ih] == "unfamiliar"),
+    "held-out species flagged, AUROC" = function(ik, ih) { z <- nov(ik, ih); cs_auroc(z$s, z$p) },
+    "held-out species, FPR at 95% TPR" = function(ik, ih) { z <- nov(ik, ih); cs_fpr_at_tpr(z$s, z$p, 0.95) },
+    "held-out items given a known label" = function(ik, ih) mean(th$verdict[ih] == "known"),
+    "grade D and E accuracy / grade A" = function(ik, ih) { j <- ik[!is.na(tk$quality[ik])]; h <- tk$top[j] == tk$label[j]; q <- tk$quality[j]; mean(h[q %in% 1:2]) / mean(h[q == 5]) },
+    "Spearman of uncertainty with grade" = function(ik, ih) { j <- ik[!is.na(tk$quality[ik])]; suppressWarnings(cor(1 - tk$p_top[j], tk$quality[j], method = "spearman")) },
+    "worst-quality quartile accuracy / best" = function(ik, ih) { j <- ik[!is.na(tk$s_item[ik])]; q <- tk$q_s[j]; h <- tk$top[j] == tk$label[j]; mean(h[q <= quantile(q, 0.25)]) / mean(h[q >= quantile(q, 0.75)]) })
+  names(M)[names(M) == "gain"] <- sprintf("fusion gain over %s alone (paired), points", c(s_top = "sound", p_top_mod = "photo")[best])
+  } else {
+    ## the camera reading's rows exactly as the test_camera verb takes them; its macro-F1 keeps the interval drawn at the reading
+    Mc <- fread(file.path(PR, paste0(mtag, ".csv"))); cls <- readLines(file.path(PR, paste0(mtag, "_classes.txt"))); K <- length(cls)
+    I <- fread(ITEMS, select = c("item_id", "label", "role", "split", "group")); Mc <- merge(Mc, I, by = "item_id")
+    te <- Mc[split %in% c("test", "heldout")]; tk <- te[split == "test" & role %in% c("known", "empty") & label %in% cls]; th <- te[split == "heldout"]; y <- match(tk$label, cls)
+    nz <- te[split == "test" & role %in% c("empty", "false_trigger", "known")]; isn <- nz$role %in% c("empty", "false_trigger"); rows_how <- "the camera reading's own rows"
+    Pm <- as.matrix(tk[, paste0("p_", seq_len(K)), with = FALSE]); CPm <- as.matrix(tk[, paste0("cp_", seq_len(K)), with = FALSE])
+    nov <- function(ik, ih) { s <- c(1 - th$nov_p[ih], 1 - tk$nov_p[ik]); p <- c(rep(TRUE, length(ih)), rep(FALSE, length(ik))); o <- is.finite(s); list(s = s[o], p = p[o]) }
+    M <- list(
+      "worst camera-class recall" = function(ik, ih) min(vapply(cls, function(k) { s <- tk$label[ik] == k; if (!any(s)) NA_real_ else mean(tk$top[ik][s] == k) }, 0), na.rm = TRUE),
+      "expected calibration error" = function(ik, ih) cs_ece(Pm[ik, , drop = FALSE], y[ik]),
+      "conformal coverage" = function(ik, ih) mean(CPm[cbind(ik, y[ik])] > ALPHA),
+      "ambiguous error rate / rest" = function(ik, ih) { a <- tk$verdict[ik] == "ambiguous"; e <- tk$top[ik] != tk$label[ik]; mean(e[a]) / max(mean(e[!a]), 1e-9) },
+      "known frames called unfamiliar (about 0.05 by design)" = function(ik, ih) mean(tk$verdict[ik] == "unfamiliar"),
+      "held-out camera classes called unfamiliar" = function(ik, ih) mean(th$verdict[ih] == "unfamiliar"),
+      "held-out camera classes flagged, AUROC" = function(ik, ih) { z <- nov(ik, ih); cs_auroc(z$s, z$p) },
+      "held-out camera classes, FPR at 95% TPR" = function(ik, ih) { z <- nov(ik, ih); cs_fpr_at_tpr(z$s, z$p, 0.95) },
+      "held-out frames given a known label" = function(ik, ih) mean(th$verdict[ih] == "known"),
+      "false triggers against animal frames, AUROC" = function(ik, ih, iz) cs_auroc(nz$noise_p[iz], isn[iz]),
+      "frames called noise, precision" = function(ik, ih, iz) { cn <- nz$verdict[iz] == "noise"; mean(isn[iz][cn]) })
+  }
+  grp <- function(g) { g <- as.character(g); na <- is.na(g) | !nzchar(g); g[na] <- paste("row", which(na)); unname(split(seq_along(g), g)) }
+  Gk <- grp(tk$group); Gh <- grp(th$group); Gz <- if (is.null(nz)) list() else grp(nz$group); one <- function(G) if (length(G)) unlist(G[sample.int(length(G), replace = TRUE)], use.names = FALSE) else integer()
+  set.seed(2026); D <- replicate(B, list(k = one(Gk), h = one(Gh), z = one(Gz)), simplify = FALSE)   # the frames the noise numbers read are drawn by their own sites
+  ev <- function(f, d) if (length(formals(f)) >= 3) f(d$k, d$h, d$z) else f(d$k, d$h); t0 <- Sys.time()
+  CI <- rbindlist(lapply(names(M), function(m) {
+    e0 <- ev(M[[m]], list(k = seq_len(nrow(tk)), h = seq_len(nrow(th)), z = if (is.null(nz)) integer() else seq_len(nrow(nz))))
+    v <- vapply(D, function(d) { x <- tryCatch(suppressWarnings(ev(M[[m]], d)), error = function(e) NA_real_); if (length(x) == 1 && is.finite(x)) x else NA_real_ }, 0)
+    q <- quantile(v, c(0.025, 0.975), na.rm = TRUE, names = FALSE); lg <- L0[metric == m]
+    data.table(metric = m, est_logged = if (nrow(lg)) lg$est[nrow(lg)] else NA_real_, est_again = round(e0, 4), lo = round(q[1], 4), hi = round(q[2], 4), draws_used = sum(is.finite(v))) }))
+  CI[, same := !is.na(est_logged) & abs(est_logged - est_again) < 1e-4]
+  CI[, `:=`(time = stamp(), reading = tag, B = B, seed = 2026L, groups_known = length(Gk), groups_heldout = length(Gh), rows = rows_how, known_rows = nrow(tk), heldout_rows = nrow(th),
+    how = "percentile bootstrap redrawing whole groups, known and held-out rows apart, from the saved answers of the one test reading")]
+  fwrite(CI, file.path(LG, paste0("test_", tag, "_ci.csv")))
+  L0[, `:=`(lo = as.numeric(lo), hi = as.numeric(hi))]   # a log whose intervals are all empty comes back from fread as logical
+  ## the fused macro-F1's own interval, drawn at the reading, is not in M and stays as it was
+  for (i in which(CI$same)) { r <- which(L0$metric == CI$metric[i]); r <- r[length(r)]; set(L0, r, "lo", CI$lo[i]); set(L0, r, "hi", CI$hi[i]) }
+  fwrite(L0, lf); print(CI[, .(metric, est_logged, est_again, lo, hi, draws_used, same)])
+  say("CI %s: %d numbers, %d recomputed equal to the log and given an interval (%d draws of %d known and %d held-out groups, %.1f min) -> %s", tag, nrow(CI), sum(CI$same), B, length(Gk), length(Gh),
+      as.numeric(difftime(Sys.time(), t0, units = "mins")), lf)
 }
 
 if (verb == "test_camera") {
