@@ -247,8 +247,6 @@ R/cs_askeval.R scores a writer on the 34 questions of the answer bank (the numbe
 
 Every item is a real public record: Xeno-canto and iNaturalist sounds and photos, ESC-50 environmental sounds, and LILA's ENA24 and Snapshot Kruger camera-trap frames. Nothing is simulated. docs/DATA_CARD.md gives the counts, roles, splits and species, and what was left out and why. CREDITS.md names every source, licence, pretrained network and R package. Each record keeps its own licence, rights holder and link, and the app shows them beside every recording, photo and frame, with a link to the licence and a note of what was changed. docs/LICENCES.md lists each licence in use, how many items carry it and how its terms are met; the whole text of each one is kept in licences/.
 
-Made with Scholar Scribe AI system.
-
 ## Rebuild
 
 One command rebuilds everything from the raw files:
