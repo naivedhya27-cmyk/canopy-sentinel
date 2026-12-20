@@ -36,6 +36,10 @@ if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as
 ## which live models this build carries: the answer box only promises what is loaded
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
+## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run,
+## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box; each sentence heard, and what was done with it, is logged in ask/heard.csv, and the page's ears in ask/diag.csv; each tab carries its own guide, which reads the tab on the screen and explains it in plain, everyday words, a fault in one answer never stops the page, a question relayed on this laptop (ask/relay.txt) is done on the open page, and every answer, in the Ask tab and in each tab's guide, carries the exchanges before it, so a follow-up (why, is that good, what about the camera traps) is answered in their light, and a written answer keeps no number, and no comparison of two numbers, that the record does not bear out (when nothing is left, the model is told why and asked once more)
+ASK_OK <- tryCatch({ source(file.path(APP, "ask.R"), local = environment()); TRUE }, error = function(e) { message("ask.R: ", conditionMessage(e)); FALSE })
+if (!ASK_OK) { ask_ui <- function() card(card_header("Ask"), p("Not available in this build.")); ask_server <- function(...) NULL }
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
 ## no visitor waits while the networks load (10 judge sessions in a row on the laptop: the first answer took 11.9 s, the next nine 1.4 to 2.2 s): a real test-split recording,
 ## with its place and month as the opening answer has them, is answered once as the server starts, and a camera frame a few seconds after it is up, so the picture
@@ -81,20 +85,22 @@ if (!is.null(OBS)) OBS[, `:=`(top = nice(top), label = nice(label), reason1 = ni
 empty_note <- function(what) div(class = "alert alert-secondary", sprintf("%s appear here once the pipeline has written them (R/cs_bundle.R).", what))
 
 ui <- page_navbar(
-  title = "Canopy Sentinel", theme = theme, fillable = FALSE, lang = "en",
+  title = "Canopy Sentinel", theme = theme, fillable = FALSE, lang = "en", id = "cs_nav",
+  ## the Ask panel's floating answer box: seen on every tab, so a judge reads the answer while the app shows the tab that holds its evidence
+  footer = if (exists("ask_float_ui")) ask_float_ui(),
   header = tags$head(tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$style(HTML("a:focus, button:focus, input:focus, select:focus { outline: 3px solid #E69F00 !important; outline-offset: 2px; }
                      .card { margin-bottom: 1rem; } .tbl-wrap { overflow-x: auto; } img.thumb { max-width: 100%; height: auto; border-radius: 4px; }")),
     ## screen readers: the typing box of a searchable list takes its list's label, and the file box says what it holds
     tags$script(HTML("$(document).on('shiny:connected shiny:value shiny:inputchanged', function(){ setTimeout(function(){
       document.querySelectorAll('select.selectized').forEach(function(s){ var l=document.querySelector('label[for=\"'+s.id+'\"]'); var i=document.getElementById(s.id+'-selectized'); if(i && l && !i.getAttribute('aria-label')) i.setAttribute('aria-label', l.textContent.trim()); });
-      document.querySelectorAll('.shiny-input-container input[type=text][readonly]').forEach(function(i){ if(!i.getAttribute('aria-label')) i.setAttribute('aria-label', 'Name of the chosen file'); }); }, 50); });"))),
+      document.querySelectorAll('.shiny-input-container input[type=text][readonly]').forEach(function(i){ if(!i.getAttribute('aria-label')) i.setAttribute('aria-label', 'Name of the chosen file'); }); }, 50); });")), tags$script(src = "pick.js")),
   nav_panel("Analyse",
     layout_columns(col_widths = c(12, 12), fill = FALSE,
       card(card_header("Drop a recording or a photo"),
         layout_columns(col_widths = c(6, 6), fill = FALSE,
           div(fileInput("up", "Sound (MP3, WAV, M4A, FLAC, OGG) or picture (JPEG, PNG)", accept = c(".mp3", ".wav", ".m4a", ".flac", ".ogg", ".jpg", ".jpeg", ".png")),
-              radioButtons("kind", "If a picture: what kind", c("Field photo" = "photo", "Camera-trap frame" = "camera"), inline = TRUE),
+              radioButtons("kind", "If a picture: what kind", c("Field photo" = "photo", "Camera-trap frame" = "camera"), selected = "camera", inline = TRUE),
               numericInput("lat", "Latitude (optional)", NA, -90, 90, 0.0001), numericInput("lon", "Longitude (optional)", NA, -180, 180, 0.0001),
               selectInput("month", "Month (optional)", c("not given" = "", setNames(1:12, month.name)), selectize = FALSE), actionButton("go", "Analyse", class = "btn-primary"),
               div(class = "mt-3", p(class = "small mb-1", "No file to hand? Try a real one from the test split:"),
@@ -104,6 +110,7 @@ ui <- page_navbar(
       card(card_header("How the answer is reached"),
         p("The sound and the photo are each scored against the 40 known species. Where a place and month are given, a habitat model adds how plausible each species is there. The three are joined by the rule that scored best on validation (weighted log-linear pooling), and Dempster's rule measures how much they disagree. A conformal gate keeps the species that stay plausible at 95% coverage. A species is named only when it stays plausible and its calibrated probability clears the level at which names were right 90% of the time; otherwise the answer is ambiguous, and when no species stays plausible it is unfamiliar. A separate detector catches rain, wind, engines and empty frames."),
         uiOutput("live_note")))),
+  nav_panel("Ask", ask_ui()),
   nav_panel("Species",
     card(card_header("Species recognition"),
       layout_columns(col_widths = c(4, 4, 4), fill = FALSE,
@@ -181,10 +188,13 @@ ui <- page_navbar(
 )
 
 server <- function(input, output, session) {
+  ask_server(input, output, session)
   ## ------------------------------------------------ live analysis
   job <- reactiveVal(NULL)
   observeEvent(input$go, { req(input$up)
     job(list(f = input$up$datapath, name = input$up$name, kind = input$kind, lat = input$lat, lon = input$lon, month = suppressWarnings(as.integer(input$month)), ex = NULL)) })
+  ## a new file starts with no place and no month, so the last file's place never leaks into the next answer
+  observeEvent(input$up, { updateNumericInput(session, "lat", value = NA); updateNumericInput(session, "lon", value = NA); updateSelectInput(session, "month", selected = "") }, ignoreInit = TRUE)
   ## a real item from the bundle for a first answer without a file of one's own: a known-species recording (with its place and month) or camera frame from the test split; its archive name is shown after the answer
   demo <- function(snd) { if (!have(OBS)) return(NULL); col <- if (snd) "clip" else "thumb"
     x <- OBS[!is.na(OBS[[col]]) & nzchar(OBS[[col]]) & role == "known" & split == "test"]
@@ -223,7 +233,13 @@ server <- function(input, output, session) {
                  else "The animal finder boxed no animal, person or vehicle at its threshold, so the whole picture is read."))) }
     req(!is.null(r$spec), file.exists(r$spec))
     uri <- paste0("data:image/png;base64,", jsonlite::base64_enc(readBin(r$spec, "raw", file.info(r$spec)$size)))
-    card(card_header("What the model heard"), tags$img(src = uri, alt = "Spectrogram of the uploaded recording with call events boxed", style = "width:100%;height:auto"),
+    ## the recording itself, playable above its spectrogram (her word, 20 Dec 2026: "there is no play button in ... what the model heard")
+    j <- job(); au <- NULL
+    if (!is.null(j$f) && file.exists(j$f) && isTRUE(file.info(j$f)$size <= 15e6)) {
+      mt <- switch(tolower(tools::file_ext(j$name %||% j$f)), wav = "audio/wav", m4a = "audio/mp4", flac = "audio/flac", ogg = "audio/ogg", "audio/mpeg")
+      au <- tags$audio(controls = NA, preload = "auto", style = "width:100%;margin-bottom:.5rem", `aria-label` = "Play the recording the model heard",
+                       src = paste0("data:", mt, ";base64,", jsonlite::base64_enc(readBin(j$f, "raw", file.info(j$f)$size)))) }
+    card(card_header("What the model heard"), au, tags$img(src = uri, alt = "Spectrogram of the uploaded recording with call events boxed", style = "width:100%;height:auto"),
       src_note("Log-mel spectrogram of the upload; orange boxes are the call events the detector found.")) })
   output$answer <- renderUI({
     r <- res(); if (!is.null(r$err)) return(div(class = "alert alert-warning", r$err))
