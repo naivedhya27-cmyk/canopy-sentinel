@@ -12,7 +12,7 @@ ASK_REPO <- normalizePath(file.path(APP, ".."), winslash = "/", mustWork = FALSE
 ASK_OLLAMA <- Sys.getenv("CS_OLLAMA", "http://localhost:11434"); ASK_T <- as.numeric(Sys.getenv("CS_ASK_T", "4")); ASK_ENS <- 5L
 ASK_IMP <- new.env(); ASK_IMP$run <- NULL; ASK_IMP$warm <- NULL
 ## every sentence heard and what the app did with it, kept on this laptop (ask/heard.csv) so a rehearsal's misses can be found and fixed
-ASK_HEARD_F <- file.path(ASK_DIR, "heard.csv")
+ASK_HEARD_F <- file.path(ASK_DIR, "heard.csv"); ASK_RELAY_F <- file.path(ASK_DIR, "relay.txt")
 ask_heard <- function(via, q, did, out = "") invisible(try(data.table::fwrite(data.table::data.table(time = format(Sys.time(), "%H:%M:%S"), via = via, heard = trimws(q), did = did,
   out = substr(gsub("\\s+", " ", paste(out, collapse = " ")), 1, 300)), ASK_HEARD_F, append = file.exists(ASK_HEARD_F)), silent = TRUE))
 ask_live_dir <- function() if (exists("LIVE", envir = ASK_ENV)) get("LIVE", envir = ASK_ENV) else file.path(APP, "models")
@@ -213,7 +213,7 @@ ask_tab_of <- function(s) { s <- tolower(s); nm <- ask_tab_named(s); if (nzchar(
   hit <- vapply(ASK_TABS, function(t) grepl(t$cue, s, perl = TRUE), TRUE); if (any(hit)) names(ASK_TABS)[which(hit)[1]] else "" }
 ## what is said, as one action: tour, explain the tab on screen, scroll, run a real example, open a tab; "" when it is no order
 ask_action <- function(s) { r <- ask_norm1(s); if (!nzchar(r)) return(list(kind = ""))
-  if (grepl("\\b(tour|walk (me|us|them) through (the |this |your )?(app|application|tabs|whole|product|dashboard|tool|everything|all)|show (me|us|them) (around|everything|all the tabs|every tab|each tab)|what does (each|every) tab|go through (all|every|each) (the )?tabs?)", r)) return(list(kind = "tour"))
+  if (grepl("\\b(tour|walk (me|us|them) through (the |this |your )?(app|application|tabs|whole|product|dashboard|tool|everything|all)|show (me|us|them) (around|everything|all the tabs|every tab|each tab)|what does (each|every) tab|go through (all|every|each) (the )?tabs?|explain (me |us |them )?(all|each|every) (of )?(the )?tabs?|tabs? one by one)", r)) return(list(kind = "tour"))
   if (grepl(paste0("(what does this (tab|page|screen|section) (do|show|mean)|what is (this|on) (the )?(tab|page|screen)|explain (this|the current) (tab|page|screen)|what am i looking at|what are we (looking at|seeing)|what is this showing|what does it show here|",
     "tell (me|us|them) what (everything|each thing|all this|all of this|this tab|this page|this screen|this section)( here)? (sho\\w*|does|do|means?|is)|",
     "tell (me|us|them) what (it|this|that) (sho\\w*|means?)( here)?$|what (does|do) (everything|all this|all of this|each thing|each part)( here)? (sho\\w*|mean|do)|",
@@ -285,7 +285,8 @@ ask_ui <- function() tagList(
 ask_server <- function(input, output, session) {
   log <- reactiveVal(list()); job <- reactiveVal(NULL); imp <- reactiveVal(NULL)
   put <- function(i, ...) { L <- log(); v <- list(...); for (n in names(v)) L[[i]][n] <- list(v[[n]]); log(L) }
-  heard_of <- function(via) switch(via, meet = "heard in the Meet", mic = "heard in the room", "typed")
+  heard_of <- function(via) switch(via, meet = "heard in the Meet", mic = "heard in the room", relay = "asked in the Meet", "typed")
+  ask_heard("page", "", "page opened")
   if (is.null(ASK_IMP$warm) && requireNamespace("callr", quietly = TRUE)) { m0 <- ask_pick_model(ask_models())
     if (nzchar(m0)) ASK_IMP$warm <- callr::r_bg(ask_warm, list(url = ASK_OLLAMA, model = m0), package = FALSE) }
   ask_one <- function(q, via = "typed") {
@@ -337,14 +338,18 @@ ask_server <- function(input, output, session) {
         if (length(older)) tags$details(class = "small", style = "margin-top:.3rem", tags$summary(class = "text-muted", sprintf("%d earlier on this tab", length(older))),
           lapply(older, function(x) div(style = "margin-top:.3rem", tags$b(x$q), div(style = "white-space:pre-wrap", x$a))))) })
     outputOptions(output, oid, suspendWhenHidden = FALSE) })
+  ## a question put to a tab's guide: kept in the guide's box (and in the main log unless i is NA), answered when ask.js sends the tab's screen text
+  guide_reg <- function(tab, q, via, qm, first = NULL, i = NA_integer_) {
+    a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
+    G <- gd(); G[[tab]] <- c(G[[tab]], list(list(q = trimws(q), a = a0, time = format(Sys.time(), "%H:%M"), via = heard_of(via), pending = TRUE))); gd(G)
+    id <- sprintf("g%s_%d", format(Sys.time(), "%H%M%S"), sample.int(1e6, 1)); assign(id, list(tab = tab, k = length(G[[tab]]), i = i, q = trimws(q), qm = qm, via = via), envir = GREQ); id }
   guide_ask <- function(tab, q, via, qm = q, before = list(), after = list(), delay = 1600, first = NULL) {
-    q <- trimws(q); tm <- format(Sys.time(), "%H:%M"); a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
-    G <- gd(); G[[tab]] <- c(G[[tab]], list(list(q = q, a = a0, time = tm, via = heard_of(via), pending = TRUE))); gd(G); k <- length(G[[tab]])
-    log(c(log(), list(list(q = q, a = a0, time = tm, heard = heard_of(via), pending = TRUE, src = sprintf("The %s tab's guide", tab))))); i <- length(log())
-    id <- sprintf("g%s_%d", format(Sys.time(), "%H%M%S"), sample.int(1e6, 1)); assign(id, list(tab = tab, k = k, i = i, q = q, qm = qm, via = via), envir = GREQ)
+    q <- trimws(q); a0 <- if (is.null(first)) sprintf("Reading the %s tab...", tab) else first
+    log(c(log(), list(list(q = q, a = a0, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), pending = TRUE, src = sprintf("The %s tab's guide", tab))))); i <- length(log())
+    id <- guide_reg(tab, q, via, qm, first, i)
     do(c(before, list(list(guide = list(tab = tab, id = id), delay = delay)), after)); invisible(id) }
   gfin <- function(r, a, mod = NULL) { G <- gd(); if (length(G[[r$tab]]) >= r$k) { G[[r$tab]][[r$k]]$a <- a; G[[r$tab]][[r$k]]$pending <- FALSE; gd(G) }
-    put(r$i, a = a, pending = FALSE, src = sprintf("The %s tab's guide, from the text on the tab%s", r$tab, if (is.null(mod)) "" else sprintf(" and the project record (local model %s)", mod)))
+    if (!is.na(r$i)) put(r$i, a = a, pending = FALSE, src = sprintf("The %s tab's guide, from the text on the tab%s", r$tab, if (is.null(mod)) "" else sprintf(" and the project record (local model %s)", mod)))
     ask_heard("tab guide", r$q, paste(r$tab, "guide answered"), a) }
   guide_start <- function(g) { id <- g$id %||% ""
     if (!nzchar(id) || !exists(id, envir = GREQ, inherits = FALSE)) return(); r <- get(id, envir = GREQ); rm(list = id, envir = GREQ)
@@ -368,8 +373,12 @@ ask_server <- function(input, output, session) {
       error = function(e) ask_heard("typed", qq, paste("guide error:", conditionMessage(e)))) })
   ask_act <- function(q, via, x) {
     if (x$kind == "tour") { tabs <- setdiff(names(ASK_TABS), "Ask")
-      do(lapply(tabs, function(t) list(tab = t, say = ASK_TABS[[t]]$what, scroll = "slow", wait = 9000)))
-      return(note(q, via, sprintf("Touring all %d tabs, about 9 seconds each, each one explained in this box as it opens.", length(tabs)))) }
+      ## each tab's own guide explains it while the tour stands on it (his word, 20 Dec 2026: "explain me all the tabs one by one")
+      do(lapply(tabs, function(t) list(tab = t, say = ASK_TABS[[t]]$what, scroll = "slow", wait = 12000, delay = 2500,
+        guide = list(tab = t, id = guide_reg(t, sprintf("The %s tab, on the tour", t), via, ask_guide_explain(t))))))
+      ov <- ""; qs <- Filter(function(p) !nzchar(ask_action(p)$kind) && ask_is_question(p), ask_parts(q))
+      if (length(qs)) { B <- ask_load(); m <- ask_match(B, paste(qs, collapse = " ")); if (isTRUE(m$strong)) ov <- paste0(B$answer[m$top], "\n\n") }
+      return(note(q, via, sprintf("%sTouring all %d tabs, about 12 seconds each: each tab opens and scrolls, and its own guide explains it in the box at its top.", ov, length(tabs)))) }
     if (x$kind == "explain") { t <- cur_tab(); if (t == "Ask") { do(list(list(glow = "main"))); return(note(q, via, ASK_TABS[[t]]$what)) }
       return(guide_ask(t, q, via, qm = sprintf("%s (asked about the %s tab on the screen now)", q, t), before = list(list(glow = "main", wait = 300)), delay = 200, first = ASK_TABS[[t]]$what)) }
     if (x$kind == "scroll") { do(list(list(scroll = x$dir))); return(note(q, via, sprintf("Scrolled %s.", switch(x$dir, top = "to the top", bottom = "to the bottom", x$dir)))) }
@@ -401,7 +410,7 @@ ask_server <- function(input, output, session) {
       did <- vapply(ch$acts, function(y) paste0(y$kind, if (!is.null(y$tab)) paste0(":", y$tab) else if (!is.null(y$dir)) paste0(":", y$dir) else ""), "")
       return(ask_heard(via, q0, paste0("chain: ", paste(did, collapse = " > "), if (nzchar(ch$q)) " > question" else ""), last()$a)) }
     x <- ask_action(q); if (nzchar(x$kind)) { ask_act(q, via, x); return(ask_heard(via, q0, paste0(x$kind, if (!is.null(x$tab)) paste0(":", x$tab) else ""))) }
-    if (via == "typed" || ask_is_question(q)) {
+    if (via %in% c("typed", "relay") || ask_is_question(q)) {
       ## a question about a tab, or about what is on the screen, goes to that tab's own guide, which reads the tab before it answers
       ta <- ask_tab_about(q); ct <- cur_tab()
       if (!nzchar(ta) && ct != "Ask" && grepl(ASK_SCREEN, tolower(q), perl = TRUE) && !isTRUE(ask_match(ask_load(), q)$strong)) ta <- ct
@@ -417,6 +426,16 @@ ask_server <- function(input, output, session) {
   safe <- function(q, via) tryCatch(handle(q, via), error = function(e) { ask_heard(via, q, paste("error:", conditionMessage(e))); note(q, via, "Heard; the presenter will answer this one.") })
   observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); if (nzchar(trimws(q %||% ""))) safe(q, "typed") })
   observeEvent(input$ask_voice, { v <- input$ask_voice; if (nzchar(trimws(v$q %||% ""))) safe(v$q, if (is.null(v$via)) "mic" else v$via) })
+  ## the relay (his word, 20 Dec 2026: "whatever question is asked by the host, just do one thing, paste it in the ask portal so that automatically everything goes"):
+  ## a line added to ask/relay.txt on this laptop (R/o50_relay.R) is done on the open page as if asked in the Meet; a line "test|..." only on a page opened with ?relay=test
+  RL <- new.env(); RL$n <- if (file.exists(ASK_RELAY_F)) length(readLines(ASK_RELAY_F, warn = FALSE, encoding = "UTF-8")) else 0L
+  observe({ invalidateLater(800)
+    tag <- tryCatch(parseQueryString(isolate(session$clientData$url_search) %||% "")$relay %||% "", error = function(e) "")
+    L <- if (file.exists(ASK_RELAY_F)) tryCatch(readLines(ASK_RELAY_F, warn = FALSE, encoding = "UTF-8"), error = function(e) NULL) else character()
+    if (is.null(L)) return(); if (length(L) < RL$n) RL$n <- 0L; if (length(L) <= RL$n) return()
+    new <- L[(RL$n + 1):length(L)]; RL$n <- length(L)
+    for (ln in new) { tg <- if (grepl("^[a-z]+\\|", ln)) sub("\\|.*$", "", ln) else ""; qq <- trimws(sub("^[a-z]+\\|", "", ln))
+      if (identical(tg, tag) && nzchar(qq)) isolate(safe(qq, "relay")) } })
   ## the page's ears, every 3 s while listening (ask.js): kept in ask/diag.csv, so a call that is not heard shows why (silent mixer, no call sound, recogniser stopped)
   observeEvent(input$ask_diag, { d <- input$ask_diag; f <- file.path(ASK_DIR, "diag.csv")
     try(data.table::fwrite(data.table::data.table(time = format(Sys.time(), "%H:%M:%S"), mode = d$mode %||% "", mix = isTRUE(d$mix), actx = d$actx %||% "", track = d$track %||% "",
