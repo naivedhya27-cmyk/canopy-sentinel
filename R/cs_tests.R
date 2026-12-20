@@ -323,7 +323,7 @@ tst("Credit on screen: the app's own answer (app/app.R under shiny::testServer) 
   seen <- function(k, change) { o <- e[[k]]; !is.null(o) && !is.na(o$licence_url) && all(vapply(c(sprintf('href="%s"', o$licence_url), htmltools::htmlEscape(o$rightsholder), change, "Source page"), grepl, TRUE, x = h[[k]], fixed = TRUE)) }
   s <- c(snd = seen("snd", "cut from the original recording"), cam = seen("cam", "resized from the original")); nm <- function(o) if (is.null(o)) "no example" else o$licence_name
   ok(all(s), sprintf("recording %s (%s), camera frame %s (%s)", if (s[["snd"]]) "credited" else "NOT credited", nm(e$snd), if (s[["cam"]]) "credited" else "NOT credited", nm(e$cam))) })
-tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset; the free host has two), after one warm-up per kind", "app", function() {
+tst("Speed: real recordings, camera frames and photos from the test split each answered in 2 s or less on the CPU (CS_SPEED_THREADS threads, one when unset, as on the free host's one CPU), after one warm-up per kind", "app", function() {
   if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
   th <- max(1L, as.integer(Sys.getenv("CS_SPEED_THREADS", "1"))); torch_set_num_threads(th); n <- as.integer(Sys.getenv("CS_SPEED_N", "10"))
   R <- rbindlist(lapply(c("sound", "camera", "photo"), function(k) { x <- real(k, n + 1L)

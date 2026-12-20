@@ -99,7 +99,9 @@ records <- function() {
 }
 
 if (verb == "habitat") {
-  suppressPackageStartupMessages(library(ranger)); source("C:/Users/Minal/R/shelf/heat_lib.R")
+  suppressPackageStartupMessages(library(ranger))
+  hl <- file.path(Sys.getenv("USERPROFILE"), "R", "shelf", "heat_lib.R")   # the build laptop's heat cap; on any other machine a plain cap of 8 threads
+  if (nzchar(Sys.getenv("USERPROFILE")) && file.exists(hl)) source(hl) else heat_threads <- function(n) max(1L, min(as.integer(n), 8L))
   L <- records(); R <- L$R; S <- L$S; dir.create(MD, showWarnings = FALSE); dir.create(LG, showWarnings = FALSE)
   Tr <- R[use & !obscured & split %in% c("train", "val")][, cls := factor(cls)]
   w <- as.numeric(1 / table(Tr$cls)[as.character(Tr$cls)]); nt <- heat_threads(kv("threads", "2")); t0 <- Sys.time()

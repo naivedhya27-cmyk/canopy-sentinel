@@ -1,119 +1,215 @@
-time,step,secs,rss_mb,peak_mb
-2026-12-20 03:41:20,R started,0,78.1,78.1
-2026-12-20 03:41:28,app.R loaded (torch threads 24),8,862.9,977.1
-2026-12-20 03:41:29,sound networks loaded,8.4,1002.4,1002.4
-2026-12-20 03:41:29,after gc,8.6,975.4,1002.4
-2026-12-20 03:41:31,one recording answered (known),10.4,1121.9,1239.8
-2026-12-20 03:41:31,after gc,10.7,1111.9,1239.8
-2026-12-20 03:41:32,picture network (ConvNeXt-Tiny 22k) loaded,11.3,1406.3,1406.3
-2026-12-20 03:41:32,after gc,11.6,1406.3,1406.4
-2026-12-20 03:41:33,animal finder (RF-DETR base) loaded,13.3,1630.2,1630.4
-2026-12-20 03:41:34,after gc,13.5,1630,1630.4
-2026-12-20 03:41:35,camera frame 1 answered (unfamiliar),14.5,2825.2,2825.2
-2026-12-20 03:41:35,after gc,14.8,2818.5,2826
-2026-12-20 03:41:36,camera frame 2 answered (ambiguous),15.9,2863.8,2882.6
-2026-12-20 03:41:36,after gc,16.2,2858.1,2882.6
-2026-12-20 03:41:37,camera frame 3 answered (known),16.9,3339.9,3339.9
-2026-12-20 03:41:37,after gc,17.3,3330.5,3340
-2026-12-20 03:41:57,R started,0,77.4,77.4
-2026-12-20 03:42:04,app.R loaded (torch threads 2),7.7,841.9,976.3
-2026-12-20 03:42:05,sound networks loaded,8.2,978.9,978.9
-2026-12-20 03:42:05,after gc,8.4,951.9,978.9
-2026-12-20 03:42:07,one recording answered (known),10.2,1109.1,1239.5
-2026-12-20 03:42:07,after gc,10.5,1099.1,1239.5
-2026-12-20 03:42:08,picture network (ConvNeXt-Tiny 22k) loaded,11,1398.2,1398.2
-2026-12-20 03:42:08,after gc,11.3,1398.3,1398.4
-2026-12-20 03:42:09,animal finder (RF-DETR base) loaded,12.9,1620.6,1620.6
-2026-12-20 03:42:10,after gc,13.2,1620.4,1620.6
-2026-12-20 03:42:11,camera frame 1 answered (unfamiliar),14.9,2800.1,2800.1
-2026-12-20 03:42:12,after gc,15.2,2793.3,2800.5
-2026-12-20 03:42:13,camera frame 2 answered (ambiguous),16.9,2839.1,2839.1
-2026-12-20 03:42:14,after gc,17.2,2832.3,2839.1
-2026-12-20 03:42:15,camera frame 3 answered (known),18.7,3317.7,3317.7
-2026-12-20 03:42:15,after gc,19,3308.4,3317.7
-2026-12-20 03:42:17,camera frame 4 answered (ambiguous),20.2,3304,3317.7
-2026-12-20 03:42:17,after gc,20.5,3297,3317.7
-2026-12-20 03:42:18,camera frame 5 answered (noise),21.7,3312.3,3317.7
-2026-12-20 03:42:19,after gc,22,3304.3,3317.7
-2026-12-20 03:42:50,R started,0,77.7,77.7
-2026-12-20 03:42:58,app.R loaded (torch threads 2),8.1,842,977.3
-2026-12-20 03:42:59,sound networks loaded,8.5,979,979
-2026-12-20 03:42:59,after gc,8.7,931.7,979
-2026-12-20 03:43:01,one recording answered (known),10.6,1188.5,1230.3
-2026-12-20 03:43:01,after gc,10.9,1066.9,1230.3
-2026-12-20 03:43:02,picture network (ConvNeXt-Tiny 22k) loaded,11.5,1424,1424
-2026-12-20 03:43:02,after gc,11.8,1423.9,1424
-2026-12-20 03:43:04,animal finder (RF-DETR base) loaded,13.4,1612.7,1612.9
-2026-12-20 03:43:04,after gc,13.7,1612.5,1612.9
-2026-12-20 03:43:06,camera frame 1 answered (unfamiliar),15.4,2787.2,2787.2
-2026-12-20 03:43:06,after gc,15.7,2779.6,2787.6
-2026-12-20 03:43:08,camera frame 2 answered (ambiguous),17.3,2824.5,2824.5
-2026-12-20 03:43:08,after gc,17.6,2821.7,2824.5
-2026-12-20 03:43:09,camera frame 3 answered (known),19.2,3304.7,3304.7
-2026-12-20 03:43:10,after gc,19.5,3292.3,3304.7
-2026-12-20 03:43:11,camera frame 4 answered (ambiguous),20.7,3291.2,3304.7
-2026-12-20 03:43:11,after gc,21,3284.2,3304.7
-2026-12-20 03:43:13,camera frame 5 answered (noise),22.2,3299.4,3304.7
-2026-12-20 03:43:13,after gc,22.5,3288.5,3304.7
-2026-12-20 03:43:14,R started,0,77.6,77.6
-2026-12-20 03:43:22,app.R loaded (torch threads 2),8.1,869.2,976.8
-2026-12-20 03:43:22,sound networks loaded,8.5,1006.2,1006.2
-2026-12-20 03:43:22,after gc,8.7,979.2,1006.2
-2026-12-20 03:43:24,one recording answered (known),10.6,1199.1,1235.2
-2026-12-20 03:43:24,after gc,10.8,1075.6,1235.2
-2026-12-20 03:43:25,picture network (ConvNeXt-Tiny 22k) loaded,11.4,1433.2,1433.2
-2026-12-20 03:43:25,after gc,11.7,1433.1,1433.2
-2026-12-20 03:43:27,animal finder (RF-DETR base) loaded,13.4,1623.1,1623.2
-2026-12-20 03:43:27,after gc,13.6,1622.8,1623.2
-2026-12-20 03:43:29,camera frame 1 answered (unfamiliar),15.4,2798,2798
-2026-12-20 03:43:29,after gc,15.7,2791.1,2798.6
-2026-12-20 03:43:31,camera frame 2 answered (ambiguous),17.4,2832.9,2854.9
-2026-12-20 03:43:31,after gc,17.7,2830.3,2854.9
-2026-12-20 03:43:33,camera frame 3 answered (known),19.2,3314.2,3314.2
-2026-12-20 03:43:33,after gc,19.5,3304.8,3314.2
-2026-12-20 03:43:34,camera frame 4 answered (ambiguous),20.7,3302.1,3314.2
-2026-12-20 03:43:35,after gc,21,3295.1,3314.2
-2026-12-20 03:43:36,camera frame 5 answered (noise),22.3,3309.5,3314.2
-2026-12-20 03:43:36,after gc,22.6,3301.2,3314.2
-2026-12-20 03:43:37,R started,0,77.6,77.6
-2026-12-20 03:43:45,app.R loaded (torch threads 2),7.9,841.8,976.6
-2026-12-20 03:43:45,sound networks loaded,8.4,978.7,978.7
-2026-12-20 03:43:45,after gc,8.6,951.7,978.7
-2026-12-20 03:43:47,one recording answered (known),10.5,1187.4,1234.5
-2026-12-20 03:43:48,after gc,10.7,1066.7,1234.5
-2026-12-20 03:43:48,picture network (ConvNeXt-Tiny 22k) loaded,11.3,1424,1424
-2026-12-20 03:43:48,after gc,11.6,1423.9,1424
-2026-12-20 03:43:50,animal finder (RF-DETR base) loaded,13.2,1613.2,1613.4
-2026-12-20 03:43:50,after gc,13.5,1613,1613.4
-2026-12-20 03:43:52,camera frame 1 answered (unfamiliar),15.2,2790.9,2790.9
-2026-12-20 03:43:52,after gc,15.5,2784.1,2791.4
-2026-12-20 03:43:54,camera frame 2 answered (ambiguous),17.2,2827,2833.8
-2026-12-20 03:43:54,after gc,17.5,2824.4,2833.8
-2026-12-20 03:43:56,camera frame 3 answered (known),19,3309.5,3309.5
-2026-12-20 03:43:56,after gc,19.3,3297.3,3309.5
-2026-12-20 03:43:57,camera frame 4 answered (ambiguous),20.5,3296.2,3309.5
-2026-12-20 03:43:58,after gc,20.8,3289.2,3309.5
-2026-12-20 03:43:59,camera frame 5 answered (noise),22.1,3304.6,3309.5
-2026-12-20 03:43:59,after gc,22.4,3294,3309.5
-2026-12-20 03:44:36,R started,0,77.6,77.6
-2026-12-20 03:44:44,app.R loaded (torch threads 2),8,842.4,977.3
-2026-12-20 03:44:45,sound networks loaded,8.5,979.5,979.5
-2026-12-20 03:44:45,  after gc,8.7,952.5,979.5
-2026-12-20 03:44:47,one recording answered (known),10.7,1196,1236.2
-2026-12-20 03:44:47,  after gc,10.9,1075.7,1236.2
-2026-12-20 03:44:48,picture network (ConvNeXt-Tiny 22k) loaded,11.5,1433,1433
-2026-12-20 03:44:48,  after gc,11.7,1433.1,1433.3
-2026-12-20 03:44:50,animal finder (RF-DETR base) loaded,13.4,1622.5,1622.6
-2026-12-20 03:44:50,  after gc,13.7,1622.2,1622.6
-2026-12-20 03:44:51,"finder alone, pass 1 (box none)",15,2923.2,2923.2
-2026-12-20 03:44:52,  after gc,15.3,2913.6,2923.6
-2026-12-20 03:44:53,"finder alone, pass 2 (box none)",16.7,2838.8,2961.5
-2026-12-20 03:44:53,  after gc,17,2762.3,2961.5
-2026-12-20 03:44:53,"picture network alone, pass 1 (768 features)",17.2,2825.7,2961.5
-2026-12-20 03:44:54,  after gc,17.5,2821.9,2961.5
-2026-12-20 03:44:54,"picture network alone, pass 2 (768 features)",17.6,2826,2961.5
-2026-12-20 03:44:54,  after gc,17.9,2822.6,2961.5
-2026-12-20 03:44:56,camera frame 1 answered (unfamiliar),19.4,2947.5,2961.5
-2026-12-20 03:44:56,  after gc,19.7,2943.8,2961.5
-2026-12-20 03:44:57,camera frame 2 answered (ambiguous),21,3164.6,3164.6
-2026-12-20 03:44:58,  after gc,21.2,3159.2,3164.6
+time,step,secs,rss_mb,peak_mb,note
+2026-12-20 03:41:20,R started,0,78.1,78.1,""
+2026-12-20 03:41:28,app.R loaded (torch threads 24),8,862.9,977.1,""
+2026-12-20 03:41:29,sound networks loaded,8.4,1002.4,1002.4,""
+2026-12-20 03:41:29,after gc,8.6,975.4,1002.4,""
+2026-12-20 03:41:31,one recording answered (known),10.4,1121.9,1239.8,""
+2026-12-20 03:41:31,after gc,10.7,1111.9,1239.8,""
+2026-12-20 03:41:32,picture network (ConvNeXt-Tiny 22k) loaded,11.3,1406.3,1406.3,""
+2026-12-20 03:41:32,after gc,11.6,1406.3,1406.4,""
+2026-12-20 03:41:33,animal finder (RF-DETR base) loaded,13.3,1630.2,1630.4,""
+2026-12-20 03:41:34,after gc,13.5,1630,1630.4,""
+2026-12-20 03:41:35,camera frame 1 answered (unfamiliar),14.5,2825.2,2825.2,""
+2026-12-20 03:41:35,after gc,14.8,2818.5,2826,""
+2026-12-20 03:41:36,camera frame 2 answered (ambiguous),15.9,2863.8,2882.6,""
+2026-12-20 03:41:36,after gc,16.2,2858.1,2882.6,""
+2026-12-20 03:41:37,camera frame 3 answered (known),16.9,3339.9,3339.9,""
+2026-12-20 03:41:37,after gc,17.3,3330.5,3340,""
+2026-12-20 03:41:57,R started,0,77.4,77.4,""
+2026-12-20 03:42:04,app.R loaded (torch threads 2),7.7,841.9,976.3,""
+2026-12-20 03:42:05,sound networks loaded,8.2,978.9,978.9,""
+2026-12-20 03:42:05,after gc,8.4,951.9,978.9,""
+2026-12-20 03:42:07,one recording answered (known),10.2,1109.1,1239.5,""
+2026-12-20 03:42:07,after gc,10.5,1099.1,1239.5,""
+2026-12-20 03:42:08,picture network (ConvNeXt-Tiny 22k) loaded,11,1398.2,1398.2,""
+2026-12-20 03:42:08,after gc,11.3,1398.3,1398.4,""
+2026-12-20 03:42:09,animal finder (RF-DETR base) loaded,12.9,1620.6,1620.6,""
+2026-12-20 03:42:10,after gc,13.2,1620.4,1620.6,""
+2026-12-20 03:42:11,camera frame 1 answered (unfamiliar),14.9,2800.1,2800.1,""
+2026-12-20 03:42:12,after gc,15.2,2793.3,2800.5,""
+2026-12-20 03:42:13,camera frame 2 answered (ambiguous),16.9,2839.1,2839.1,""
+2026-12-20 03:42:14,after gc,17.2,2832.3,2839.1,""
+2026-12-20 03:42:15,camera frame 3 answered (known),18.7,3317.7,3317.7,""
+2026-12-20 03:42:15,after gc,19,3308.4,3317.7,""
+2026-12-20 03:42:17,camera frame 4 answered (ambiguous),20.2,3304,3317.7,""
+2026-12-20 03:42:17,after gc,20.5,3297,3317.7,""
+2026-12-20 03:42:18,camera frame 5 answered (noise),21.7,3312.3,3317.7,""
+2026-12-20 03:42:19,after gc,22,3304.3,3317.7,""
+2026-12-20 03:42:50,R started,0,77.7,77.7,""
+2026-12-20 03:42:58,app.R loaded (torch threads 2),8.1,842,977.3,""
+2026-12-20 03:42:59,sound networks loaded,8.5,979,979,""
+2026-12-20 03:42:59,after gc,8.7,931.7,979,""
+2026-12-20 03:43:01,one recording answered (known),10.6,1188.5,1230.3,""
+2026-12-20 03:43:01,after gc,10.9,1066.9,1230.3,""
+2026-12-20 03:43:02,picture network (ConvNeXt-Tiny 22k) loaded,11.5,1424,1424,""
+2026-12-20 03:43:02,after gc,11.8,1423.9,1424,""
+2026-12-20 03:43:04,animal finder (RF-DETR base) loaded,13.4,1612.7,1612.9,""
+2026-12-20 03:43:04,after gc,13.7,1612.5,1612.9,""
+2026-12-20 03:43:06,camera frame 1 answered (unfamiliar),15.4,2787.2,2787.2,""
+2026-12-20 03:43:06,after gc,15.7,2779.6,2787.6,""
+2026-12-20 03:43:08,camera frame 2 answered (ambiguous),17.3,2824.5,2824.5,""
+2026-12-20 03:43:08,after gc,17.6,2821.7,2824.5,""
+2026-12-20 03:43:09,camera frame 3 answered (known),19.2,3304.7,3304.7,""
+2026-12-20 03:43:10,after gc,19.5,3292.3,3304.7,""
+2026-12-20 03:43:11,camera frame 4 answered (ambiguous),20.7,3291.2,3304.7,""
+2026-12-20 03:43:11,after gc,21,3284.2,3304.7,""
+2026-12-20 03:43:13,camera frame 5 answered (noise),22.2,3299.4,3304.7,""
+2026-12-20 03:43:13,after gc,22.5,3288.5,3304.7,""
+2026-12-20 03:43:14,R started,0,77.6,77.6,""
+2026-12-20 03:43:22,app.R loaded (torch threads 2),8.1,869.2,976.8,""
+2026-12-20 03:43:22,sound networks loaded,8.5,1006.2,1006.2,""
+2026-12-20 03:43:22,after gc,8.7,979.2,1006.2,""
+2026-12-20 03:43:24,one recording answered (known),10.6,1199.1,1235.2,""
+2026-12-20 03:43:24,after gc,10.8,1075.6,1235.2,""
+2026-12-20 03:43:25,picture network (ConvNeXt-Tiny 22k) loaded,11.4,1433.2,1433.2,""
+2026-12-20 03:43:25,after gc,11.7,1433.1,1433.2,""
+2026-12-20 03:43:27,animal finder (RF-DETR base) loaded,13.4,1623.1,1623.2,""
+2026-12-20 03:43:27,after gc,13.6,1622.8,1623.2,""
+2026-12-20 03:43:29,camera frame 1 answered (unfamiliar),15.4,2798,2798,""
+2026-12-20 03:43:29,after gc,15.7,2791.1,2798.6,""
+2026-12-20 03:43:31,camera frame 2 answered (ambiguous),17.4,2832.9,2854.9,""
+2026-12-20 03:43:31,after gc,17.7,2830.3,2854.9,""
+2026-12-20 03:43:33,camera frame 3 answered (known),19.2,3314.2,3314.2,""
+2026-12-20 03:43:33,after gc,19.5,3304.8,3314.2,""
+2026-12-20 03:43:34,camera frame 4 answered (ambiguous),20.7,3302.1,3314.2,""
+2026-12-20 03:43:35,after gc,21,3295.1,3314.2,""
+2026-12-20 03:43:36,camera frame 5 answered (noise),22.3,3309.5,3314.2,""
+2026-12-20 03:43:36,after gc,22.6,3301.2,3314.2,""
+2026-12-20 03:43:37,R started,0,77.6,77.6,""
+2026-12-20 03:43:45,app.R loaded (torch threads 2),7.9,841.8,976.6,""
+2026-12-20 03:43:45,sound networks loaded,8.4,978.7,978.7,""
+2026-12-20 03:43:45,after gc,8.6,951.7,978.7,""
+2026-12-20 03:43:47,one recording answered (known),10.5,1187.4,1234.5,""
+2026-12-20 03:43:48,after gc,10.7,1066.7,1234.5,""
+2026-12-20 03:43:48,picture network (ConvNeXt-Tiny 22k) loaded,11.3,1424,1424,""
+2026-12-20 03:43:48,after gc,11.6,1423.9,1424,""
+2026-12-20 03:43:50,animal finder (RF-DETR base) loaded,13.2,1613.2,1613.4,""
+2026-12-20 03:43:50,after gc,13.5,1613,1613.4,""
+2026-12-20 03:43:52,camera frame 1 answered (unfamiliar),15.2,2790.9,2790.9,""
+2026-12-20 03:43:52,after gc,15.5,2784.1,2791.4,""
+2026-12-20 03:43:54,camera frame 2 answered (ambiguous),17.2,2827,2833.8,""
+2026-12-20 03:43:54,after gc,17.5,2824.4,2833.8,""
+2026-12-20 03:43:56,camera frame 3 answered (known),19,3309.5,3309.5,""
+2026-12-20 03:43:56,after gc,19.3,3297.3,3309.5,""
+2026-12-20 03:43:57,camera frame 4 answered (ambiguous),20.5,3296.2,3309.5,""
+2026-12-20 03:43:58,after gc,20.8,3289.2,3309.5,""
+2026-12-20 03:43:59,camera frame 5 answered (noise),22.1,3304.6,3309.5,""
+2026-12-20 03:43:59,after gc,22.4,3294,3309.5,""
+2026-12-20 03:44:36,R started,0,77.6,77.6,""
+2026-12-20 03:44:44,app.R loaded (torch threads 2),8,842.4,977.3,""
+2026-12-20 03:44:45,sound networks loaded,8.5,979.5,979.5,""
+2026-12-20 03:44:45,after gc,8.7,952.5,979.5,""
+2026-12-20 03:44:47,one recording answered (known),10.7,1196,1236.2,""
+2026-12-20 03:44:47,after gc,10.9,1075.7,1236.2,""
+2026-12-20 03:44:48,picture network (ConvNeXt-Tiny 22k) loaded,11.5,1433,1433,""
+2026-12-20 03:44:48,after gc,11.7,1433.1,1433.3,""
+2026-12-20 03:44:50,animal finder (RF-DETR base) loaded,13.4,1622.5,1622.6,""
+2026-12-20 03:44:50,after gc,13.7,1622.2,1622.6,""
+2026-12-20 03:44:51,"finder alone, pass 1 (box none)",15,2923.2,2923.2,""
+2026-12-20 03:44:52,after gc,15.3,2913.6,2923.6,""
+2026-12-20 03:44:53,"finder alone, pass 2 (box none)",16.7,2838.8,2961.5,""
+2026-12-20 03:44:53,after gc,17,2762.3,2961.5,""
+2026-12-20 03:44:53,"picture network alone, pass 1 (768 features)",17.2,2825.7,2961.5,""
+2026-12-20 03:44:54,after gc,17.5,2821.9,2961.5,""
+2026-12-20 03:44:54,"picture network alone, pass 2 (768 features)",17.6,2826,2961.5,""
+2026-12-20 03:44:54,after gc,17.9,2822.6,2961.5,""
+2026-12-20 03:44:56,camera frame 1 answered (unfamiliar),19.4,2947.5,2961.5,""
+2026-12-20 03:44:56,after gc,19.7,2943.8,2961.5,""
+2026-12-20 03:44:57,camera frame 2 answered (ambiguous),21,3164.6,3164.6,""
+2026-12-20 03:44:58,after gc,21.2,3159.2,3164.6,""
+2026-12-19 23:08:55,R started,0,74.3,74.3,linux_t2
+2026-12-19 23:09:02,app.R loaded (torch threads 2),7.5,739.9,779.6,linux_t2
+2026-12-19 23:09:03,sound networks loaded,8.1,847,847,linux_t2
+2026-12-19 23:09:03,after gc,8.3,794.2,846.8,linux_t2
+2026-12-19 23:09:05,one recording answered (known),10.1,1055.2,1055.2,linux_t2
+2026-12-19 23:09:05,after gc,10.4,1055.2,1055.2,linux_t2
+2026-12-19 23:09:06,picture network (ConvNeXt-Tiny 22k) loaded,11,1273.8,1273.9,linux_t2
+2026-12-19 23:09:06,after gc,11.2,1146,1273.8,linux_t2
+2026-12-19 23:09:07,animal finder (RF-DETR base) loaded,12.9,1343,1343.1,linux_t2
+2026-12-19 23:09:08,after gc,13.2,1343.1,1343.1,linux_t2
+2026-12-19 23:09:10,camera frame 1 answered (unfamiliar),15.5,2549.8,2549.8,linux_t2
+2026-12-19 23:09:10,after gc,15.8,1962.9,2549.6,linux_t2
+2026-12-19 23:09:13,camera frame 2 answered (ambiguous),18.1,2157.8,2549.6,linux_t2
+2026-12-19 23:09:13,after gc,18.4,2000.7,2549.6,linux_t2
+2026-12-19 23:09:15,camera frame 3 answered (known),20.5,2927.9,2927.9,linux_t2
+2026-12-19 23:09:15,after gc,20.8,2569.3,2927.8,linux_t2
+2026-12-19 23:10:06,R started,0,74.2,74.3,linux_t1
+2026-12-19 23:10:13,app.R loaded (torch threads 1),7.4,739.7,779.6,linux_t1
+2026-12-19 23:10:14,sound networks loaded,7.9,846.8,846.8,linux_t1
+2026-12-19 23:10:14,after gc,8.1,794,846.6,linux_t1
+2026-12-19 23:10:16,one recording answered (known),9.9,1053.1,1053.1,linux_t1
+2026-12-19 23:10:16,after gc,10.2,1053.1,1053.1,linux_t1
+2026-12-19 23:10:17,picture network (ConvNeXt-Tiny 22k) loaded,10.7,1271.8,1271.8,linux_t1
+2026-12-19 23:10:17,after gc,11,1144,1271.6,linux_t1
+2026-12-19 23:10:18,animal finder (RF-DETR base) loaded,12.5,1341.2,1341.2,linux_t1
+2026-12-19 23:10:19,after gc,12.8,1341.3,1341.3,linux_t1
+2026-12-19 23:10:21,camera frame 1 answered (unfamiliar),15.2,2542,2542,linux_t1
+2026-12-19 23:10:21,after gc,15.6,1955.5,2541.8,linux_t1
+2026-12-19 23:10:24,camera frame 2 answered (ambiguous),17.8,2148.9,2541.8,linux_t1
+2026-12-19 23:10:24,after gc,18,1961.2,2541.8,linux_t1
+2026-12-19 23:10:26,camera frame 3 answered (known),20.2,2918.1,2918.1,linux_t1
+2026-12-19 23:10:26,after gc,20.5,2559.5,2918,linux_t1
+2026-12-19 23:11:11,R started,0,71.7,73.9,linux_t1_malloc
+2026-12-19 23:11:19,app.R loaded (torch threads 1),7.5,715.6,764.2,linux_t1_malloc
+2026-12-19 23:11:19,sound networks loaded,8,804.9,845.5,linux_t1_malloc
+2026-12-19 23:11:20,after gc,8.2,738,845.5,linux_t1_malloc
+2026-12-19 23:11:22,one recording answered (known),10.3,903,1031.5,linux_t1_malloc
+2026-12-19 23:11:22,after gc,10.5,900.9,1031.5,linux_t1_malloc
+2026-12-19 23:11:23,picture network (ConvNeXt-Tiny 22k) loaded,11.2,1271.5,1271.5,linux_t1_malloc
+2026-12-19 23:11:23,after gc,11.4,1038.4,1271.4,linux_t1_malloc
+2026-12-19 23:11:24,animal finder (RF-DETR base) loaded,13,1341.5,1341.5,linux_t1_malloc
+2026-12-19 23:11:25,after gc,13.3,1207.9,1341.2,linux_t1_malloc
+2026-12-19 23:11:27,camera frame 1 answered (unfamiliar),15.9,2534.1,2534.1,linux_t1_malloc
+2026-12-19 23:11:28,after gc,16.2,1226.1,2533.7,linux_t1_malloc
+2026-12-19 23:11:30,camera frame 2 answered (ambiguous),19,1599.2,2533.7,linux_t1_malloc
+2026-12-19 23:11:31,after gc,19.3,1231.9,2533.7,linux_t1_malloc
+2026-12-19 23:11:33,camera frame 3 answered (known),21.9,2911,2911,linux_t1_malloc
+2026-12-19 23:11:34,after gc,22.3,1232.1,2910.7,linux_t1_malloc
+2026-12-19 23:21:19,R started,0,74,74.1,linux_t2
+2026-12-19 23:21:26,app.R loaded (torch threads 2),7.1,739.4,779,linux_t2
+2026-12-19 23:21:26,sound networks loaded,7.6,846.5,846.5,linux_t2
+2026-12-19 23:21:27,after gc,7.8,793.7,846.2,linux_t2
+2026-12-19 23:21:28,one recording answered (known),9.5,1053.5,1053.5,linux_t2
+2026-12-19 23:21:29,after gc,9.8,1053.5,1053.5,linux_t2
+2026-12-19 23:21:29,picture network (ConvNeXt-Tiny 22k) loaded,10.3,1272.2,1272.2,linux_t2
+2026-12-19 23:21:29,after gc,10.6,1144.4,1272.2,linux_t2
+2026-12-19 23:21:31,animal finder (RF-DETR base) loaded,11.8,1341.2,1341.2,linux_t2
+2026-12-19 23:21:31,after gc,12.2,1341.2,1341.2,linux_t2
+2026-12-19 23:21:33,camera frame 1 answered (unfamiliar),14,2545,2545,linux_t2
+2026-12-19 23:21:33,after gc,14.4,1958.8,2544.6,linux_t2
+2026-12-19 23:21:35,camera frame 2 answered (ambiguous),16.2,2194.5,2544.6,linux_t2
+2026-12-19 23:21:35,after gc,16.5,2051.5,2544.6,linux_t2
+2026-12-19 23:21:37,camera frame 3 answered (known),18.2,2919.4,2919.4,linux_t2
+2026-12-19 23:21:37,after gc,18.5,2680.3,2919.1,linux_t2
+2026-12-19 23:23:03,R started,0,74.3,74.3,linux_t1
+2026-12-19 23:23:09,app.R loaded (torch threads 1),6.3,739.5,779.1,linux_t1
+2026-12-19 23:23:09,sound networks loaded,6.7,846.6,846.6,linux_t1
+2026-12-19 23:23:09,after gc,6.9,793.8,846.3,linux_t1
+2026-12-19 23:23:11,one recording answered (known),8.5,1052.1,1052.1,linux_t1
+2026-12-19 23:23:11,after gc,8.7,1052.1,1052.1,linux_t1
+2026-12-19 23:23:12,picture network (ConvNeXt-Tiny 22k) loaded,9.2,1270.8,1270.8,linux_t1
+2026-12-19 23:23:12,after gc,9.5,1142.9,1270.7,linux_t1
+2026-12-19 23:23:13,animal finder (RF-DETR base) loaded,10.6,1339.7,1339.8,linux_t1
+2026-12-19 23:23:14,after gc,10.9,1339.8,1339.8,linux_t1
+2026-12-19 23:23:15,camera frame 1 answered (unfamiliar),12.9,2540.1,2540.1,linux_t1
+2026-12-19 23:23:16,after gc,13.2,1951.9,2539.7,linux_t1
+2026-12-19 23:23:18,camera frame 2 answered (ambiguous),15,2136.6,2539.7,linux_t1
+2026-12-19 23:23:18,after gc,15.4,1953.7,2539.7,linux_t1
+2026-12-19 23:23:20,camera frame 3 answered (known),17.2,2914.3,2914.3,linux_t1
+2026-12-19 23:23:20,after gc,17.5,2507.3,2914,linux_t1
+2026-12-19 23:24:51,R started,0,71.9,74.1,linux_t1_malloc
+2026-12-19 23:24:58,app.R loaded (torch threads 1),6.3,715.6,764.1,linux_t1_malloc
+2026-12-19 23:24:58,sound networks loaded,6.7,804.9,844.9,linux_t1_malloc
+2026-12-19 23:24:58,  after gc,6.9,738,844.9,linux_t1_malloc
+2026-12-19 23:25:00,one recording answered (known),8.7,902.3,1031.5,linux_t1_malloc
+2026-12-19 23:25:00,  after gc,9,900.1,1031.5,linux_t1_malloc
+2026-12-19 23:25:01,picture network (ConvNeXt-Tiny 22k) loaded,9.5,1270.6,1270.7,linux_t1_malloc
+2026-12-19 23:25:01,  after gc,9.8,1037.6,1270.6,linux_t1_malloc
+2026-12-19 23:25:02,animal finder (RF-DETR base) loaded,11,1340.6,1340.7,linux_t1_malloc
+2026-12-19 23:25:03,  after gc,11.4,1207,1340.4,linux_t1_malloc
+2026-12-19 23:25:05,camera frame 1 answered (unfamiliar),13.5,2532.9,2532.9,linux_t1_malloc
+2026-12-19 23:25:05,  after gc,13.9,1224.7,2532.6,linux_t1_malloc
+2026-12-19 23:25:07,camera frame 2 answered (ambiguous),16.2,1597.9,2532.6,linux_t1_malloc
+2026-12-19 23:25:08,  after gc,16.6,1230,2532.6,linux_t1_malloc
+2026-12-19 23:25:10,camera frame 3 answered (known),18.9,2909.5,2909.5,linux_t1_malloc
+2026-12-19 23:25:11,  after gc,19.3,1230.2,2909.2,linux_t1_malloc

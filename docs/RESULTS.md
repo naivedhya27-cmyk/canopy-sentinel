@@ -113,6 +113,7 @@ Source: logs/test_seeds_camera_crops_0_3_both_sx.csv
 | Measure | Estimate | 95% CI | Bar | Met | n |
 |---|---|---|---|---|---|
 | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 |  | >= 3 | no | 1,356 |
+| queue top 5% held-out rate / base rate inside the same collections, read afterwards (the row above reads only test rows, which hold none of the held-out species; held-out species drawn at 2.9%, 1,000 draws) | 3.035 | 1.517 to 5.058 | >= 3 | at the bar | 1,396 a draw |
 | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 |  | >= 3 | no | 1,820 |
 | clusters NMI (test) | 0.502 |  | >= 0.60 | no | 154 |
 | clusters ARI (test) | 0.093 |  | >= 0.50 | no | 154 |
@@ -290,6 +291,7 @@ Source: logs/test_reads.csv
 | held-out frames given a known label | 0.190 | <= 0.10 | logs/test_camera_crops_0_3_both_s2026.csv |
 | frames called noise, precision | 0.735 | >= 0.90 | logs/test_camera_crops_0_3_both_s2026.csv |
 | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | >= 3 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
+| queue top 5% held-out rate / base rate inside the same collections, read afterwards (the row above reads only test rows, which hold none of the held-out species) | 3.035 (95% interval 1.517 to 5.058) | >= 3 | docs/MODEL_RISK_VALIDATION.md |
 | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | >= 3 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
 | clusters NMI (test) | 0.502 | >= 0.60 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
 | clusters ARI (test) | 0.093 | >= 0.50 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
