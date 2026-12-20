@@ -10,6 +10,10 @@ ASK_ENV <- environment()
 ASK_DIR <- file.path(APP, "ask"); ASK_BANK_F <- file.path(ASK_DIR, "qa_bank.csv"); ASK_RUNS <- file.path(ASK_DIR, "runs")
 ASK_REPO <- normalizePath(file.path(APP, ".."), winslash = "/", mustWork = FALSE); ASK_HEADS <- file.path(ASK_REPO, "R", "cs_heads.R")
 ASK_OLLAMA <- Sys.getenv("CS_OLLAMA", "http://localhost:11434"); ASK_T <- as.numeric(Sys.getenv("CS_ASK_T", "4")); ASK_ENS <- 5L
+## Adaption AI (adaptionlabs.ai), the tool the organiser made mandatory on 19 Dec 2026: with a key set (ADAPTION_API_KEY, or the file named by
+## CS_ADAPTION_KEY_FILE), its hosted model writes the answer from the same records under the same number check; the local model otherwise, then the records alone
+ASK_ADAPTION <- Sys.getenv("CS_ADAPTION_URL", "https://api.prod.adaptionlabs.ai/api/v1"); ASK_ADAPTION_MODEL <- Sys.getenv("CS_ADAPTION_MODEL", "qwen3.5-397b")
+local({ f <- Sys.getenv("CS_ADAPTION_KEY_FILE"); if (!nzchar(Sys.getenv("ADAPTION_API_KEY")) && nzchar(f) && file.exists(f)) Sys.setenv(ADAPTION_API_KEY = trimws(readLines(f, n = 1L, warn = FALSE))) })
 ASK_IMP <- new.env(); ASK_IMP$run <- NULL; ASK_IMP$warm <- NULL
 ## every sentence heard and what the app did with it, kept on this laptop (ask/heard.csv) so a rehearsal's misses can be found and fixed
 ASK_HEARD_F <- file.path(ASK_DIR, "heard.csv"); ASK_RELAY_F <- file.path(ASK_DIR, "relay.txt")
@@ -80,6 +84,9 @@ ask_models <- function() tryCatch({
   r <- httr2::req_perform(httr2::req_timeout(httr2::request(paste0(ASK_OLLAMA, "/api/tags")), 2))
   vapply(httr2::resp_body_json(r)$models, function(x) x$name, "") }, error = function(e) character())
 ask_pick_model <- function(m) { p <- m[grepl("^qwen", m, ignore.case = TRUE)]; if (!length(p)) return(""); d <- p[grepl("^qwen-desk", p)]; if (length(d)) d[1] else p[1] }
+## the writer of an answer: Adaption AI's hosted model when its key is set (on the public host too), else the local model on this laptop
+ask_backend <- function() if (nzchar(Sys.getenv("ADAPTION_API_KEY"))) list(url = ASK_ADAPTION, model = ASK_ADAPTION_MODEL, who = sprintf("Adaption AI's hosted model %s", ASK_ADAPTION_MODEL)) else {
+  m <- ask_pick_model(ask_models()); list(url = ASK_OLLAMA, model = m, who = sprintf("Local model %s on this laptop", m)) }
 ## what every written answer may lean on: the facts, and the earlier exchanges of the conversation, so a follow-up is answered in their light (his word,
 ## 20 Dec 2026: "even the follow-up questions that are asked, it should have the knowledge of that also ... Should not be some dumb chatbot only")
 ASK_FU_SYS <- paste("Earlier questions and answers of this conversation, when shown, come before the facts. When the new question follows on from them",
@@ -101,9 +108,16 @@ ask_compose <- function(url, model, q, ctx, sys, hist = NULL, hint = FALSE) {
   msg <- paste0(past, "Facts:\n", ctx, "\n\n", note, "Question: ", q)
   body <- list(model = model, stream = FALSE, think = FALSE, keep_alive = "2h", options = list(temperature = 0.1, num_predict = 220),
                messages = list(list(role = "system", content = sys), list(role = "user", content = msg)))
-  go <- function(bd) httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/chat")), bd), 90))
-  ask1 <- function(bd) tryCatch(go(bd), error = function(e) { bd$think <- NULL; go(bd) })
-  said <- function(r) { x <- httr2::resp_body_json(r)$message$content; trimws(gsub("(?s)<think>.*?</think>", "", if (is.null(x)) "" else x, perl = TRUE)) }
+  ## Adaption AI's Responses API (POST /responses, the key from ADAPTION_API_KEY as a bearer token) takes the same system words as its instructions and the same messages as its input
+  ada <- grepl("adaptionlabs", url, fixed = TRUE)
+  go <- function(bd) if (ada) httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::req_auth_bearer_token(httr2::request(paste0(url, "/responses")), Sys.getenv("ADAPTION_API_KEY")),
+      list(model = model, instructions = bd$messages[[1]]$content, input = bd$messages[-1], temperature = 0.1, max_output_tokens = 900)), 90)) else
+    httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/chat")), bd), 90))
+  ask1 <- function(bd) tryCatch(go(bd), error = function(e) { if (ada) stop(e); bd$think <- NULL; go(bd) })
+  said <- function(r) { j <- httr2::resp_body_json(r)
+    x <- if (!ada) j$message$content else if (!is.null(j$output_text)) j$output_text else
+      paste(unlist(lapply(j$output, function(o) lapply(o$content, function(p) if (identical(p$type, "output_text")) p$text))), collapse = "")
+    trimws(gsub("(?s)<think>.*?</think>", "", if (is.null(x)) "" else x, perl = TRUE)) }
   a <- said(ask1(body))
   ## a number said must stand in the facts, the earlier answers or the question (as written, rounded as said, as a percentage, or as the gap between
   ## two of them), and a comparison of two numbers said must hold: a sentence that fails is left out. When none is left, the model is told why and asked once more.
@@ -361,16 +375,16 @@ ask_server <- function(input, output, session) {
     lv <- if (length(H)) ask_followup(q) else 0L; fu <- lv == 2L || (lv == 1L && !m$strong); prev <- if (length(H)) H[[length(H)]]$raw else ""
     e <- list(q = q, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), id = B$id[top], pending = FALSE, fu = lv == 2L)
     if (m$strong && !fu) { e$a <- B$answer[top]; e$src <- sprintf("From the record: %s, \"%s\"", B$source[top], B$question[top]) } else {
-      mod <- ask_pick_model(ask_models())
+      bk <- ask_backend(); mod <- bk$model
       ## a follow-up keeps the records the answer before it stood on, then what fits the two questions together
       ids <- if (!fu) head(m$order, 3) else { mf <- ask_match(B, paste(prev, q))$order; pid <- match(head(H[[length(H)]]$id, 2), B$id); pid <- pid[!is.na(pid)]
         if (lv == 2L) head(unique(c(if (m$strong) top, pid, mf)), 3) else head(unique(c(head(m$order, 2), mf)), 3) }
       e$ids <- B$id[ids]
       if (nzchar(mod) && requireNamespace("callr", quietly = TRUE)) {
         e$a <- if (lv == 2L) "Following on from the answer before..." else "Writing an answer from the three closest records..."; e$pending <- TRUE
-        e$src <- sprintf("Local model %s on this laptop, %sfrom: %s", mod, if (lv == 2L) sprintf("following on from \"%s\", ", prev) else if (length(H)) "with the conversation so far, " else "",
+        e$src <- sprintf("%s, %sfrom: %s", bk$who, if (lv == 2L) sprintf("following on from \"%s\", ", prev) else if (length(H)) "with the conversation so far, " else "",
                          paste(B$source[ids], collapse = "; "))
-        p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = q, ctx = ask_ctx(B, ids), sys = ASK_SYS,
+        p <- callr::r_bg(ask_compose, args = list(url = bk$url, model = mod, q = q, ctx = ask_ctx(B, ids), sys = ASK_SYS,
                                                   hist = lapply(H, function(h) h[c("q", "a")]), hint = lv == 2L), package = FALSE)
         job(list(p = p, i = length(log()) + 1, t0 = Sys.time()))
       } else { e$a <- B$answer[ids[1]]; e$src <- sprintf("Closest record, not an exact fit: %s, \"%s\"", B$source[ids[1]], B$question[ids[1]]) } }
@@ -442,9 +456,9 @@ ask_server <- function(input, output, session) {
                   if (nzchar(trimws(txt))) txt else "(nothing readable on the screen yet)", "\n\nProject records:\n", ask_ctx(B, ids),
                   "\n\nTerms, kept apart: a 95% CI (95% interval) is the range in which the true value of that one number is likely to lie, given the size of the test set. ",
                   "A plausible set is the short list of species still possible for one observation; how often it held the right species is a different number. Never join two numbers into one claim.")
-    mod <- ask_pick_model(ask_models())
+    bk <- ask_backend(); mod <- bk$model
     if (!nzchar(mod) || !requireNamespace("callr", quietly = TRUE)) return(gfin(r, ASK_TABS[[r$tab]]$what))
-    p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = r$qm, ctx = ctx, sys = ask_guide_sys(r$tab),
+    p <- callr::r_bg(ask_compose, args = list(url = bk$url, model = mod, q = r$qm, ctx = ctx, sys = ask_guide_sys(r$tab),
                                               hist = lapply(H, function(h) h[c("q", "a")]), hint = hint), package = FALSE)
     gjob(c(r, list(p = p, t0 = Sys.time(), mod = mod, nh = length(H), hint = hint, prev = prev))) }
   ## a fault in one answer never stops the page during a call: it is logged in ask/heard.csv and the presenter answers

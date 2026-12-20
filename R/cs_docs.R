@@ -1,5 +1,5 @@
 ## cs_docs.R - Canopy Sentinel documents from the records: the data card (sources, licences, counts by role and split, the species and camera-trap classes, what was left out and why) from the item table and the species plan; the results page (test readings, five-seed spread, time and place checks, validation choices, speed, tests, every bar not met) from the logs the steps wrote; the README's two marked blocks (the brief's eleven criteria against the test readings, and every bar not met) from the same logs; and the credits (datasets with their licences, the pretrained networks, every R package the code loads, with its version) from the item table and the code itself, so no count or number in them is typed by hand
-## Use: Rscript R/cs_docs.R data | results | readme | fill | credits | licences | all   [data=<dir>]   (fill: every docs/templates/*.md written to docs/ with each {{key}} replaced by its number from the logs; licences: each licence's whole text into licences/ from its own site, needs the network once, and docs/LICENCES.md)
+## Use: Rscript R/cs_docs.R data | results | readme | fill | keys | credits | licences | all   [data=<dir>]   (keys: every {{key}} a template can use, with its number; fill:every docs/templates/*.md written to docs/ with each {{key}} replaced by its number from the logs; licences: each licence's whole text into licences/ from its own site, needs the network once, and docs/LICENCES.md)
 ## Not: the words of the README, the model cards and the judge questions - those are written by hand; only their numbers come from here
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages(library(data.table))
@@ -168,6 +168,10 @@ dict <- function() {
   if (!is.null(Hd)) { Hd <- Hd[tag %in% c(ST, PT, CT)][, .SD[.N], by = tag]
     for (j in 1:3) { r <- Hd[tag == c(ST, PT, CT)[j]]; k <- c("sound", "photo", "camera")[j]; if (nrow(r)) { put(paste0("val_", k, "_f1"), f3(r$val_macro_f1)); put(paste0("nov_", k), r$nov_score) } } }
   Ts <- rdl("tests.csv"); if (!is.null(Ts)) { Ts <- Ts[only != "all", .SD[.N], by = only]; put("tests_line", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = ", ")) }
+  MC <- rdl("mission_checks.csv"); if (!is.null(MC) && nrow(MC)) { for (j in seq_len(nrow(MC))) { put(sprintf("mc%d", j), MC$detail[j]); put(sprintf("mc%d_status", j), if (MC$status[j] == "pass") "Met" else "Not met") }; put("mc_line", sprintf("%d of %d", sum(MC$status == "pass"), nrow(MC))) }
+  AE <- rdl("ask_eval_runs.csv"); if (!is.null(AE) && nrow(AE)) { AE <- AE[questions == max(questions), .SD[.N], by = writer]
+    for (w in AE$writer) { a <- AE[writer == w]; put(paste0("ask_", w, "_model"), a$model); put(paste0("ask_", w, "_n"), a$questions); put(paste0("ask_", w, "_kept"), f3(a$numbers_kept))
+      put(paste0("ask_", w, "_all"), f3(a$all_numbers_kept)); put(paste0("ask_", w, "_declined"), f3(a$declined)); put(paste0("ask_", w, "_secs"), sprintf("%.2f", a$median_secs)) } }
   TR <- rdl("test_reads.csv"); if (!is.null(TR)) put("n_test_reads", nrow(TR))
   ## the report's plain baselines, the photo-only observations and the speed on one thread (R/cs_report.R, logs/latency.csv)
   Rb <- rdl("report_baselines.csv")
@@ -367,6 +371,11 @@ if (verb %in% c("fill", "all")) {
     if (length(bad)) stop(sprintf("%s: no number for %s", basename(f), paste(unique(bad), collapse = ", ")))
     for (j in seq_along(k)) x <- gsub(keys[j], dv[[k[j]]], x, fixed = TRUE)
     writeLines(x, file.path(DOC, basename(f)), useBytes = TRUE); say("%s: %d lines, %d numbers filled from the logs", basename(f), length(x), length(k)) }
+}
+
+if (verb == "keys") {
+  ## every {{key}} a template can use, each with its number from the logs, so a new page is written against keys that exist
+  dv <- dict(); for (k in sort(names(dv))) say("%s = %s", k, dv[[k]])
 }
 
 ## ================================================================== the licences in use: each one's whole text kept in licences/ (fetched from its own site), counts by source, and how the app meets the terms

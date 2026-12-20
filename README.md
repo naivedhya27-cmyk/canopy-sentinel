@@ -15,10 +15,11 @@ Team Scholar Scribe's entry for Ooty Hacks 2026 (online), Mission 02: Beyond the
 - **Ranks what to check first.** One review queue scores every unfamiliar observation on six signals, the way banks rank fraud alerts, and gives three reasons for each place in the queue.
 - **Keeps a registry of potential discoveries.** Unknown candidates are told apart from noise and from unusual variants of known species, grouped without names into entries (UNKNOWN-001 and on), ranked by novelty, recurrence and reliability, and added as prototypes without retraining. New observations are matched to the entries or start new ones.
 - **Shows its evidence.** Every number in the app carries its bar and the log it came from.
+- **Answers questions.** The Ask tab answers a question from the project's own record and follows on from the questions before it. Its written answers come from Adaption AI's hosted model when a key is set, or else from a local model, and a sentence is kept only when every number in it stands in the records. Asked to improve the model, it starts a real training run and keeps the new model only if it does better on validation.
 
 ## Try it
 
-The app has eleven tabs: Analyse (upload a recording or a picture, with an optional place and month), Species, Map, Sounds, Camera traps, Unfamiliar, Discoveries, Trends, Review queue, Game and Evidence.
+The app has twelve tabs: Analyse (upload a recording or a picture, with an optional place and month), Species, Map, Sounds, Camera traps, Unfamiliar, Discoveries, Trends, Review queue, Game, Evidence and Ask.
 
 To run it on your own machine, with R 4.6 and the packages in CREDITS.md:
 
@@ -234,6 +235,11 @@ Every entry is a potential discovery, not a confirmed new species.
 - The test split is read once per frozen model. Each reading is logged with the model's and the data's MD5 in logs/test_reads.csv, and a second reading is refused.
 - Intervals are bootstrapped over recordist or site groups, the fusion gain is tested by permutation, and the shipped models were refitted on five seeds to show their spread.
 - R/cs_tests.R checks the maths against hand-worked answers and the data against its guarantees: no group in two splits, no held-out species known, one test reading per model, and the app's answers equal to the pipeline's.
+- docs/MISSION_CHECKLIST.md takes every line of the two mission texts to its screen, its number and its status, met or partly, and says what is missing where a line is only partly met. The mission group of R/cs_tests.R checks the 12th-hour constraints on the files themselves: no species name written in the discovery code, every registry entry carrying its measures, and every unknown shown as a potential discovery.
+
+## Adaption AI
+
+The organiser asks every team to build in Adaption AI (adaptionlabs.ai). In Canopy Sentinel it writes the Ask tab's answers. With a key set (ADAPTION_API_KEY, or CS_ADAPTION_KEY_FILE naming the file that holds it), app/ask.R sends the question, the earlier questions of the conversation and the three closest records to Adaption's hosted model through its Responses API, and the same number check as for the local model keeps only the sentences whose numbers stand in the records. Without a key, the local model writes the answers. R/cs_askeval.R scores a writer on the questions of the answer bank (the numbers of the recorded answer it keeps, the sentences the check leaves out, the questions it declines and the seconds it takes), and logs/ask_eval_runs.csv keeps every run.
 
 ## Data and credits
 

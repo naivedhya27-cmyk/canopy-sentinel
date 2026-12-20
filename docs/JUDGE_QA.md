@@ -48,13 +48,13 @@ A logistic score on six signals, fitted on calibration items, the way banks rank
 A habitat forest gives each species' likelihood at a place and month: test AUC median 0.960, lowest 0.804, over 40 species. The Trends tab shows monthly activity change points (CUSUM), Mann-Kendall trends with Holm correction, richness and Shannon diversity against a permutation band, and camera-trap activity by hour of day.
 
 **16. How fast is it?**
-On two CPU threads: median 0.88 s per recording, 1.44 s per photo and 1.57 s per camera frame, including the animal finder. On one thread a photo takes 2.49 s and a camera frame 2.48 s, over the 2 s bar. Both were timed on the build laptop, not on the free host.
+On one CPU thread: median 0.99 s per recording, 1.88 s per photo and 2.08 s per camera frame, including the animal finder. On one thread a photo takes 2.31 s and a camera frame 2.42 s, over the 2 s bar. Both were timed on the build laptop, not on the free host.
 
 **17. How do we know you did not tune on the test set?**
 The analysis plan fixed the bars, splits and methods first. Every setting was chosen on validation or calibration. The test split is read once per frozen model, logged with the model's and the data's MD5 (19 readings so far), and a second reading is refused. Splits are drawn by recordist, observer or camera site, so no person or site sits on both sides.
 
 **18. Can I check the numbers myself?**
-Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: data 17 of 17, maths 43 of 43, app 5 of 5.
+Yes. Every number in the app, the README and these pages names its log, and `Rscript R/cs_build.R` rebuilds everything from the raw files. R/cs_tests.R runs the checks: data 17 of 17, maths 43 of 43, app 4 of 5, mission 3 of 3.
 
 **19. What does not work yet?**
 The README lists every bar we missed. The biggest misses: 45% of held-out items still get a known name, a plain softmax threshold flags held-out species better than our gate, and camera-trap species naming is weak. The review queue sits at its bar rather than clear of it: the app's own test reading gave a lift of 0.000 only because the rows it read hold none of the held-out species, which sit in their own split; read afterwards inside the same collections, its top 5% holds held-out species at 3.0 times their base rate (95% interval 1.5 to 5.1).
