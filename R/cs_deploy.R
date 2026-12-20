@@ -142,7 +142,12 @@ if (verb == "walk") {
   ## the Game screen's saved picks, counted when this machine serves the app (its own file, as it was before the walk)
   gl <- file.path(ROOT, "app", "data", "reviews", "game_labels.csv"); here <- grepl("^https?://(127\\.0\\.0\\.1|localhost)[:/]", paste0(url, "/")) && file.exists(gl)
   B0 <- if (here) readBin(gl, "raw", file.size(gl)) else NULL; n_gl <- function() length(readLines(gl, warn = FALSE)); N0 <- if (here) n_gl() else NA_integer_
-  out <- list(); t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE); a0 <- settle(t0)
+  out <- list(); t0 <- Sys.time(); s$Page$navigate(url, wait_ = FALSE)
+  ## a host that is still waking the app shows its own quiet page with no tabs on it: the walk begins once the app's tabs are there
+  repeat { Sys.sleep(0.5); n_nav <- tryCatch(s$Runtime$evaluate("document.querySelectorAll('.nav-link').length")$result$value, error = function(e) 0)
+    if (isTRUE(n_nav > 0) || as.numeric(difftime(Sys.time(), t0, units = "secs")) > wait) break }
+  t_nav <- as.numeric(difftime(Sys.time(), t0, units = "secs")); a0 <- settle(t0)
+  cat(sprintf("   the app's tabs on the page after %.2f s; the opening screen settled after %.2f s\n", t_nav, a0$secs))
   for (i in seq_along(tabs)) { tb <- tabs[i]
     t1 <- Sys.time(); hit <- tryCatch(s$Runtime$evaluate(sprintf("(function(){var a=Array.from(document.querySelectorAll('.nav-link')).find(function(x){return x.innerText.trim()===%s});if(!a)return false;a.click();return true;})()",
                                                                   jsonlite::toJSON(tb, auto_unbox = TRUE)))$result$value, error = function(e) FALSE)
