@@ -1,0 +1,13 @@
+tab,txt,tag,fg,bg,ratio,need,size
+Analyse,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Species,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Map,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Sounds,Ambiguous: more than one known species fits,span,"rgb(255,255,255)","rgb(230,159,0)",2.25,4.5,15.2
+Sounds,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Camera traps,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Unfamiliar,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Discoveries,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Trends,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Review queue,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Game,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14
+Evidence,Ask this tab,button,"rgb(0,137,26)","rgb(251,253,252)",4.48,4.5,14

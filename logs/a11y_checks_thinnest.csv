@@ -1,0 +1,37 @@
+tab,txt,tag,fg,bg,ratio,need,size
+Analyse,Analyse,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15
+Analyse,Known species,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15.2
+Analyse,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Ask,Hear the Google Meet,button,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15
+Ask,Send,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15
+Ask,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Species,0,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,11
+Species,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Species,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Map,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Map,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Map,Species,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Sounds,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Sounds,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Sounds,Species,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Camera traps,Known species,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15.2
+Camera traps,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Camera traps,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Unfamiliar,Save decision,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15
+Unfamiliar,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Unfamiliar,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Discoveries,Save decision,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,15
+Discoveries,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Discoveries,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Trends,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Trends,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Trends,Species,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Review queue,0.05,span,"rgb(255,255,255)","rgb(0,114,178)",5.19,4.5,11
+Review queue,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Review queue,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Game,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Game,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Game,Species,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Evidence,Analyse,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Evidence,Ask,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14
+Evidence,Species,a,"rgb(106,106,106)","rgb(255,255,255)",5.4,4.5,14

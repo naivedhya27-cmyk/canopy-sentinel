@@ -1,5 +1,5 @@
 ## cs_dets.R - Canopy Sentinel animal finder for camera-trap frames: RF-DETR with COCO weights (torchvision) boxes the animals, people and vehicles in every frame, the best box is cut out and embedded with the same picture network as the whole frame, the kept boxes give an animal count, and boxes and counts are checked against ENA24's own hand-drawn boxes
-## Use: Rscript R/cs_dets.R probe [n=4] [device=cpu] [res=560] | run [what=all|camera|photo] [device=auto] [threads=2] [res=560] [batch=8] [flush=100] [max=<n>] | crops [what=all] [model=convnext_tiny_22k] [pad=0.15] [batch=32] | eval [split=val] | status   [data=<dir>]
+## Use: Rscript R/cs_dets.R probe [n=4] [device=cpu] [res=560] | run [what=all|camera|photo] [device=auto] [threads=2] [res=560] [batch=8] [flush=100] [max=<n>] | crops [what=all] [model=convnext_tiny_22k|dinov2_s14|dinov2_b14] [pad=0.15] [batch=32] | eval [split=val] | status   [data=<dir>]
 ## Not: cs_pics.R - that embeds the whole frame, where a far or small animal fills a few percent of it; this finds the animal first and embeds it at full size
 suppressPackageStartupMessages({ library(data.table); library(torch); library(torchvision) })
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
@@ -46,7 +46,9 @@ row0 <- function(id, k, why = NA_character_) data.table(item_id = id, k = k, x1 
 cams <- function(what = "camera") {
   src <- switch(what, camera = c("ena24", "kruger"), photo = "inaturalist", all = c("ena24", "kruger", "inaturalist"), stop("what is camera, photo or all"))
   I <- fread(file.path(DATA, "items", "items.csv"))[source %in% src & modality == "picture" & on_disk == TRUE & !(role %in% c("excluded", "unused"))]
-  P <- fread(file.path(FE, sprintf("pics_%s_rows.csv", MODEL)))[ok == TRUE][!duplicated(item_id), .(item_id, w, h)]   # the original size, read whole by the picture step
+  ## the original size, read whole by the full-decode picture step (the reduced-scale reading for DINOv2 does not keep it, so the ConvNeXt step's sizes stand in)
+  pf <- file.path(FE, sprintf("pics_%s_rows.csv", unique(c(MODEL, "convnext_tiny_22k"))))
+  P <- rbindlist(lapply(pf[file.exists(pf)], function(f) { x <- fread(f); x[ok == TRUE & is.finite(suppressWarnings(as.numeric(w))) & is.finite(suppressWarnings(as.numeric(h))), .(item_id, w = as.numeric(w), h = as.numeric(h))] }))[!duplicated(item_id)]
   merge(I, P, by = "item_id")
 }
 ## ENA24's boxes are drawn on the 2048 x 1536 originals while LILA serves the frames at another size, so each box is scaled to the file's own size
@@ -93,9 +95,15 @@ if (verb == "crops") {
   pad <- as.numeric(kv("pad", "0.15")); bs <- as.integer(kv("batch", "32"))
   D <- fread(DETS)[k >= 1 & cls %in% KEEP][order(item_id, -score)][!duplicated(item_id)]   # the best kept box of each frame
   C <- merge(cams(kv("what", "all"))[, .(item_id, file, w, h)], D[, .(item_id, x1, y1, x2, y2, score, cls)], by = "item_id")
-  rows_f <- file.path(FE, sprintf("crops_%s_rows.csv", MODEL)); done <- if (file.exists(rows_f)) fread(rows_f)$item_id else character()
+  rows_f <- file.path(FE, sprintf("crops_%s_rows.csv", MODEL))
+  ## fresh=yes starts this network's crops again (its shards and rows removed first); never for the live network's crops
+  if (kv("fresh", "no") == "yes") { if (MODEL == "convnext_tiny_22k") stop("fresh=yes is refused for convnext_tiny_22k: the live heads read those crops")
+    old <- c(list.files(FE, sprintf("^crops_%s_\\d+\\.pt$", MODEL), full.names = TRUE), rows_f[file.exists(rows_f)]); unlink(old); say("FRESH: %d earlier files of %s crops removed", length(old), MODEL) }
+  done <- if (file.exists(rows_f)) fread(rows_f)$item_id else character()
   C <- C[!(item_id %in% done)]
-  m <- switch(MODEL, convnext_tiny_22k = model_convnext_tiny_22k(pretrained = TRUE), stop("crops use the whole-frame network: model=convnext_tiny_22k")); m$eval(); m$head <- nn_identity(); m$to(device = dev)
+  m <- if (startsWith(MODEL, "dinov2_")) { z <- c(dinov2_s14 = "small", dinov2_b14 = "base")[[MODEL]]; source(file.path(here, "cs_vit.R")); cs_dinov2(z, dir = file.path(DATA, "models", "hf", paste0("facebook__dinov2-", z))) } else
+    switch(MODEL, convnext_tiny_22k = { m0 <- model_convnext_tiny_22k(pretrained = TRUE); m0$head <- nn_identity(); m0 }, stop("crops use a whole-frame network: model=convnext_tiny_22k, dinov2_s14 or dinov2_b14"))
+  m$eval(); m$to(device = dev)
   sh <- length(list.files(FE, sprintf("^crops_%s_\\d+\\.pt$", MODEL))); t0 <- Sys.time()
   for (b in split(seq_len(nrow(C)), ceiling(seq_len(nrow(C)) / bs))) {
     xs <- list(); ok <- logical(length(b)); why <- character(length(b))

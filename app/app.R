@@ -25,7 +25,8 @@ cross_line <- function(e) { o <- if (e$modality == "sound") "photo" else "sound"
     sprintf("Across the senses: %d members also have a %s entry, and %.0f%% of them point to the same one.", e$cross_n, o, 100 * e$cross_agree) }
 if (!is.null(OBS)) {
   if (!is.null(MED)) OBS <- merge(OBS, MED[, intersect(c("obs_id", "clip", "spec", "thumb", "day_night"), names(MED)), with = FALSE], by = "obs_id", all.x = TRUE)
-  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "licence_name", "licence_url", "label", "role", "split", "s_item", "model", "md5"))
+  for (c in c("clip", "spec", "thumb", "cam_heat", "day_night", "page_url", "answer", "answer_group", "reason1", "reason2", "reason3", "top", "date", "country", "rightsholder", "licence", "licence_name", "licence_url", "label", "role", "split", "s_item", "model", "md5",
+             "iucn", "sensitive", "dataGeneralizations", "informationWithheld", "coordinateUncertaintyInMeters", "precisionDataProvided", "sensitiveDateForReview"))
     if (!c %in% names(OBS)) OBS[, (c) := NA_character_] else set(OBS, j = c, value = as.character(OBS[[c]]))
   for (c in c("queue", "ux", "uy", "lat", "lon", "p_top")) if (!c %in% names(OBS)) OBS[, (c) := NA_real_]
   if (!"cluster" %in% names(OBS)) OBS[, cluster := NA_integer_]
@@ -37,7 +38,7 @@ if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
 ## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run,
-## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box; each sentence heard, and what was done with it, is logged in ask/heard.csv, and the page's ears in ask/diag.csv; each tab carries its own guide, which reads the tab on the screen and explains it in plain, everyday words, a fault in one answer never stops the page, a question relayed on this laptop (ask/relay.txt) is done on the open page, and every answer, in the Ask tab and in each tab's guide, carries the exchanges before it, so a follow-up (why, is that good, what about the camera traps) is answered in their light, and a written answer keeps no number, and no comparison of two numbers, that the record does not bear out (when nothing is left, the model is told why and asked once more)
+## and an order moves the app itself (opens a tab, scrolls, runs a real example, explains the tab on screen, tours every tab), its answer in the floating box; each sentence heard, and what was done with it, is logged in ask/heard.csv, and the page's ears in ask/diag.csv; each tab carries its own guide, which reads the tab on the screen and explains it in plain, everyday words, a fault in one answer never stops the page, a question relayed on this laptop (ask/relay.txt) is done on the open page, and every answer, in the Ask tab and in each tab's guide, carries the exchanges before it, so a follow-up (why, is that good, what about the camera traps) is answered in their light, and a written answer keeps no number, and no comparison of two numbers, that the record does not bear out (when nothing is left, the model is told why and asked once more); every text meets WCAG AA contrast and every control shows a 3:1 focus ring (R/cs_a11y.R)
 ASK_OK <- tryCatch({ source(file.path(APP, "ask.R"), local = environment()); TRUE }, error = function(e) { message("ask.R: ", conditionMessage(e)); FALSE })
 if (!ASK_OK) { ask_ui <- function() card(card_header("Ask"), p("Not available in this build.")); ask_server <- function(...) NULL }
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
@@ -59,8 +60,12 @@ if (live_ok && NROW(OBS) > 0 && CS_WARM != "0") {
 ## Okabe-Ito colours (safe for the common colour-vision differences); text stays near black on white for contrast
 VERDICT_COL <- c(known = "#0072B2", ambiguous = "#E69F00", unfamiliar = "#D55E00", noise = "#555555")
 VERDICT_TXT <- c(known = "Known species", ambiguous = "Ambiguous: more than one known species fits", unfamiliar = "Unfamiliar: no known species fits", noise = "Noise or false trigger")
-theme <- bs_theme(version = 5, bg = "#FFFFFF", fg = "#1A1A1A", primary = "#0072B2", secondary = "#555555", base_font = font_collection("system-ui", "Segoe UI", "Roboto", "Arial"), "font-size-base" = "1rem")
-badge <- function(v) span(class = "badge", style = sprintf("background:%s;color:#fff;font-size:0.95rem", VERDICT_COL[[v]]), VERDICT_TXT[[v]])
+## success green darkened so its text and buttons meet WCAG AA (6.7:1 on white; the default green measured 4.48, logs/a11y_checks_before.csv)
+## link blue darkened so links keep a clear margin over AA on the light grey boxes too (6.7:1 there, 7.4:1 on white; the primary blue measured 4.71 on grey)
+theme <- bs_theme(version = 5, bg = "#FFFFFF", fg = "#1A1A1A", primary = "#0072B2", secondary = "#555555", success = "#00694D", "link-color" = "#005A8C", base_font = font_collection("system-ui", "Segoe UI", "Roboto", "Arial"), "font-size-base" = "1rem")
+## badge text: white where it reaches 4.5:1 on the verdict colour (known 5.2, noise 7.5), black on the two light ones (ambiguous 9.3, unfamiliar 5.4)
+VERDICT_INK <- c(known = "#FFFFFF", ambiguous = "#000000", unfamiliar = "#000000", noise = "#FFFFFF")
+badge <- function(v) span(class = "badge", style = sprintf("background:%s;color:%s;font-size:0.95rem", VERDICT_COL[[v]], VERDICT_INK[[v]]), VERDICT_TXT[[v]])
 src_note <- function(...) div(class = "text-muted small mt-2", ...)
 ## the credit beside every recording, photo and frame shown: the rights holder, a link to the licence, what was changed and the source page
 ## (CC 4.0 section 3(a)(1): credit, the licence's link, changes marked; CDLA-Permissive 1.0 section 3.1: the licence named and linked, the provider's credit kept)
@@ -89,8 +94,10 @@ ui <- page_navbar(
   ## the Ask panel's floating answer box: seen on every tab, so a judge reads the answer while the app shows the tab that holds its evidence
   footer = if (exists("ask_float_ui")) ask_float_ui(),
   header = tags$head(tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
-    tags$style(HTML("a:focus, button:focus, input:focus, select:focus { outline: 3px solid #E69F00 !important; outline-offset: 2px; }
-                     .card { margin-bottom: 1rem; } .tbl-wrap { overflow-x: auto; } img.thumb { max-width: 100%; height: auto; border-radius: 4px; }")),
+    ## keyboard focus: a 3 px dark amber ring (6.0:1 on white, past the 3:1 WCAG asks) on every control, on the Browse button when its hidden file box has focus, on a searchable list's box, and round a sound player while any of its own buttons has focus
+    tags$style(HTML("a:focus, button:focus, input:focus, select:focus, textarea:focus, summary:focus, [tabindex]:focus, .btn-file:focus-within, .selectize-input.focus, audio:focus, audio:focus-within, video:focus, video:focus-within { outline: 3px solid #9A4F00 !important; outline-offset: 2px; }
+                     .card { margin-bottom: 1rem; } .tbl-wrap { overflow-x: auto; } img.thumb { max-width: 100%; height: auto; border-radius: 4px; }
+                     .leaflet-container .leaflet-control-attribution a { color: #005A80; }")),
     ## screen readers: the typing box of a searchable list takes its list's label, and the file box says what it holds
     tags$script(HTML("$(document).on('shiny:connected shiny:value shiny:inputchanged', function(){ setTimeout(function(){
       document.querySelectorAll('select.selectized').forEach(function(s){ var l=document.querySelector('label[for=\"'+s.id+'\"]'); var i=document.getElementById(s.id+'-selectized'); if(i && l && !i.getAttribute('aria-label')) i.setAttribute('aria-label', l.textContent.trim()); });
@@ -255,7 +262,8 @@ server <- function(input, output, session) {
   ## ------------------------------------------------ species table
   sp_sel <- reactive({ if (!have(OBS)) return(NULL); x <- OBS
     if (nzchar(input$sp_src)) x <- x[source == input$sp_src]; if (nzchar(input$sp_ver)) x <- x[verdict == input$sp_ver]; x[is.na(p_top) | p_top >= input$sp_conf] })
-  sel_cols <- function(x) x[, intersect(c("obs_id", "source", "split", "verdict", "top", "p_top", "n_plausible", "lat", "lon", "date", "country", "queue", "reason1", "reason2", "reason3", "rightsholder", "licence", "licence_url", "page_url"), names(x)), with = FALSE]
+  ## a threatened species' record keeps its rounding note in the download too (R/cs_protect.R, docs/SENSITIVE_SPECIES.md)
+  sel_cols <- function(x) x[, intersect(c("obs_id", "source", "split", "verdict", "top", "p_top", "n_plausible", "lat", "lon", "iucn", "sensitive", "dataGeneralizations", "informationWithheld", "coordinateUncertaintyInMeters", "precisionDataProvided", "sensitiveDateForReview", "date", "country", "queue", "reason1", "reason2", "reason3", "rightsholder", "licence", "licence_url", "page_url"), names(x)), with = FALSE]
   output$sp_csv <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.csv", format(Sys.Date())), content = function(f) fwrite(sel_cols(sp_sel()), f))
   output$sp_pdf <- downloadHandler(filename = function() sprintf("canopy_sentinel_observations_%s.pdf", format(Sys.Date())), content = function(f) {
     x <- sp_sel(); grDevices::pdf(f, width = 8.27, height = 11.69); op <- par(mar = c(1, 1, 3, 1)); on.exit({ par(op); grDevices::dev.off() })
@@ -281,11 +289,12 @@ server <- function(input, output, session) {
     if (!have(OBS) || !all(c("lat", "lon") %in% names(OBS))) return(m |> setView(76.7, 11.4, 4))
     x <- OBS[is.finite(lat) & is.finite(lon)]; grp <- c(grp, "Observations")
     m <- m |> addCircleMarkers(data = x, lng = ~lon, lat = ~lat, radius = 4, stroke = FALSE, fillOpacity = 0.75, color = ~unname(VERDICT_COL[verdict]), group = "Observations",
-                          popup = ~sprintf("<b>%s</b><br>%s<br>%s%s", htmltools::htmlEscape(fifelse(is.na(top), "", top)), htmltools::htmlEscape(VERDICT_TXT[verdict]), htmltools::htmlEscape(obs_id),
+                          popup = ~sprintf("<b>%s</b><br>%s<br>%s%s%s", htmltools::htmlEscape(fifelse(is.na(top), "", top)), htmltools::htmlEscape(VERDICT_TXT[verdict]), htmltools::htmlEscape(obs_id),
+                                           fifelse(sensitive %in% "Y", sprintf("<br>Place rounded to a %s-degree square to protect a threatened species", sub(" degree latitude.*", "", precisionDataProvided)), ""),
                                            fifelse(is.na(page_url), "", sprintf("<br><a href='%s' target='_blank'>source page</a>", page_url)))) |>
       addLegend("bottomright", colors = unname(VERDICT_COL), labels = unname(VERDICT_TXT), opacity = 1)
     y <- x[!is.na(cluster) & cluster > 0]
-    if (isTRUE(input$map_clu) && nrow(y)) { cp <- c("#000000", "#56B4E9", "#009E73", "#F0E442", "#CC79A7", "#0072B2", "#D55E00", "#E69F00"); grp <- c(grp, "Unfamiliar clusters")
+    if (isTRUE(input$map_clu) && nrow(y)) { cp <- c("#000000", "#FF8888", "#888800", "#F0E442", "#00CCDD", "#0072B2", "#000077", "#AA0000"); grp <- c(grp, "Unfamiliar clusters")   # every pair of fills apart for normal sight (24.6) and under protan, deutan and tritan simulation (13 or more; the Okabe-Ito eight measured 7.6 under deutan)
       m <- m |> addCircleMarkers(data = y, lng = ~lon, lat = ~lat, radius = 7, weight = 2, color = "#000000", fillOpacity = 0.9, fillColor = cp[(y$cluster - 1) %% length(cp) + 1], group = "Unfamiliar clusters",
                                  popup = ~sprintf("Unfamiliar, cluster %s<br>%s", cluster, htmltools::htmlEscape(obs_id))) }
     m |> addLayersControl(overlayGroups = grp, options = layersControlOptions(collapsed = TRUE)) })
@@ -343,7 +352,7 @@ server <- function(input, output, session) {
     sel <- if (is.null(input$dis_id)) "" else input$dis_id; lv <- c("Not grouped", "Possible variant of a known species", "Other registry entries", "Selected entry")
     x[, grp := factor(fcase(!is.na(reg) & reg == sel, lv[4], !is.na(reg), lv[3], variant %in% TRUE, lv[2], default = lv[1]), levels = lv)]
     x[, tip := sprintf("%s<br>%s<br>Nearest known species: %s (%.2f of its radius)", obs_id, fifelse(is.na(reg), how, reg), nice(near), ratio)]
-    plot_ly(x, x = ~ux, y = ~uy, color = ~grp, colors = setNames(c("#777777", "#BBBBBB", "#0072B2", "#D55E00"), lv), symbol = ~grp, symbols = setNames(c("x", "triangle-up", "circle", "circle"), lv),
+    plot_ly(x, x = ~ux, y = ~uy, color = ~grp, colors = setNames(c("#3A3A3A", "#BBBBBB", "#0072B2", "#D55E00"), lv), symbol = ~grp, symbols = setNames(c("x", "triangle-up", "circle", "circle"), lv),
             customdata = ~reg, text = ~tip, hoverinfo = "text", type = "scatter", mode = "markers", source = "dis", marker = list(size = 9, line = list(color = "#FFFFFF", width = 1))) |>
       layout(xaxis = list(title = "", showticklabels = FALSE, zeroline = FALSE, showgrid = FALSE), yaxis = list(title = "", showticklabels = FALSE, zeroline = FALSE, showgrid = FALSE),
              legend = list(orientation = "h", y = -0.08, traceorder = "reversed")) |> event_register("plotly_click") })

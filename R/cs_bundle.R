@@ -49,6 +49,8 @@ if (verb == "build") {
   if (nzchar(ctag)) { C <- fread(file.path(PR, paste0(ctag, ".csv"))); O <- merge(O, C[, .(obs_id, cluster, ux, uy)], by = "obs_id", all.x = TRUE)
     CL <- O[!is.na(cluster) & cluster > 0, .(size = .N, nearest_known = names(sort(table(top), decreasing = TRUE))[1]), by = cluster][order(-size)]; fwrite(CL, file.path(AD, "clusters.csv")) }
   else O[, `:=`(cluster = NA_integer_, ux = NA_real_, uy = NA_real_)]
+  ## threatened species' points rounded before anything is written (R/cs_protect.R, after GBIF's guidance), so the public bundle never holds them finer than 10 km
+  source(file.path(here, "cs_protect.R")); O <- cs_protect_obs(O, cs_protect_cats(DATA))
   ## the last build's obs.csv is kept in data/bundle_prev and every changed cell is counted by column, so a rebuild shows exactly what it changed
   of <- file.path(AD, "obs.csv")
   if (file.exists(of)) { bk <- file.path(DATA, "bundle_prev"); dir.create(bk, showWarnings = FALSE); file.copy(of, file.path(bk, "obs.csv"), overwrite = TRUE)

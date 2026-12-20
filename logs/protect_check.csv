@@ -1,0 +1,6 @@
+view,threatened_points,on_grid,cell_10km,note,time
+app/data/grid.csv,0,0,0,model output on a grid; each cell's own size checked,2026-12-20 15:26:41
+app/data/obs.csv,54,54,54,54 of 54 marked sensitive with their metadata,2026-12-20 15:26:41
+app/www pictures,,,,"636 pictures read, 0 with a GPS position inside",2026-12-20 15:26:41
+app/www sounds,,,,"330 sounds read, 330 with text tags, 0 with a place in their tags",2026-12-20 15:26:41
+live map at http://127.0.0.1:8081,61,61,61,"9378 markers drawn, 9378 matched to their record",2026-12-20 15:26:41
