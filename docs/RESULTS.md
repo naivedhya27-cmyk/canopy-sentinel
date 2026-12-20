@@ -10,28 +10,28 @@ Every number on this page is read from a log that a step of the pipeline wrote; 
 |---|---|---|---|---|---|
 | fused macro-F1 | 0.852 | 0.826 to 0.871 | >= 0.90 | no | 1,233 |
 | 95% CI half-width, fused macro-F1 | 0.023 |  | <= 0.05 | yes |  |
-| worst known-species recall | 0.633 |  | >= 0.50 | yes | 40 |
-| alone macro-F1, sound | 0.713 |  | >= 0.80 | no | 1,233 |
-| alone macro-F1, photo | 0.179 |  | >= 0.80 | no | 1,233 |
-| alone macro-F1, place | 0.387 |  |  |  | 1,233 |
-| fusion gain over sound alone (paired), points | 13.900 |  | >= 5, p < 0.01 | yes | 1,233 |
+| worst known-species recall | 0.633 | 0.294 to 0.658 | >= 0.50 | yes | 40 |
+| alone macro-F1, sound | 0.713 | 0.676 to 0.730 | >= 0.80 | no | 1,233 |
+| alone macro-F1, photo | 0.179 | 0.140 to 0.224 | >= 0.80 | no | 1,233 |
+| alone macro-F1, place | 0.387 | 0.353 to 0.411 |  |  | 1,233 |
+| fusion gain over sound alone (paired), points | 13.900 | 11.910 to 16.905 | >= 5, p < 0.01 | yes | 1,233 |
 | fusion gain permutation p | 0.000 |  | < 0.01 | yes |  |
-| accuracy with photo removed / full | 0.982 |  | >= 0.90 | yes | 1,233 |
-| accuracy with sound removed / full | 0.547 |  | >= 0.90 | no | 1,233 |
-| log-linear pooling macro-F1 (paired) | 0.853 |  |  |  | 1,233 |
-| fused macro-F1 (paired) | 0.852 |  |  |  | 1,233 |
-| cross-modal conflicts settled (right or ambiguous) | 0.923 |  | >= 0.80 | yes | 1,134 |
-| expected calibration error | 0.040 |  | <= 0.05 | yes | 1,233 |
-| conformal coverage | 0.959 |  | 0.93 to 0.97 | yes | 1,233 |
-| ambiguous error rate / rest | 6.709 |  | >= 2 | yes | 174 |
-| known items called unfamiliar (about 0.05 by design) | 0.040 |  |  |  | 1,233 |
-| held-out species called unfamiliar | 0.125 |  |  |  | 1,240 |
-| held-out species flagged, AUROC | 0.748 |  | >= 0.90 | no | 1,240 |
-| held-out species, FPR at 95% TPR | 0.603 |  | <= 0.35 | no | 1,240 |
-| held-out items given a known label | 0.449 |  | <= 0.10 | no | 1,240 |
-| grade D and E accuracy / grade A | 0.705 |  | >= 0.75 | no | 869 |
-| Spearman of uncertainty with grade | -0.175 |  | <= -0.5 | no | 869 |
-| worst-quality quartile accuracy / best | 0.858 |  | >= 0.80 | yes | 1,233 |
+| accuracy with photo removed / full | 0.982 | 0.966 to 0.995 | >= 0.90 | yes | 1,233 |
+| accuracy with sound removed / full | 0.547 | 0.504 to 0.597 | >= 0.90 | no | 1,233 |
+| log-linear pooling macro-F1 (paired) | 0.853 | 0.826 to 0.873 |  |  | 1,233 |
+| fused macro-F1 (paired) | 0.852 | 0.825 to 0.872 |  |  | 1,233 |
+| cross-modal conflicts settled (right or ambiguous) | 0.923 | 0.906 to 0.939 | >= 0.80 | yes | 1,134 |
+| expected calibration error | 0.040 | 0.032 to 0.060 | <= 0.05 | yes | 1,233 |
+| conformal coverage | 0.959 | 0.947 to 0.972 | 0.93 to 0.97 | yes | 1,233 |
+| ambiguous error rate / rest | 6.709 | 5.389 to 8.627 | >= 2 | yes | 174 |
+| known items called unfamiliar (about 0.05 by design) | 0.040 | 0.029 to 0.051 |  |  | 1,233 |
+| held-out species called unfamiliar | 0.125 | 0.106 to 0.144 |  |  | 1,240 |
+| held-out species flagged, AUROC | 0.748 | 0.724 to 0.770 | >= 0.90 | no | 1,240 |
+| held-out species, FPR at 95% TPR | 0.603 | 0.558 to 0.661 | <= 0.35 | no | 1,240 |
+| held-out items given a known label | 0.449 | 0.418 to 0.479 | <= 0.10 | no | 1,240 |
+| grade D and E accuracy / grade A | 0.705 | 0.532 to 0.866 | >= 0.75 | no | 869 |
+| Spearman of uncertainty with grade | -0.175 | -0.244 to -0.106 | <= -0.5 | no | 869 |
+| worst-quality quartile accuracy / best | 0.858 | 0.789 to 0.937 | >= 0.80 | yes | 1,233 |
 
 Source: logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
 
@@ -41,17 +41,17 @@ Source: logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1
 |---|---|---|---|---|---|
 | camera macro-F1 | 0.350 | 0.267 to 0.359 | >= 0.80 | no | 599 |
 | 95% CI half-width, camera macro-F1 | 0.046 |  | <= 0.05 | yes |  |
-| worst camera-class recall | 0.000 |  | >= 0.50 | no | 34 |
-| expected calibration error | 0.032 |  | <= 0.05 | yes | 599 |
-| conformal coverage | 0.932 |  | 0.93 to 0.97 | yes | 599 |
-| ambiguous error rate / rest | 3.784 |  | >= 2 | yes | 80 |
-| known frames called unfamiliar (about 0.05 by design) | 0.063 |  |  |  | 599 |
-| held-out camera classes called unfamiliar | 0.381 |  |  |  | 643 |
-| held-out camera classes flagged, AUROC | 0.869 |  | >= 0.90 | no | 643 |
-| held-out camera classes, FPR at 95% TPR | 0.381 |  | <= 0.35 | no | 643 |
-| held-out frames given a known label | 0.190 |  | <= 0.10 | no | 643 |
-| false triggers against animal frames, AUROC | 0.972 |  | >= 0.95 | yes | 633 |
-| frames called noise, precision | 0.735 |  | >= 0.90 | no | 49 |
+| worst camera-class recall | 0.000 | 0.000 to 0.000 | >= 0.50 | no | 34 |
+| expected calibration error | 0.032 | 0.031 to 0.068 | <= 0.05 | yes | 599 |
+| conformal coverage | 0.932 | 0.900 to 0.960 | 0.93 to 0.97 | yes | 599 |
+| ambiguous error rate / rest | 3.784 | 2.605 to 5.893 | >= 2 | yes | 80 |
+| known frames called unfamiliar (about 0.05 by design) | 0.063 | 0.030 to 0.103 |  |  | 599 |
+| held-out camera classes called unfamiliar | 0.381 | 0.338 to 0.423 |  |  | 643 |
+| held-out camera classes flagged, AUROC | 0.869 | 0.827 to 0.907 | >= 0.90 | no | 643 |
+| held-out camera classes, FPR at 95% TPR | 0.381 | 0.296 to 0.478 | <= 0.35 | no | 643 |
+| held-out frames given a known label | 0.190 | 0.156 to 0.224 | <= 0.10 | no | 643 |
+| false triggers against animal frames, AUROC | 0.972 | 0.942 to 0.997 | >= 0.95 | yes | 633 |
+| frames called noise, precision | 0.735 | 0.538 to 0.955 | >= 0.90 | no | 49 |
 
 Source: logs/test_camera_crops_0_3_both_s2026.csv
 
@@ -112,13 +112,12 @@ Source: logs/test_seeds_camera_crops_0_3_both_sx.csv
 
 | Measure | Estimate | 95% CI | Bar | Met | n |
 |---|---|---|---|---|---|
-| queue top 5% unfamiliar rate / base rate (design roles) | 0.000 |  | >= 3 | no | 1,356 |
-| queue top 5% held-out rate / base rate inside the same collections, read afterwards (the row above reads only test rows, which hold none of the held-out species; held-out species drawn at 2.9%, 1,000 draws) | 3.035 | 1.517 to 5.058 | >= 3 | at the bar | 1,396 a draw |
-| queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 |  | >= 3 | no | 1,820 |
-| clusters NMI (test) | 0.502 |  | >= 0.60 | no | 154 |
-| clusters ARI (test) | 0.093 |  | >= 0.50 | no | 154 |
-| artefact against biological clusters, purity | 0.897 |  | >= 0.90 | no | 117 |
-| cluster stability (bootstrap Jaccard) | 0.374 |  | >= 0.75 | no |  |
+| queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | 0.000 to 0.000 | >= 3 | no | 1,356 |
+| queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | 1.515 to 2.885 | >= 3 | no | 1,820 |
+| clusters NMI (test) | 0.502 | 0.466 to 0.539 | >= 0.60 | no | 154 |
+| clusters ARI (test) | 0.093 | 0.060 to 0.161 | >= 0.50 | no | 154 |
+| artefact against biological clusters, purity | 0.897 | 0.830 to 0.960 | >= 0.90 | no | 117 |
+| cluster stability (bootstrap Jaccard) | 0.374 | 0.270 to 0.480 | >= 0.75 | no |  |
 
 Source: logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
 
@@ -128,7 +127,7 @@ Source: logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1
 |---|---|---|---|---|---|
 | macro-F1, head trained on recordings made before 2022 | 0.306 | 0.258 to 0.333 |  |  | 711 |
 | macro-F1, head trained on the whole random training split | 0.461 | 0.408 to 0.484 |  |  | 711 |
-| before-2022 head against the random-split head | 0.665 |  | 0.90 to 1.10 (within 10%) | no | 711 |
+| before-2022 head against the random-split head | 0.665 | 0.584 to 0.742 | 0.90 to 1.10 (within 10%) | no | 711 |
 
 Source: logs/test_temporal.csv
 
@@ -145,17 +144,17 @@ Source: logs/temporal_why.csv
 | Measure | Estimate | 95% CI | Bar | Met | n |
 |---|---|---|---|---|---|
 | Western Ghats strip, sound macro-F1 (15 species) | 0.760 | 0.500 to 0.835 | >= 0.75 | yes | 72 |
-| Western Ghats strip, sound top-1 accuracy | 0.681 |  |  |  | 72 |
-| Western Ghats strip, sound named known | 0.569 |  |  |  | 72 |
-| Western Ghats strip, sound right among those named | 0.951 |  |  |  | 41 |
+| Western Ghats strip, sound top-1 accuracy | 0.681 | 0.466 to 0.785 |  |  | 72 |
+| Western Ghats strip, sound named known | 0.569 | 0.394 to 0.683 |  |  | 72 |
+| Western Ghats strip, sound right among those named | 0.951 | 0.875 to 1.000 |  |  | 41 |
 | Western Ghats strip, photo macro-F1 (7 species) | 0.903 | 0.643 to 0.980 | >= 0.75 | yes | 13 |
-| Western Ghats strip, photo top-1 accuracy | 0.769 |  |  |  | 13 |
-| Western Ghats strip, photo named known | 0.462 |  |  |  | 13 |
-| Western Ghats strip, photo right among those named | 1.000 |  |  |  | 6 |
+| Western Ghats strip, photo top-1 accuracy | 0.769 | 0.571 to 0.935 |  |  | 13 |
+| Western Ghats strip, photo named known | 0.462 | 0.154 to 0.750 |  |  | 13 |
+| Western Ghats strip, photo right among those named | 1.000 | 1.000 to 1.000 |  |  | 6 |
 | Western Ghats strip, fused macro-F1 (15 species) | 0.784 | 0.562 to 0.856 | >= 0.75 | yes | 72 |
-| Western Ghats strip, fused top-1 accuracy | 0.792 |  |  |  | 72 |
-| Western Ghats strip, fused named known | 0.694 |  |  |  | 72 |
-| Western Ghats strip, fused right among those named | 0.960 |  |  |  | 50 |
+| Western Ghats strip, fused top-1 accuracy | 0.792 | 0.659 to 0.879 |  |  | 72 |
+| Western Ghats strip, fused named known | 0.694 | 0.487 to 0.798 |  |  | 72 |
+| Western Ghats strip, fused right among those named | 0.960 | 0.900 to 1.000 |  |  | 50 |
 
 Source: logs/test_geo.csv
 
@@ -226,22 +225,22 @@ Source: logs/novelty_dig.csv
 
 ## Speed and tests
 
-Live path on Intel64 Family 6 Model 198 Stepping 2, GenuineIntel, 2 CPU thread, 2026-12-20 02:51:56:
+Live path on Intel64 Family 6 Model 198 Stepping 2, GenuineIntel, 1 CPU thread, 2026-12-20 15:54:53:
 
 | Kind | Observations | Median | 95th | Highest |
 |---|---|---|---|---|
-| sound | 10 | 0.877 | 1.507 | 1.529 |
-| camera | 10 | 1.570 | 1.832 | 1.915 |
-| photo | 10 | 1.438 | 1.641 | 1.642 |
+| sound | 10 | 1.239 | 2.019 | 2.089 |
+| camera | 10 | 2.832 | 3.076 | 3.155 |
+| photo | 10 | 2.462 | 2.635 | 2.667 |
 
 Source: logs/latency.csv
 
 | Group | Run | Tests | Pass | Fail | Skipped |
 |---|---|---|---|---|---|
-| all | 2026-12-20 02:46:59 | 64 | 62 | 2 | 0 |
+| all | 2026-12-20 04:37:10 | 65 | 65 | 0 | 0 |
 | data | 2026-12-20 03:04:41 | 17 | 17 | 0 | 0 |
 | maths | 2026-12-20 03:01:03 | 43 | 43 | 0 | 0 |
-| app | 2026-12-20 02:51:56 |  5 |  5 | 0 | 0 |
+| app | 2026-12-20 15:54:53 |  5 |  4 | 1 | 0 |
 
 Source: logs/tests.csv
 
@@ -291,7 +290,6 @@ Source: logs/test_reads.csv
 | held-out frames given a known label | 0.190 | <= 0.10 | logs/test_camera_crops_0_3_both_s2026.csv |
 | frames called noise, precision | 0.735 | >= 0.90 | logs/test_camera_crops_0_3_both_s2026.csv |
 | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | >= 3 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
-| queue top 5% held-out rate / base rate inside the same collections, read afterwards (the row above reads only test rows, which hold none of the held-out species) | 3.035 (95% interval 1.517 to 5.058) | >= 3 | docs/MODEL_RISK_VALIDATION.md |
 | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | >= 3 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
 | clusters NMI (test) | 0.502 | >= 0.60 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
 | clusters ARI (test) | 0.093 | >= 0.50 | logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv |
@@ -308,4 +306,7 @@ Source: logs/test_reads.csv
 | held-out camera classes, FPR at 95% TPR (five seeds) | mean 0.393, SD 0.008, 0.381 to 0.402 | each seed <= 0.35 | logs/test_seeds_camera_crops_0_3_both_sx.csv |
 | held-out frames given a known label (five seeds) | mean 0.180, SD 0.020, 0.160 to 0.210 | each seed <= 0.10, spread 2 points or less | logs/test_seeds_camera_crops_0_3_both_sx.csv |
 | frames called noise, precision (five seeds) | mean 0.779, SD 0.061, 0.735 to 0.854 | SD <= 0.02 | logs/test_seeds_camera_crops_0_3_both_sx.csv |
+| live path, sound, slowest timed observation on 1 CPU thread (s) | 2.089 | 2 s or less | logs/latency.csv |
+| live path, camera, slowest timed observation on 1 CPU thread (s) | 3.155 | 2 s or less | logs/latency.csv |
+| live path, photo, slowest timed observation on 1 CPU thread (s) | 2.667 | 2 s or less | logs/latency.csv |
 

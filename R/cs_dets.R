@@ -1,5 +1,5 @@
 ## cs_dets.R - Canopy Sentinel animal finder for camera-trap frames: RF-DETR with COCO weights (torchvision) boxes the animals, people and vehicles in every frame, the best box is cut out and embedded with the same picture network as the whole frame, the kept boxes give an animal count, and boxes and counts are checked against ENA24's own hand-drawn boxes
-## Use: Rscript R/cs_dets.R probe [n=4] [device=cpu] [res=560] | run [what=all|camera|photo] [device=auto] [threads=2] [res=560] [batch=8] [flush=100] [max=<n>] | crops [what=all] [model=convnext_tiny_22k|dinov2_s14|dinov2_b14] [pad=0.15] [batch=32] | eval [split=val] | status   [data=<dir>]
+## Use: Rscript R/cs_dets.R probe [n=4] [device=cpu] [res=560] | run [what=all|camera|photo] [device=auto] [threads=2] [res=560] [batch=8] [flush=100] [max=<n>] | crops [what=all] [model=convnext_tiny_22k|dinov2_s14|dinov2_b14] [pad=0.15] [batch=32] | eval [split=val] [ci=yes] (ci=yes: 95% intervals for the logged reading from the same saved boxes, no new read) | status   [data=<dir>]
 ## Not: cs_pics.R - that embeds the whole frame, where a far or small animal fills a few percent of it; this finds the animal first and embeds it at full size
 suppressPackageStartupMessages({ library(data.table); library(torch); library(torchvision) })
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
@@ -140,11 +140,39 @@ ap50 <- function(Dall, G) {
 if (verb == "eval") {
   sp <- kv("split", "val"); tr_f <- file.path(LG, "test_reads.csv"); mh <- unname(digest::digest(file = DETS, algo = "md5"))
   ## a test read happens once for the frozen boxes (plan 5): refused when the same detections were already scored on test, and logged when made
-  if (sp == "test" && file.exists(tr_f) && kv("again", "no") != "yes" && any(fread(tr_f)$model_md5 == mh)) stop("these boxes were already scored on test; a frozen output is scored on test once (plan 5)")
+  ## ci=yes recomputes the logged reading from the same saved boxes and gives the box AP and the Kruger AUROC their 95% intervals; nothing is chosen, so no new read is logged
+  CIM <- kv("ci", "no") == "yes"
+  if (!CIM && sp == "test" && file.exists(tr_f) && kv("again", "no") != "yes" && any(fread(tr_f)$model_md5 == mh)) stop("these boxes were already scored on test; a frozen output is scored on test once (plan 5)")
   C <- cams(); G <- gt_boxes(C); D <- fread(DETS)[k >= 1 & cls %in% KEEP]
   ids <- C[item_id %in% G$item_id & split == sp, item_id]; G <- G[item_id %in% ids]; gn <- G[, .N, by = item_id]
   K <- C[source == "kruger" & split == sp]; out <- list()
   ap <- ap50(D[item_id %in% ids][, nms_agn(.SD), by = item_id], G); say("box average precision at IoU 0.5 (%s, %d frames, %d hand boxes): %.4f", sp, length(ids), nrow(G), ap)
+  if (CIM) { I <- fread(file.path(DATA, "items", "items.csv"), select = c("item_id", "group"))
+    gof <- function(g) { g <- as.character(g); k <- is.na(g) | !nzchar(g); g[k] <- paste0("item", which(k)); g }
+    Dn <- D[item_id %in% ids][, nms_agn(.SD), by = item_id]; Gi <- split(G, by = "item_id"); Di <- split(Dn, by = "item_id")
+    ## a box only ever matches a hand box of its own frame, taken in score order inside that frame, so each frame's hits are worked out once (as ap50 does);
+    ## a resample stacks its frames' scores, hits and hand-box counts, a frame drawn twice counted twice; frames sit in the saved boxes' order, so ties break as in ap50
+    ids <- c(intersect(unique(Dn$item_id), ids), setdiff(ids, Dn$item_id))
+    PF <- lapply(ids, function(id) { d <- Di[[id]]; g <- Gi[[id]]; n <- if (is.null(g)) 0L else nrow(g)
+      if (is.null(d) || !nrow(d)) return(list(s = numeric(), h = logical(), n = n))
+      d <- d[order(-score)]; h <- logical(nrow(d))
+      if (n) { gm <- as.matrix(g[, .(x1, y1, x2, y2)]); u <- logical(n)
+        for (i in seq_len(nrow(d))) { ov <- iou(c(d$x1[i], d$y1[i], d$x2[i], d$y2[i]), gm); ov[u] <- -1; j <- which.max(ov); if (length(j) && ov[j] >= 0.5) { h[i] <- TRUE; u[j] <- TRUE } } }
+      list(s = d$score, h = h, n = n) })
+    ap_from <- function(s, h, n) { o <- order(-s); tp <- cumsum(h[o]); rec <- tp / n; prec <- tp / seq_along(o)
+      mpre <- rev(cummax(rev(c(0, prec, 0)))); mrec <- c(0, rec, 1); ix <- which(mrec[-1] != mrec[-length(mrec)]); sum((mrec[ix + 1] - mrec[ix]) * mpre[ix + 1]) }
+    apb <- function(ix) { s <- unlist(lapply(PF[ix], `[[`, "s")); if (!length(s)) return(0)
+      ap_from(s, unlist(lapply(PF[ix], `[[`, "h")), sum(vapply(PF[ix], `[[`, 0L, "n"))) }
+    say("  per-frame matching again gives box AP %.4f (ap50 above %.4f)", apb(seq_along(ids)), ap)
+    ca <- cs_boot_ci(apb, length(ids), B = 1000, seed = 2026, groups = gof(I$group[match(ids, I$item_id)]))
+    mx <- D[item_id %in% K$item_id, .(mx = max(score)), by = item_id]; K2 <- merge(K[, .(item_id, empty = role == "empty")], mx, by = "item_id", all.x = TRUE); K2[is.na(mx), mx := 0]
+    ck <- cs_boot_ci(function(ix) cs_auroc(-K2$mx[ix], K2$empty[ix]), nrow(K2), B = 1000, seed = 2026, groups = gof(I$group[match(K2$item_id, I$item_id)]))
+    L0 <- fread(file.path(LG, "dets_eval.csv"))[split == sp][.N]
+    CI <- data.table(metric = c("animal finder, box AP at IoU 0.5", "Kruger frames with no animal told apart from frames with one, AUROC"), est_logged = c(L0$box_ap50, L0$kruger_empty_auroc),
+                     est_again = round(c(ca[["est"]], ck[["est"]]), 4), lo = round(c(ca[["lo"]], ck[["lo"]]), 4), hi = round(c(ca[["hi"]], ck[["hi"]]), 4))
+    CI[, `:=`(same = abs(est_logged - est_again) < 1e-4, n = c(length(ids), nrow(K2)), time = stamp(), split = sp, B = 1000L, seed = 2026L,
+              how = "recomputed from the same saved boxes (feats/dets_rfdetr_base.csv) and hand boxes; 1,000 resamples of whole site groups, a frame drawn twice matched twice; nothing is chosen, so no new read is logged")]
+    fwrite(CI, file.path(LG, "dets_eval_ci.csv")); print(CI[, .(metric, est_logged, est_again, lo, hi, same, n)]); quit(save = "no") }
   for (tau in c(0.1, 0.2, 0.3, 0.4, 0.5, 0.6)) { Dt <- D[score >= tau & item_id %in% ids]; Dt <- Dt[, nms_agn(.SD), by = item_id]
     hit <- G[, { db <- as.matrix(Dt[item_id == .BY$item_id, .(x1, y1, x2, y2)])
       .(hit = if (!nrow(db)) rep(FALSE, .N) else vapply(seq_len(.N), function(r) max(iou(c(x1[r], y1[r], x2[r], y2[r]), db)) >= 0.5, TRUE)) }, by = item_id]

@@ -252,18 +252,21 @@ real <- function(kind, n) { x <- I[split == "test" & role == "known" & !is.na(fi
 plain <- function(m) is.character(m) && length(m) == 1 && grepl("^(The file|A \\.|A file with no type|This recording cannot|This picture cannot|The recording is silent|The recording lasts only)", m) &&
   !grepl("FFmpeg|magick|[Ee]rror|NULL", m)
 
-tst("Offline: a real recording and a real camera frame are answered with every web request sent to a dead address, the models loading from disk", "app", function() {
+tst("Offline: a real recording given its place, a real camera frame and a real field photo are each answered with every web request sent to a dead address, the models loading from disk", "app", function() {
   if (!app_ok || !have_items) return(skip("no live models or items"))
   pv <- c("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "no_proxy", "NO_PROXY"); old <- Sys.getenv(pv, unset = NA); dead <- "http://127.0.0.1:9"
   Sys.setenv(http_proxy = dead, https_proxy = dead, HTTP_PROXY = dead, HTTPS_PROXY = dead, no_proxy = "", NO_PROXY = ""); op <- options(timeout = 5)
   on.exit({ options(op); for (k in pv) if (is.na(old[[k]])) Sys.unsetenv(k) else do.call(Sys.setenv, setNames(list(old[[k]]), k)) })
   blocked <- inherits(tryCatch(suppressWarnings(utils::download.file("https://example.com/", tempfile(), quiet = TRUE, method = "libcurl")), error = function(e) e), "error")
   if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))
-  s <- real("sound", 1); p <- real("camera", 1)
-  a <- tryCatch(LV$cs_infer(s$file, tools::file_ext(s$file)), error = function(e) list(err = conditionMessage(e)))
+  ## the recording goes in with its own place, so the place step (the plausibility layers on disk) runs offline too
+  s <- real("sound", 50); s <- head(s[is.finite(suppressWarnings(as.numeric(lat))) & is.finite(suppressWarnings(as.numeric(lon)))], 1); p <- real("camera", 1); q <- real("photo", 1)
+  la <- suppressWarnings(as.numeric(s$lat)); lo <- suppressWarnings(as.numeric(s$lon)); if (!length(la)) { la <- NA_real_; lo <- NA_real_ }
+  a <- tryCatch(LV$cs_infer(s$file, tools::file_ext(s$file), lat = la, lon = lo), error = function(e) list(err = conditionMessage(e)))
   b <- tryCatch(LV$cs_infer(p$file, tools::file_ext(p$file), kind = "camera"), error = function(e) list(err = conditionMessage(e)))
-  ok(blocked && is.null(a$err) && is.null(b$err) && isTRUE(a$verdict %in% V4) && isTRUE(b$verdict %in% V4),
-     sprintf("web blocked %s; recording %s: %s; frame %s: %s", blocked, s$item_id, a$verdict %||% a$err, p$item_id, b$verdict %||% b$err)) })
+  d <- tryCatch(LV$cs_infer(q$file, tools::file_ext(q$file), kind = "photo"), error = function(e) list(err = conditionMessage(e)))
+  ok(blocked && is.finite(la) && is.finite(lo) && is.null(a$err) && is.null(b$err) && is.null(d$err) && isTRUE(a$verdict %in% V4) && isTRUE(b$verdict %in% V4) && isTRUE(d$verdict %in% V4),
+     sprintf("web blocked %s; recording %s with its place: %s; frame %s: %s; photo %s: %s", blocked, s$item_id, a$verdict %||% a$err, p$item_id, b$verdict %||% b$err, q$item_id, d$verdict %||% d$err)) })
 
 tst("Bad inputs: empty, oversized, odd-format, mislabelled, damaged, cut-short, too-short and silent files each get a plain message or a flagged answer, never a crash", "app", function() {
   if (!app_ok || !have_items) return(skip("no live models or items")); if (!live_env()) return(ok(FALSE, paste("the live path did not load:", LV$ok)))

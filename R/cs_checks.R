@@ -1,5 +1,5 @@
 ## cs_checks.R - Canopy Sentinel temporal and geographic checks (plan 6), each read once on test and logged in logs/test_reads.csv: a head trained on recordings made before 2022 against one trained on the whole random training split, both scored on the test recordings made from 2023 on; and the known species' recordings inside the Western Ghats strip (the unlabelled pool's test split, never used with their names) scored by the shipped heads, every one of them trained outside the strip
-## Use: Rscript R/cs_checks.R temporal [enc=emb:<file in models>] [seed=2026] [threads=2] [again=no] | geo sound=<sound preds tag> [photo=<photo preds tag>] [fused=<fused tag>] [again=no] | temporal_why [enc=] [seed=2026] (validation only, no test read) | status   [data=<dir>]
+## Use: Rscript R/cs_checks.R temporal [enc=emb:<file in models>] [seed=2026] [threads=2] [again=no] [ci=yes] | geo sound=<sound preds tag> [photo=<photo preds tag>] [fused=<fused tag>] [again=no] [ci=yes] (ci=yes: intervals for the logged reading from its own answers, no new read) | temporal_why [enc=] [seed=2026] (validation only, no test read) | status   [data=<dir>]
 ## Not: cs_eval.R - that reads the section 4 numbers on the random test split; these two ask whether the answers hold across time and place
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages({ library(data.table); library(torch) })
@@ -22,7 +22,8 @@ res <- list(); add <- function(metric, est, lo = NA_real_, hi = NA_real_, bar = 
 if (verb == "temporal") {
   ## the self-supervised encoder learned without any name, so only the head sees the years; each head's weight decay is picked from the same grid on the validation recordings it could have had (made before 2022 for the first, all for the second)
   enc <- kv("enc", "emb:emb_ssl_resnet18_s2026.pt"); seed <- as.integer(kv("seed", "2026")); ef <- file.path(MD, sub("^emb:", "", enc))
-  mh <- md5s("temporal", enc, md5f(ef), seed); once(mh, "the temporal check")
+  ## ci=yes fits the two heads again with the logged seed and grid; where their test answers give the logged estimates, every number gets its interval from those answers, and no new read is logged (nothing is chosen)
+  mh <- md5s("temporal", enc, md5f(ef), seed); CIM <- kv("ci", "no") == "yes"; if (!CIM) once(mh, "the temporal check")
   I <- fread(ITEMS)[modality == "sound" & role == "known" & !is.na(label) & split %in% c("train", "val", "test")]
   E <- rep_emb(sub("^emb:", "", enc)); I <- I[item_id %in% rownames(E)]; cls <- sort(unique(I$label)); K <- length(cls)
   tr_all <- I[split == "train"]; tr_old <- tr_all[!is.na(year) & year < 2022]; va <- I[split == "val"]; va_old <- va[!is.na(year) & year < 2022]; te <- I[split == "test" & !is.na(year) & year >= 2023]
@@ -39,10 +40,13 @@ if (verb == "temporal") {
   ca <- cs_boot_ci(function(ix) cs_macro_f1(a$te[ix], te$label[ix]), nrow(te), B = 1000, seed = 2026, groups = te$group)
   cb <- cs_boot_ci(function(ix) cs_macro_f1(b$te[ix], te$label[ix]), nrow(te), B = 1000, seed = 2026, groups = te$group)
   add("macro-F1, head trained on recordings made before 2022", fa, ca["lo"], ca["hi"], n = nrow(te)); add("macro-F1, head trained on the whole random training split", fb, cb["lo"], cb["hi"], n = nrow(te))
-  add("before-2022 head against the random-split head", fa / fb, bar = "0.90 to 1.10 (within 10%)", pass = abs(fa - fb) / fb <= 0.10, n = nrow(te))
+  ## the ratio's interval: both heads scored on the same resample of whole groups
+  cr <- cs_boot_ci(function(ix) cs_macro_f1(a$te[ix], te$label[ix]) / cs_macro_f1(b$te[ix], te$label[ix]), nrow(te), B = 1000, seed = 2026, groups = te$group)
+  add("before-2022 head against the random-split head", fa / fb, cr["lo"], cr["hi"], bar = "0.90 to 1.10 (within 10%)", pass = abs(fa - fb) / fb <= 0.10, n = nrow(te))
   R <- rbindlist(res); R[, `:=`(time = stamp(), check = "temporal", enc = enc, train_before_2022 = nrow(tr_old), train_all = nrow(tr_all), classes_before_2022 = uniqueN(tr_old$label),
                                 test_from_2023 = nrow(te), classes_in_test = length(lv), wd_before_2022 = a$wd, wd_all = b$wd)]
-  fwrite(R, file.path(LG, "test_temporal.csv")); logread("temporal check (plan 6)", mh, nrow(te)); print(R[, .(metric, est, lo, hi, bar, pass, n)])
+  if (CIM) { CI <- cs_ci_fill(R, file.path(LG, "test_temporal.csv"), "the two heads fitted again with the logged seed and weight-decay grid on the same recordings; where their test answers give the logged estimates to 4 decimals, the intervals come from those answers (1,000 resamples of whole recordist or site groups); nothing is chosen, so no new read is logged")
+    print(CI[, .(metric, est_logged, est_again, lo, hi, same)]) } else { fwrite(R, file.path(LG, "test_temporal.csv")); logread("temporal check (plan 6)", mh, nrow(te)); print(R[, .(metric, est, lo, hi, bar, pass, n)]) }
   say("TEMPORAL %s: %d test recordings made from 2023 on (%d species); head on %d recordings made before 2022 (%d species) macro-F1 %.3f, head on all %d training recordings %.3f, ratio %.3f",
       enc, nrow(te), length(lv), nrow(tr_old), uniqueN(tr_old$label), fa, nrow(tr_all), fb, fa / fb)
 }
@@ -51,7 +55,8 @@ if (verb == "geo") {
   ## the pool's test split inside the strip, of the known species by their hidden names: the names are read here, once, and nowhere before for these items
   st <- kv("sound"); if (is.null(st)) stop("give sound=<sound preds tag>"); pt <- kv("photo"); ft <- kv("fused")
   fs <- c(sound = file.path(PR, paste0(st, ".csv")), photo = if (!is.null(pt)) file.path(PR, paste0(pt, ".csv")), fused = if (!is.null(ft)) file.path(PR, paste0(ft, ".csv")))
-  mh <- md5s("geo", vapply(fs, md5f, "")); once(mh, "the geographic check")
+  ## ci=yes reads the same saved answers again and gives every number its interval; nothing is chosen, so no new read is logged
+  mh <- md5s("geo", vapply(fs, md5f, "")); CIM <- kv("ci", "no") == "yes"; if (!CIM) once(mh, "the geographic check")
   I <- fread(ITEMS, select = c("item_id", "label_hidden", "role", "split", "wg", "group", "modality"))
   P <- I[role == "unlabelled" & split == "test" & wg %in% TRUE & !is.na(label_hidden)]
   one <- function(what, f, item_cols) { D <- fread(f); cls <- readLines(sub("\\.csv$", "_classes.txt", f))
@@ -60,14 +65,18 @@ if (verb == "geo") {
     lv <- sort(unique(g$label_hidden)); f1 <- cs_macro_f1(g$top, g$label_hidden, levels = lv)
     ci <- cs_boot_ci(function(ix) cs_macro_f1(g$top[ix], g$label_hidden[ix]), nrow(g), B = 1000, seed = 2026, groups = g$group)
     add(sprintf("Western Ghats strip, %s macro-F1 (%d species)", what, length(lv)), f1, ci["lo"], ci["hi"], bar = ">= 0.75", pass = f1 >= 0.75, n = nrow(g))
-    add(sprintf("Western Ghats strip, %s top-1 accuracy", what), mean(g$top == g$label_hidden), n = nrow(g))
-    nm <- g$verdict == "known"; add(sprintf("Western Ghats strip, %s named known", what), mean(nm), n = nrow(g))
-    if (any(nm)) add(sprintf("Western Ghats strip, %s right among those named", what), mean(g$top[nm] == g$label_hidden[nm]), n = sum(nm))
+    bc <- function(f) cs_boot_ci(f, nrow(g), B = 1000, seed = 2026, groups = g$group)
+    c1 <- bc(function(ix) mean(g$top[ix] == g$label_hidden[ix])); add(sprintf("Western Ghats strip, %s top-1 accuracy", what), mean(g$top == g$label_hidden), c1["lo"], c1["hi"], n = nrow(g))
+    nm <- g$verdict == "known"; c2 <- bc(function(ix) mean(nm[ix])); add(sprintf("Western Ghats strip, %s named known", what), mean(nm), c2["lo"], c2["hi"], n = nrow(g))
+    ## among those named: a resample that names none gives no value and is left out of the percentiles
+    if (any(nm)) { c3 <- bc(function(ix) { k <- ix[nm[ix]]; if (length(k)) mean(g$top[k] == g$label_hidden[k]) else NA_real_ })
+      add(sprintf("Western Ghats strip, %s right among those named", what), mean(g$top[nm] == g$label_hidden[nm]), c3["lo"], c3["hi"], n = sum(nm)) }
     nrow(g) }
   nn <- c(one("sound", fs[["sound"]], "item_id"), if (!is.null(pt)) one("photo", fs[["photo"]], "item_id"), if (!is.null(ft)) one("fused", fs[["fused"]], c("s_item", "p_item")))
   if (!length(res)) stop("no part of the pool's test split could be read")
   R <- rbindlist(res); R[, `:=`(time = stamp(), check = "geographic", sound = st, photo = pt %||% "", fused = ft %||% "")]
-  fwrite(R, file.path(LG, "test_geo.csv")); logread("geographic check (plan 6)", mh, max(nn)); print(R[, .(metric, est, lo, hi, bar, pass, n)])
+  if (CIM) { CI <- cs_ci_fill(R, file.path(LG, "test_geo.csv"), "recomputed from the same saved answers (data/preds) and hidden names; 1,000 resamples of whole recordist or site groups; nothing is chosen, so no new read is logged")
+    print(CI[, .(metric, est_logged, est_again, lo, hi, same)]) } else { fwrite(R, file.path(LG, "test_geo.csv")); logread("geographic check (plan 6)", mh, max(nn)); print(R[, .(metric, est, lo, hi, bar, pass, n)]) }
   say("GEO: %d pool test items inside the Western Ghats strip with a hidden name; %d rows -> logs/test_geo.csv", nrow(P), nrow(R))
 }
 

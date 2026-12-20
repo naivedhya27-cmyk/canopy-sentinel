@@ -73,8 +73,12 @@ if (verb == "build") {
   for (f in c("test_temporal.csv", "test_geo.csv")) addf(file.path(LG, f), file.path("logs", f))
   ## the animal finder's one test read: box AP and the empty-frame AUROC, from its log
   de <- file.path(LG, "dets_eval.csv"); if (file.exists(de)) { Dd <- fread(de)[split == "test" & !is.na(box_ap50)]
-    if (nrow(Dd)) { d <- Dd[.N]; ev[[length(ev) + 1]] <- data.table(metric = c("animal finder, box AP at IoU 0.5 (test frames)", "Kruger frames with no animal told apart from frames with one, AUROC (test frames)"),
-                                                                     est = c(d$box_ap50, d$kruger_empty_auroc), lo = NA_real_, hi = NA_real_, bar = c(">= 0.50", ""), pass = c(d$box_ap50 >= 0.50, NA), source = "logs/dets_eval.csv") } }
+    ## its 95% intervals come from R/cs_dets.R eval ci=yes (logs/dets_eval_ci.csv), kept only where the recomputation gave the logged estimate again
+    m2 <- c("animal finder, box AP at IoU 0.5", "Kruger frames with no animal told apart from frames with one, AUROC")
+    cf <- file.path(LG, "dets_eval_ci.csv"); DC <- if (file.exists(cf)) fread(cf)[split == "test" & same %in% TRUE] else data.table(metric = character(), lo = numeric(), hi = numeric())
+    cv <- function(k) vapply(m2, function(m) { r <- DC[metric == m]; if (nrow(r)) as.numeric(r[[k]][nrow(r)]) else NA_real_ }, 0, USE.NAMES = FALSE)
+    if (nrow(Dd)) { d <- Dd[.N]; ev[[length(ev) + 1]] <- data.table(metric = paste(m2, "(test frames)"),
+                                                                     est = c(d$box_ap50, d$kruger_empty_auroc), lo = cv("lo"), hi = cv("hi"), bar = c(">= 0.50", ""), pass = c(d$box_ap50 >= 0.50, NA), source = "logs/dets_eval.csv") } }
   ## the habitat forest's one test read is logged per species: its mean AUC with a 95% interval from resampling the species
   hf <- file.path(LG, "habitat_test.csv"); if (file.exists(hf)) { H <- fread(hf)[is.finite(test_auc)]; set.seed(2026); bs <- replicate(1000, mean(sample(H$test_auc, nrow(H), replace = TRUE)))
     ev[[length(ev) + 1]] <- data.table(metric = sprintf("habitat model AUC on held-out records (mean of %d species)", nrow(H)), est = mean(H$test_auc), lo = quantile(bs, 0.025, names = FALSE), hi = quantile(bs, 0.975, names = FALSE), bar = ">= 0.80", pass = mean(H$test_auc) >= 0.80, source = "logs/habitat_test.csv") }

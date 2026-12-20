@@ -80,9 +80,19 @@ if (verb %in% c("data", "all")) {
   L <- c(L, "## Unlabelled pool", "", md_table(W[, .(Source = SHORT[source], Part = part, Items = fmt(N))]), "",
          paste("Its names are hidden from every model. They are read only on validation items, to pick the novelty score and to check the review queue; on calibration items, to fit the review queue's target; and to score the clusters.",
                if (!more && out_strip == 0) "The wider South Asian part that the plan adds from its own list (section 1.2, data/meta/xc_more_get.csv) is not in it: that list was never fetched, so the pool is the strip alone, and the validation stand-ins all come from inside the strip." else ""), "")
-  X <- U[role == "excluded", .N, by = .(why = sub("^same bytes as .*$", "the same file content as an item kept (the Xeno-canto copy is kept first)", fcoalesce(why_out, "left out by the plan's rules")))][, .(N = sum(N)), by = why][order(-N)]
-  nod <- U[role != "excluded" & !(on_disk %in% TRUE), .N]; if (nod) X <- rbind(X, data.table(why = "the file could not be fetched (the row stays in the table and is never read)", N = nod))
-  L <- c(L, "## Left out, and why", "", md_table(X[, .(Reason = why, Items = fmt(N))]), "",
+  ## the audit's own lists when R/cs_items.R audit has written them: every row left out or never read with its reason, and every stated rule with its count
+  LOF <- file.path(ROOT, "logs", "data_left_out.csv"); AUF <- file.path(ROOT, "logs", "data_audit.csv"); INF <- file.path(ROOT, "logs", "data_inconsistencies.csv")
+  if (file.exists(LOF)) { LX <- fread(LOF); X <- LX[role != "unused", .N, by = .(why = fcoalesce(reason, "no logged reason"))][order(-N)]
+  } else { X <- U[role == "excluded", .N, by = .(why = sub("^same bytes as .*$", "the same file content as an item kept (the Xeno-canto copy is kept first)", fcoalesce(why_out, "left out by the plan's rules")))][, .(N = sum(N)), by = why][order(-N)]
+    nod <- U[role != "excluded" & !(on_disk %in% TRUE), .N]; if (nod) X <- rbind(X, data.table(why = "the file could not be fetched (the row stays in the table and is never read)", N = nod)) }
+  L <- c(L, "## Left out, and why", "", md_table(X[, .(Reason = why, Items = fmt(N))]), "")
+  if (file.exists(AUF) && file.exists(LOF)) { AU <- fread(AUF); IN <- if (file.exists(INF)) fread(INF) else data.table(kind = character())
+    mv <- AU[step == "missing value"]; un <- mv[grepl("no stated rule covers it", rule), sum(count)]
+    L <- c(L, "## Audit: every rule and its count", "",
+           sprintf("R/cs_items.R audit writes one log tying every stated rule to its count (logs/data_audit.csv, %d rules), lists every inconsistency it finds one row each (logs/data_inconsistencies.csv, %s rows: duplicate keys, shared bytes, near-copy pictures, joined groups, names reconciled to the GBIF Backbone, synonyms) and every row left out or never read with its reason (logs/data_left_out.csv, %s rows, %s without a reason). Every missing value in every column of the item table falls under a stated rule: %s missing values in %d columns, %s that no rule covers (rules %s to %s of the log, each with its handling). The other rules, counted on the same item table (MD5 %s):",
+                   nrow(AU), fmt(nrow(IN)), fmt(nrow(LX)), fmt(LX[is.na(reason) | !nzchar(reason), .N]), fmt(sum(mv$count)), uniqueN(sub(" missing.*$", "", mv$rule)), fmt(un), mv$id[1], mv$id[nrow(mv)], AU$items_md5[1]), "",
+           md_table(AU[step != "missing value", .(Rule = id, Step = step, What = rule, Count = fmt(count), Unit = unit, Handling = handling)]), "") }
+  L <- c(L,
          "## People", "",
          sprintf("Recordists, observers and photographers appear only as each record's rights holder (%s distinct names), for credit and to keep each person's records in one split. iNaturalist points the observer chose to obscure are used as given and flagged (%s items). Beyond each record's own place, date and page link, nothing about any person is kept.",
                  fmt(uniqueN(U$rightsholder)), fmt(sum(U$obscured %in% TRUE))), "")
@@ -96,7 +106,7 @@ f3 <- function(x) ifelse(is.na(x), "", formatC(as.numeric(x), format = "f", digi
 SND <- "tune_resnet18_ssl_s2026"; ST <- paste0("sound_tune_", SND, "_s2026"); PT <- "photo_crops_0_1_both_s2026"; CT <- "camera_crops_0_3_both_s2026"
 FT <- sprintf("fused_%s_%s_s2026", ST, PT); CL <- sprintf("clusters_%s_tune_%s", FT, SND); QT <- sprintf("queue_%s_%s_s2026_cl", ST, PT)
 ## the live path's last timed run, warm-up left out
-last_speed <- function() { lt <- file.path(LG, "latency.csv"); if (!file.exists(lt)) return(NULL); Lt <- fread(lt); Lt[time == max(time) & warm_up == FALSE] }
+last_speed <- function() { lt <- file.path(LG, "latency.csv"); if (!file.exists(lt)) return(NULL); Lt <- fread(lt)[!(warm_up %in% TRUE)]; Lt[, .SD[time == max(time)], by = threads] }   # the last timed run on each thread count
 ## every bar not met: the test readings, the five-seed summaries, the live path's speed and the animal finder
 bars_missed <- function() {
   fs <- c(file.path(LG, paste0("test_", c(FT, CT, QT), ".csv")), file.path(LG, c("test_temporal.csv", "test_geo.csv")))
@@ -265,9 +275,11 @@ if (verb %in% c("readme", "all")) {
   TD <- lapply(TL, function(f) { f <- file.path(LG, f); if (file.exists(f)) fread(f) else NULL })
   one <- function(k, m) { D <- TD[[k]]; if (is.null(D)) return(NULL); r <- D[metric == m]; if (!nrow(r)) return(NULL); r <- r[.N]
     ci <- if (all(c("lo", "hi") %in% names(r)) && !is.na(r$lo)) sprintf(" (95%% CI %s to %s)", f3(r$lo), f3(r$hi)) else ""
-    data.table(Measure = m, Result = paste0(if (grepl(" p$", m)) formatC(r$est, format = "g", digits = 2) else f3(r$est), ci), Bar = fcoalesce(as.character(r$bar), ""),
-               Met = fcase(r$pass %in% TRUE, "yes", r$pass %in% FALSE, "no", default = ""), Source = SN[[k]], File = file.path("logs", TL[[k]])) }
-  add <- function(i, m, r, b, ok, s, f) data.table(Measure = m, Result = r, Bar = b, Met = if (is.na(ok)) "" else if (ok) "yes" else "no", Source = s, File = rel(f), crit = CRIT[i])
+    sf <- file.path(LG, paste0(CL, "_stability.csv"))          # the stability is a mean over clusters: its n is the clusters, from their own values
+    nn <- if ("n" %in% names(r) && !is.na(r$n)) fmt(as.integer(r$n)) else if (m == "cluster stability (bootstrap Jaccard)" && file.exists(sf)) sprintf("%d clusters", nrow(fread(sf))) else ""
+    data.table(Measure = m, Result = paste0(if (grepl(" p$", m)) formatC(r$est, format = "g", digits = 2) else f3(r$est), ci), n = nn,
+               Bar = fcoalesce(as.character(r$bar), ""), Met = fcase(r$pass %in% TRUE, "yes", r$pass %in% FALSE, "no", default = ""), Source = SN[[k]], File = file.path("logs", TL[[k]])) }
+  add <- function(i, m, r, b, ok, s, f, n = "") data.table(Measure = m, Result = r, n = as.character(n), Bar = b, Met = if (is.na(ok)) "" else if (ok) "yes" else "no", Source = s, File = rel(f), crit = CRIT[i])
   ## which test measure answers which criterion of the brief, in the brief's order
   CR <- fread(sep = "|", header = TRUE, colClasses = list(integer = "i", character = c("k", "m")), text = c("i|k|m",
     "1|f|fused macro-F1", "1|f|worst known-species recall", "1|g|Western Ghats strip, fused macro-F1 (15 species)", "1|g|Western Ghats strip, fused right among those named",
@@ -284,21 +296,31 @@ if (verb %in% c("readme", "all")) {
     "11|q|queue top 5% unfamiliar rate / base rate (with the pool's other species)"))
   N <- rbindlist(lapply(seq_len(nrow(CR)), function(j) { x <- one(CR$k[j], CR$m[j]); if (!is.null(x)) x[, crit := CRIT[CR$i[j]]]; x }))
   de <- file.path(LG, "dets_eval.csv"); ht <- file.path(LG, "habitat_test.csv"); ts <- file.path(LG, "tests.csv")
+  ## the finder's intervals come from its own recomputation (cs_dets.R eval split=test ci=yes), kept only where it gave the logged estimate again
+  dci <- file.path(LG, "dets_eval_ci.csv"); DC <- if (file.exists(dci)) fread(dci)[same %in% TRUE] else NULL
+  cif <- function(m) { if (is.null(DC)) return(""); r <- DC[metric == m]; if (!nrow(r)) "" else sprintf(" (95%% CI %s to %s)", f3(r$lo[nrow(r)]), f3(r$hi[nrow(r)])) }
   if (file.exists(de)) { Dd <- fread(de)[split == "test" & !is.na(box_ap50)]
-    if (nrow(Dd)) { d <- Dd[.N]; N <- rbind(N, add(6, "animal finder, box AP at IoU 0.5", f3(d$box_ap50), ">= 0.50", d$box_ap50 >= 0.50, "finder test", de),
-                                          add(6, "Kruger frames with no animal told apart from frames with one, AUROC", f3(d$kruger_empty_auroc), "", NA, "finder test", de)) } }
-  if (file.exists(ht)) { H <- fread(ht)
-    N <- rbind(N, add(9, sprintf("habitat model, test AUC over %d species: median (lowest)", nrow(H)), sprintf("%s (%s)", f3(median(H$test_auc)), f3(min(H$test_auc))), "0.80 or more", all(H$test_auc >= 0.80), "habitat test", ht)) }
+    if (nrow(Dd)) { d <- Dd[.N]; ma <- "animal finder, box AP at IoU 0.5"; mk <- "Kruger frames with no animal told apart from frames with one, AUROC"
+      N <- rbind(N, add(6, ma, paste0(f3(d$box_ap50), cif(ma)), ">= 0.50", d$box_ap50 >= 0.50, "finder test", de, n = sprintf("%s frames", fmt(d$frames))),
+                    add(6, mk, paste0(f3(d$kruger_empty_auroc), cif(mk)), "", NA, "finder test", de, n = sprintf("%s frames", fmt(d$kruger_frames)))) } }
+  ## the habitat model's median over species: its interval resamples the species (1,000 draws); the lowest species is an observed value
+  if (file.exists(ht)) { H <- fread(ht)[is.finite(test_auc)]; set.seed(2026); hb <- replicate(1000, median(H$test_auc[sample.int(nrow(H), nrow(H), replace = TRUE)]))
+    N <- rbind(N, add(9, sprintf("habitat model, test AUC over %d species: median (lowest)", nrow(H)),
+                      sprintf("%s (95%% CI %s to %s; lowest %s)", f3(median(H$test_auc)), f3(quantile(hb, 0.025, names = FALSE)), f3(quantile(hb, 0.975, names = FALSE)), f3(min(H$test_auc))),
+                      "0.80 or more", all(H$test_auc >= 0.80), "habitat test", ht, n = sprintf("%d species", nrow(H)))) }
   if (file.exists(ts)) { Ts <- fread(ts)[only != "all", .SD[.N], by = only]
     N <- rbind(N, add(10, "automated tests, last run of each group: passed of run", paste(sprintf("%s %d of %d", Ts$only, Ts$pass, Ts$tests), collapse = "; "), "all pass", all(Ts$fail == 0), "test suite", ts)) }
   Wl <- last_speed()
-  if (!is.null(Wl) && nrow(Wl)) { S <- Wl[, .(md = median(secs), hi = max(secs)), by = .(kind, threads)]
+  ## the live path's median per kind and thread count: its interval resamples the timed observations (1,000 draws); the slowest is an observed value
+  if (!is.null(Wl) && nrow(Wl)) { S <- Wl[, { set.seed(2026); b <- replicate(1000, median(secs[sample.int(.N, .N, replace = TRUE)]))
+      .(md = median(secs), lo = quantile(b, 0.025, names = FALSE), up = quantile(b, 0.975, names = FALSE), hi = max(secs), n = .N) }, by = .(kind, threads)]
     N <- rbind(N, rbindlist(lapply(seq_len(nrow(S)), function(j) add(10, sprintf("live path, %s: median (slowest) seconds per observation, %d CPU thread%s", S$kind[j], S$threads[j], if (S$threads[j] == 1) "" else "s"),
-                                                                    sprintf("%s (%s)", f3(S$md[j]), f3(S$hi[j])), "2 s or less each", S$hi[j] <= 2, "speed log", file.path(LG, "latency.csv"))))) }
+                                                                    sprintf("%s (95%% CI %s to %s; slowest %s)", f3(S$md[j]), f3(S$lo[j]), f3(S$up[j]), f3(S$hi[j])), "2 s or less each", S$hi[j] <= 2, "speed log", file.path(LG, "latency.csv"),
+                                                                    n = sprintf("%d timed", S$n[j]))))) }
   N[, o := match(crit, CRIT)]; setorder(N, o); N[, What := fifelse(rowid(crit) == 1L, crit, "")]
   nb <- N[Met %in% c("yes", "no")]; leg <- unique(N[, .(Source, File)])
-  body <- c("", md_table(N[, .(`What the brief asks` = What, Measure, Result, Bar, Met, Source)]), "",
-            sprintf("%d of the %d measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.", nb[Met == "yes", .N], nrow(nb)), "",
+  body <- c("", md_table(N[, .(`What the brief asks` = What, Measure, Result, n, Bar, Met, Source)]), "",
+            sprintf("%d of the %d measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. Each interval is a 95%% percentile bootstrap of 1,000 resamples (whole recordist or site groups for test answers, species for the habitat model, timed observations for speed; for the clusters' NMI, which reads higher on any resample's fewer distinct items, the estimate plus or minus 1.96 bootstrap standard errors), recomputed from the saved answers of that one reading and kept only where the recomputation gives the logged estimate again (logs/*_ci.csv); n is the number of items behind each number. Counts, the slowest timing, the lowest species and the permutation p-value are observed values, not estimates, and carry no interval. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.", nb[Met == "yes", .N], nrow(nb)), "",
             "Sources:", "", sprintf("- %s: %s", leg$Source, leg$File), "")
   miss <- bars_missed()
   M <- if (nrow(miss)) sprintf("- %s: %s, against a bar of %s (%s).", miss$Measure, miss$Estimate, miss$Bar, miss$Source) else "- Every bar read so far is met."
