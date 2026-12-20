@@ -1,0 +1,234 @@
+## ask.R - the Ask tab of Canopy Sentinel: what is said in the Google Meet is heard; a question is answered on screen at once, a request to improve the model starts a real training run
+## Use: source("D:/ootyhacks_lane/canopy-sentinel/app/ask.R") in app.R, o43_askbank.R and o44_askimprove.R
+## Why: 20 Dec 2026, her word during the Ooty Hacks evaluation: the model hears the judges' questions in the Google Meet and answers them in
+##   front of them; and when anyone says the model should be improved, it starts improving the model itself (not the wording of an answer).
+##   Answers come from the project's own record (ask/qa_bank.csv, built by o43_askbank.R from docs/JUDGE_QA.md and the run sheet); when no
+##   record fits, the local model on this laptop (Ollama) answers from the three closest records only. An improvement run refits the photo or
+##   camera-trap head with more seeds than the live head (five, then ten; R/cs_heads.R fit ens=, files in ask/runs), judges it against the live head on the
+##   validation split, and the app switches to it only when it does better; the test split is never read.
+ASK_ENV <- environment()
+ASK_DIR <- file.path(APP, "ask"); ASK_BANK_F <- file.path(ASK_DIR, "qa_bank.csv"); ASK_RUNS <- file.path(ASK_DIR, "runs")
+ASK_REPO <- normalizePath(file.path(APP, ".."), winslash = "/", mustWork = FALSE); ASK_HEADS <- file.path(ASK_REPO, "R", "cs_heads.R")
+ASK_OLLAMA <- Sys.getenv("CS_OLLAMA", "http://localhost:11434"); ASK_T <- as.numeric(Sys.getenv("CS_ASK_T", "4")); ASK_ENS <- 5L
+ASK_IMP <- new.env(); ASK_IMP$run <- NULL; ASK_IMP$warm <- NULL
+ask_live_dir <- function() if (exists("LIVE", envir = ASK_ENV)) get("LIVE", envir = ASK_ENV) else file.path(APP, "models")
+ASK_STOP <- c("the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "is", "are", "was", "were", "be", "been", "it", "its", "this", "that",
+  "these", "those", "with", "as", "at", "by", "from", "how", "what", "why", "when", "where", "which", "who", "whom", "do", "does", "did", "you",
+  "your", "we", "our", "i", "me", "my", "can", "could", "would", "should", "will", "there", "their", "they", "them", "about", "into", "than",
+  "then", "so", "if", "not", "no", "any", "all", "has", "have", "had", "much", "many", "more", "most", "very", "just", "also", "tell", "us",
+  "please", "explain", "give", "say", "said", "sir", "madam", "maam", "okay", "ok", "yes", "like", "get", "got", "use", "used", "using",
+  "project", "model", "system", "canopy", "sentinel", "app", "thing", "things", "kind", "way", "make", "made", "basically", "actually")
+ASK_SYN <- list(
+  leak = c("test", "tune", "split", "once"), overfit = c("test", "tune", "split"), cheat = c("test", "tune"),
+  accura = c("macro", "f1", "accurate"), perform = c("macro", "f1"), metric = c("macro", "f1"), precision = c("macro", "f1"),
+  unknown = c("unfamiliar", "held", "never", "seen"), unseen = c("unfamiliar", "held", "never"), novel = c("unfamiliar", "novelty"),
+  rare = c("unfamiliar", "held"), discover = c("unfamiliar", "registry", "discovery"),
+  fast = c("second", "cpu", "fast"), speed = c("second", "cpu", "fast"), latency = c("second", "cpu"), slow = c("second", "cpu"),
+  hardware = c("cpu", "thread", "laptop"), offline = c("cpu", "laptop", "thread"), deploy = c("cpu", "laptop", "host"),
+  cost = c("pay", "subscription"), price = c("pay", "subscription"), money = c("pay", "subscription"), business = c("pay", "subscription", "programme"),
+  revenue = c("pay", "subscription"), customer = c("pay", "programme"), monetis = c("pay", "subscription"), monetiz = c("pay", "subscription"),
+  india = c("western", "ghats", "strip"), nilgiri = c("western", "ghats", "strip"), ooty = c("western", "ghats"), ghat = c("western", "ghats"),
+  trust = c("calibrated", "plausible", "trust"), confiden = c("calibrated", "plausible", "calibration"), reliab = c("calibrated", "trust"),
+  calibrat = c("calibration", "calibrated"),
+  dataset = c("records", "sources", "learn"), train = c("records", "sources", "learn"),
+  limitation = c("work", "yet", "miss"), weakness = c("work", "yet", "weakest"), drawback = c("work", "yet", "miss"), fail = c("work", "miss"),
+  future = c("next"), roadmap = c("next"), scale = c("next"),
+  camera = c("camera", "frame", "trap"), trap = c("camera", "frame"), image = c("photo", "picture", "camera"), photo = c("photo", "picture"),
+  picture = c("photo", "picture"), audio = c("sound", "recording"), song = c("sound", "recording"),
+  noise = c("noise", "rain", "storm"), noisy = c("noise", "rain", "storm"), rain = c("noise", "rain"), wind = c("noise", "wind"),
+  twelfth = c("12th", "hour", "mission", "registry"), mission = c("12th", "mission", "registry"), uncharted = c("12th", "registry", "unknown"),
+  signal = c("12th", "registry", "signature"), registry = c("registry", "unknown", "entry"),
+  expert = c("expert", "queue", "review"), queue = c("queue", "expert", "rank"), human = c("expert", "queue"),
+  reproduc = c("rebuild", "log", "check"), verify = c("check", "rebuild", "log"),
+  combin = c("join", "pool", "pooling"), fuse = c("join", "pool", "pooling"), fusion = c("join", "pool", "pooling"), merg = c("join", "pool"),
+  multimodal = c("join", "pool", "sound", "photo"),
+  disagree = c("disagree", "disagreement"), conflict = c("disagree", "disagreement"), softmax = c("softmax", "threshold"), threshold = c("softmax", "threshold", "gate"),
+  cluster = c("cluster", "group"), trend = c("trend", "ecology", "monthly"), ecolog = c("ecology", "habitat", "trend"), habitat = c("habitat", "place", "month"),
+  drift = c("time", "2022", "2023"))
+## other ways a judge asks the same thing, matched as if they were part of the recorded question
+ASK_ALIAS <- c(J1 = "what problem does it solve what is the purpose what is the idea who is it for overview summary",
+  J2 = "which datasets what data sources what data did you train it on where does the data come from",
+  J4 = "what happens with a species it has never seen or heard before unknown new unseen novel species",
+  J19 = "limitations weaknesses drawbacks what are the limits where does it fail",
+  J20 = "what next future work roadmap future plans what will you do next")
+ask_words <- function(s) { w <- strsplit(tolower(gsub("[^A-Za-z0-9 ]+", " ", paste(s, collapse = " "))), "\\s+")[[1]]; w[nzchar(w) & !w %in% ASK_STOP] }
+ask_stem <- function(w) { w <- sub("(ations|ation|ings|ing|ied|ies|ed|es|s)$", "", w); w[nchar(w) > 1] }
+ask_tok <- function(s) ask_stem(ask_words(s))
+ask_load <- function() {
+  B <- data.table::fread(ASK_BANK_F, encoding = "UTF-8", colClasses = "character")
+  al <- unname(ASK_ALIAS[B$id]); B$question_ix <- ifelse(is.na(al), B$question, paste(B$question, al)); B }
+ask_index <- function(B) {
+  docs <- lapply(seq_len(nrow(B)), function(i) c(rep(ask_tok(B$question_ix[i]), 2), ask_tok(B$answer[i])))
+  list(docs = docs, dl = lengths(docs), avg = mean(lengths(docs)), N = length(docs), df = table(unlist(lapply(docs, unique)))) }
+ask_score <- function(ix, q) {
+  raw <- unique(ask_words(q)); base <- unique(ask_stem(raw)); if (!length(base)) return(list(score = rep(0, ix$N), base = base))
+  keys <- names(ASK_SYN); ex <- unlist(lapply(raw, function(w) { k <- keys[startsWith(w, keys)]; if (length(k)) unlist(ASK_SYN[k]) }))
+  extra <- setdiff(unique(ask_tok(ex)), base); terms <- c(base, extra); wt <- c(rep(1, length(base)), rep(0.6, length(extra)))
+  idf <- vapply(terms, function(t) { n <- if (t %in% names(ix$df)) as.numeric(ix$df[[t]]) else 0; log(1 + (ix$N - n + 0.5) / (n + 0.5)) }, 0)
+  sc <- vapply(seq_len(ix$N), function(i) { d <- ix$docs[[i]]; tf <- vapply(terms, function(t) sum(d == t), 0)
+    sum(wt * idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * ix$dl[i] / ix$avg))) }, 0)
+  list(score = sc, base = base) }
+ask_match <- function(B, q) {
+  s <- ask_score(ask_index(B), q); o <- order(-s$score); top <- o[1]
+  qov <- length(intersect(s$base, unique(ask_tok(B$question_ix[top]))))
+  list(top = top, order = o, score = s$score[top], qov = qov, strong = s$score[top] >= ASK_T && qov >= 1) }
+ask_models <- function() tryCatch({
+  r <- httr2::req_perform(httr2::req_timeout(httr2::request(paste0(ASK_OLLAMA, "/api/tags")), 2))
+  vapply(httr2::resp_body_json(r)$models, function(x) x$name, "") }, error = function(e) character())
+ask_pick_model <- function(m) { p <- m[grepl("^qwen", m, ignore.case = TRUE)]; if (!length(p)) return(""); d <- p[grepl("^qwen-desk", p)]; if (length(d)) d[1] else p[1] }
+ASK_SYS <- paste("You answer a hackathon judge's question about Canopy Sentinel, a system that names wildlife species from sound recordings,",
+  "photos and camera-trap frames, flags unfamiliar species and ranks them for an expert. Use only the facts given. Keep every number exactly as",
+  "written. Answer in at most four short sentences of plain English, in the first person singular. If the facts do not answer the question,",
+  "reply exactly: The record does not cover that; the presenter will answer.")
+ask_compose <- function(url, model, q, ctx, sys) {
+  body <- list(model = model, stream = FALSE, think = FALSE, keep_alive = "2h", options = list(temperature = 0.1, num_predict = 220),
+               messages = list(list(role = "system", content = sys), list(role = "user", content = paste0("Facts:\n", ctx, "\n\nQuestion: ", q))))
+  go <- function(bd) httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/chat")), bd), 90))
+  r <- tryCatch(go(body), error = function(e) { bd <- body; bd$think <- NULL; go(bd) })
+  a <- httr2::resp_body_json(r)$message$content; if (is.null(a)) a <- ""
+  trimws(gsub("(?s)<think>.*?</think>", "", a, perl = TRUE)) }
+ask_warm <- function(url, model) { try(httr2::req_perform(httr2::req_timeout(httr2::req_body_json(httr2::request(paste0(url, "/api/generate")),
+  list(model = model, prompt = "", keep_alive = "2h")), 120)), silent = TRUE); TRUE }
+ask_ctx <- function(B, ids) paste(sprintf("[%s] %s %s", B$source[ids], B$question[ids], B$answer[ids]), collapse = "\n")
+ASK_QW <- c("what", "how", "why", "when", "where", "which", "who", "whose", "whom", "can", "could", "do", "does", "did", "is", "are", "was", "were",
+  "will", "would", "should", "shall", "may", "might", "have", "has", "tell", "explain", "describe", "walk", "suppose", "if", "whats", "hows", "what's", "how's")
+ASK_FILL <- c("so", "and", "but", "okay", "ok", "alright", "right", "now", "then", "also", "um", "uh", "hmm", "sir", "madam", "maam", "ma'am", "mam",
+  "yeah", "yes", "well", "hello", "hi", "actually", "basically", "fine", "good", "great", "nice", "thank", "thanks", "you", "one", "next", "last",
+  "hey", "canopy", "sentinel")
+ask_norm <- function(s) { w <- strsplit(trimws(tolower(gsub("[^A-Za-z0-9' ]+", " ", s))), "\\s+")[[1]]; w[nzchar(w)] }
+ask_is_question <- function(s) {
+  s <- tolower(trimws(s)); w <- strsplit(gsub("[^a-z0-9' ?]+", " ", s), "\\s+")[[1]]; w <- gsub("\\?", "", w[nzchar(w)]); w <- w[nzchar(w)]
+  if (length(w) < 4) return(FALSE)
+  k <- 1; while (k <= length(w) && w[k] %in% ASK_FILL) k <- k + 1
+  grepl("\\?", s) || (k <= length(w) && w[k] %in% ASK_QW) || grepl("question|tell (me|us)|walk (me|us) through|explain|what about|how about", s) }
+## a request to improve the model, said or typed: an order ("improve the camera model", "can you retrain it") or a wish ("it should be improved");
+## a question about improving ("how would you improve it?") is a question, answered from the record
+ASK_IMP_GO <- paste0("^((please|now|go ahead and|let us|lets|let's|i want you to|i would like you to|i'd like you to|we want you to|try to|try and|just)\\s+)*",
+  "((can|could|will|would) you\\s+(please\\s+)?(now\\s+|try to\\s+|try and\\s+|just\\s+)?)?",
+  "(improve|retrain|re train|train (it|the|again|more|on)|fine tune|finetune|tune (it|the)|upgrade (it|the)|",
+  "make (it|the model|this|the camera model|the photo model)( a bit| much)? (more accurate|better|smarter)|",
+  "(increase|raise|boost) (the |its )?(accuracy|performance|f1|macro f1|score)|start (an |the |a )?(improvement|training|retraining)|run (an |the |a )?(improvement|training))\\b")
+ASK_IMP_SAY <- paste0("(should|must|needs? to|has to|have to) be (further |more |a bit |much )?(improved|better|retrained|more accurate|trained)|",
+  "(i|we) (want|would like|d like|wish) (to see )?(it|the model|you|this) (to )?(improve|be better|get better|be retrained|retrain|learn)|",
+  "improve (it|the model|this|accuracy|the accuracy|its accuracy)( further| more| now)?$|(let's|lets|let us) (see|watch) (it|the model) (improve|learn|get better)")
+ask_is_improve <- function(s) {
+  w <- ask_norm(s); if (length(w) < 2) return(FALSE)
+  k <- 1; while (k <= length(w) && w[k] %in% ASK_FILL) k <- k + 1; if (k > length(w)) return(FALSE)
+  if (w[k] %in% c("how", "what", "why", "where", "when", "which", "who", "whats", "hows", "what's", "how's", "is", "are", "was", "were", "does", "did", "do", "has", "have")) return(FALSE)
+  r <- paste(w[k:length(w)], collapse = " ")
+  grepl(ASK_IMP_GO, r, perl = TRUE) || grepl(ASK_IMP_SAY, r, perl = TRUE) }
+ask_imp_mod <- function(s) { s <- tolower(s)
+  if (grepl("camera|trap|frame", s)) "camera" else if (grepl("sound|audio|bird|call|song|recording|acoustic|voice", s)) "sound" else "photo" }
+ask_imp_label <- function(mod) switch(mod, camera = "camera-trap", photo = "photo", sound = "sound", mod)
+ask_mmss <- function(s) sprintf("%d min %02d s", as.integer(s %/% 60), as.integer(floor(s %% 60)))
+## one improvement run at a time, shared by every page: R/cs_heads.R fit with the live head's own representation and seed, five seeds averaged
+ask_imp_start <- function(mod) {
+  r <- ASK_IMP$run
+  if (!is.null(r) && r$p$is_alive()) return(list(err = sprintf("A run on the %s head is already going; its result appears here when it ends.", ask_imp_label(r$mod))))
+  if (!file.exists(ASK_HEADS)) return(list(err = "This copy has no training pipeline; improvement runs work on the presenter's laptop."))
+  data <- Sys.getenv("CS_DATA", file.path(ASK_REPO, "data"))
+  if (!file.exists(file.path(data, "items", "items.csv"))) return(list(err = "This copy has no training data; improvement runs work on the presenter's laptop."))
+  lf <- file.path(ask_live_dir(), sprintf("live_%s.rds", mod)); if (!file.exists(lf)) return(list(err = sprintf("No %s model on this copy.", ask_imp_label(mod))))
+  L <- readRDS(lf); if (is.null(L$head)) return(list(err = sprintf("The %s model has no linear head to retrain here.", ask_imp_label(mod))))
+  cur <- if (is.null(L$ens)) 1L else as.integer(L$ens); n <- if (cur < ASK_ENS) ASK_ENS else 2L * cur
+  t0 <- Sys.time(); dir <- file.path(ASK_RUNS, sprintf("%s_%s", mod, format(t0, "%Y%m%d_%H%M%S"))); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  dir <- normalizePath(dir, winslash = "/"); logf <- file.path(dir, "run.log")
+  rs <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
+  p <- processx::process$new(rs, c(ASK_HEADS, "fit", paste0("mod=", mod), paste0("enc=", L$enc), paste0("seed=", L$seed), paste0("ens=", n), paste0("ens_base=", cur), "threads=2",
+                                   paste0("save=", dir), paste0("data=", data)), stdout = logf, stderr = "2>&1", wd = ASK_REPO, cleanup = FALSE)
+  run <- list(p = p, mod = mod, enc = L$enc, seed = L$seed, cur = cur, n = n, dir = dir, log = logf, t0 = t0, lf = lf, done = FALSE)
+  ASK_IMP$run <- run; run }
+ask_imp_read <- function(run) { x <- if (file.exists(run$log)) readLines(run$log, warn = FALSE) else character(); x[nzchar(trimws(x))] }
+ask_imp_status <- function(run) {
+  x <- ask_imp_read(run); el <- as.numeric(difftime(Sys.time(), run$t0, units = "secs"))
+  m <- Filter(length, regmatches(x, regexec("([0-9]+)-seed head at weight decay ([^:]+): validation macro-F1 ([0-9.]+) \\(([0-9]+) seed head ([0-9.]+)\\)", x)))
+  ens <- if (length(m)) as.numeric(m[[1]][4]) else NA_real_; one <- if (length(m)) as.numeric(m[[1]][6]) else NA_real_
+  sd <- grep("^  seed [0-9]+ of [0-9]+ trained", x, value = TRUE)
+  stage <- if (any(startsWith(x, "FIT "))) "Refitting the temperature, the open-set gate and the naming threshold on calibration" else
+    if (!is.na(ens)) sprintf("%d seeds give %.3f on validation against %.3f for the current head; refitting the gates on calibration", run$n, ens, one) else
+    if (length(sd)) sprintf("Training seed %s of %d", sub("^  seed ([0-9]+) of.*", "\\1", tail(sd, 1)), run$n) else
+    if (any(grepl("probe weight decay picked on validation", x))) sprintf("Weight decay chosen on validation; training seed 2 of %d", run$n) else
+    "Loading the features and the training split"
+  list(x = x, el = el, one = one, ens = ens, stage = stage, alive = run$p$is_alive()) }
+ask_reload <- function(mod) {
+  nm <- switch(mod, photo = "L_PHO", camera = "L_CAM", NULL)
+  if (is.null(nm) || !exists("knn_prep", envir = ASK_ENV) || !exists("ld", envir = ASK_ENV)) return(FALSE)
+  x <- get("knn_prep", envir = ASK_ENV)(get("ld", envir = ASK_ENV)(sprintf("live_%s.rds", mod))); if (is.null(x)) return(FALSE)
+  assign(nm, x, envir = ASK_ENV); TRUE }
+ask_imp_finish <- function(run, adopt = TRUE) {
+  if (!is.null(ASK_IMP$run) && identical(ASK_IMP$run$dir, run$dir)) ASK_IMP$run$done <- TRUE
+  st <- ask_imp_status(run); new <- list.files(run$dir, "^live_.*\\.rds$", full.names = TRUE)
+  if (is.na(st$ens) || !length(new)) return(list(ok = FALSE, text = paste0("The run stopped before it finished; the current model stays. Last lines: ", paste(tail(st$x, 2), collapse = " | "))))
+  gain <- st$ens - st$one; took <- ask_mmss(st$el)
+  cw <- if (run$cur == 1L) "one seed" else sprintf("%d seeds", run$cur)
+  if (!(gain > 0)) return(list(ok = TRUE, gain = gain, text = sprintf("Validation macro-F1: the current head (%s) %.3f, %d seeds %.3f. No gain, so the current model stays (%s).", cw, st$one, run$n, st$ens, took)))
+  sw <- "Dry run: the app was not switched."
+  if (adopt) { nl <- readRDS(new[1]); sw <- "The new head did not load; the current model stays."
+    if (!is.null(nl$head)) { bk <- file.path(ask_live_dir(), "backup"); dir.create(bk, showWarnings = FALSE)
+      file.copy(run$lf, file.path(bk, sprintf("live_%s_%s.rds", run$mod, format(run$t0, "%Y%m%d_%H%M%S"))))
+      if (file.copy(new[1], run$lf, overwrite = TRUE)) sw <- if (ask_reload(run$mod)) "The app now uses the improved head for every new file." else "Saved; the app takes it at its next start." } }
+  list(ok = TRUE, gain = gain, text = sprintf("Validation macro-F1 went from %.3f (the current head, %s) to %.3f (%d seeds), up %.3f, in %s. %s The test split was not read.",
+                                               st$one, cw, st$ens, run$n, gain, took, sw)) }
+ask_ui <- function() tagList(
+  tags$script(src = "ask.js"),
+  card(card_header("Ask Canopy Sentinel"),
+    tags$p("Ask Canopy Sentinel anything, or tell it to get better. With Hear the Google Meet on, it listens to the call itself: a question is answered here as soon as it is asked, and a request such as \"improve the camera-trap model\" starts a real training run on this laptop. The run trains a challenger, measures it on the validation split, and the app switches to it only when it does better."),
+    div(style = "display:flex;gap:.5rem;align-items:center;flex-wrap:wrap",
+        tags$button(id = "ask_meet", type = "button", class = "btn btn-primary", "Hear the Google Meet"),
+        tags$button(id = "ask_listen", type = "button", class = "btn btn-outline-secondary", "Use the microphone"),
+        tags$span(id = "ask_status", class = "text-muted", "Not listening")),
+    div(id = "ask_live", class = "text-muted", style = "min-height:1.6em;font-style:italic;margin:.4rem 0"),
+    textAreaInput("ask_q", NULL, width = "100%", rows = 2, placeholder = "Type a question or a request, or let the Meet say it"),
+    actionButton("ask_go", "Send", class = "btn-primary"),
+    tags$p(class = "small text-muted", style = "margin-top:.5rem", "Hear the Google Meet: choose the Meet tab, keep Also share tab audio on, and allow the microphone so the presenter's own requests are heard too. Use the microphone hears the room alone.")),
+  card(card_header("Questions, requests and answers"), uiOutput("ask_log")))
+ask_server <- function(input, output, session) {
+  log <- reactiveVal(list()); job <- reactiveVal(NULL); imp <- reactiveVal(NULL)
+  put <- function(i, ...) { L <- log(); v <- list(...); for (n in names(v)) L[[i]][n] <- list(v[[n]]); log(L) }
+  heard_of <- function(via) switch(via, meet = "heard in the Meet", mic = "heard in the room", "typed")
+  if (is.null(ASK_IMP$warm) && requireNamespace("callr", quietly = TRUE)) { m0 <- ask_pick_model(ask_models())
+    if (nzchar(m0)) ASK_IMP$warm <- callr::r_bg(ask_warm, list(url = ASK_OLLAMA, model = m0), package = FALSE) }
+  ask_one <- function(q, via = "typed") {
+    q <- trimws(q); if (nchar(q) < 3) return(invisible())
+    j0 <- job(); if (!is.null(j0)) { try(j0$p$kill(), silent = TRUE); put(j0$i, a = "Stopped: a new question came first.", pending = FALSE); job(NULL) }
+    B <- ask_load(); m <- ask_match(B, q); top <- m$top
+    e <- list(q = q, time = format(Sys.time(), "%H:%M"), heard = heard_of(via), id = B$id[top], pending = FALSE)
+    if (m$strong) { e$a <- B$answer[top]; e$src <- sprintf("From the record: %s, \"%s\"", B$source[top], B$question[top]) } else {
+      mod <- ask_pick_model(ask_models()); ids <- head(m$order, 3)
+      if (nzchar(mod) && requireNamespace("callr", quietly = TRUE)) {
+        e$a <- "Writing an answer from the three closest records..."; e$pending <- TRUE
+        e$src <- sprintf("Local model %s on this laptop, from: %s", mod, paste(B$source[ids], collapse = "; "))
+        p <- callr::r_bg(ask_compose, args = list(url = ASK_OLLAMA, model = mod, q = q, ctx = ask_ctx(B, ids), sys = ASK_SYS), package = FALSE)
+        job(list(p = p, i = length(log()) + 1, t0 = Sys.time()))
+      } else { e$a <- B$answer[top]; e$src <- sprintf("Closest record, not an exact fit: %s, \"%s\"", B$source[top], B$question[top]) } }
+    log(c(log(), list(e))) }
+  ask_improve <- function(q, via = "typed") {
+    want <- ask_imp_mod(q); note <- ""; mod <- want
+    if (want == "sound") { mod <- "photo"; note <- "The sound model is a fine-tuned network that is retrained offline in a longer run, so this run improves the photo head now. " }
+    e <- list(q = trimws(q), time = format(Sys.time(), "%H:%M"), heard = heard_of(via), pending = FALSE, src = "Improvement run on this laptop")
+    r0 <- ASK_IMP$run; if (!is.null(r0) && !isTRUE(r0$done) && !r0$p$is_alive()) ask_imp_finish(r0, adopt = FALSE)
+    r <- ask_imp_start(mod)
+    if (!is.null(r$err)) e$a <- paste0(note, r$err) else {
+      e$src <- sprintf("Improvement run on this laptop: %s head, R/cs_heads.R fit ens=%d", ask_imp_label(mod), r$n)
+      e$a <- paste0(note, sprintf("Started: the %s head is being retrained with %d seeds and judged against the current head on the validation split.", ask_imp_label(mod), r$n))
+      e$pending <- TRUE; e$stage <- "Loading the features and the training split"; imp(list(run = r, i = length(log()) + 1)) }
+    log(c(log(), list(e))) }
+  observe({ j <- job(); req(j); invalidateLater(400)
+    if (j$p$is_alive()) { if (as.numeric(difftime(Sys.time(), j$t0, units = "secs")) > 75) { try(j$p$kill(), silent = TRUE); put(j$i, a = "The local model took too long; the presenter will answer.", pending = FALSE); job(NULL) }; return() }
+    a <- tryCatch(j$p$get_result(), error = function(e) "")
+    put(j$i, a = if (nzchar(a)) a else "The local model did not answer; the presenter will answer.", pending = FALSE); job(NULL) })
+  observe({ s <- imp(); req(s); invalidateLater(1000)
+    st <- ask_imp_status(s$run)
+    if (st$alive) { put(s$i, stage = sprintf("%s (%s)", st$stage, ask_mmss(st$el))); return() }
+    f <- ask_imp_finish(s$run); put(s$i, a = f$text, pending = FALSE, stage = NULL); imp(NULL) })
+  handle <- function(q, via) { if (ask_is_improve(q)) ask_improve(q, via) else if (via == "typed" || ask_is_question(q)) ask_one(q, via) }
+  observeEvent(input$ask_go, { q <- input$ask_q; updateTextAreaInput(session, "ask_q", value = ""); handle(q, "typed") })
+  observeEvent(input$ask_voice, { v <- input$ask_voice; handle(v$q, if (is.null(v$via)) "mic" else v$via) })
+  output$ask_log <- renderUI({ L <- log(); if (!length(L)) return(tags$p(class = "text-muted", "Nothing asked yet."))
+    tagList(lapply(rev(seq_along(L)), function(i) { e <- L[[i]]
+      div(style = "border-bottom:1px solid #e5e5e5;padding:.6rem 0",
+        div(style = "font-weight:600", e$q),
+        div(style = "white-space:pre-wrap;margin:.3rem 0", e$a),
+        if (!is.null(e$stage)) div(class = "small", style = "color:#1a7f37;font-weight:600", e$stage),
+        div(class = "small text-muted", paste0(e$time, ", ", e$heard, " | ", e$src))) })) })
+  invisible(NULL) }

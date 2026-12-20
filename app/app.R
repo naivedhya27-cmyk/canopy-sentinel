@@ -36,6 +36,9 @@ if (exists("cs_infer")) torch::torch_set_num_threads(max(1L, suppressWarnings(as
 ## which live models this build carries: the answer box only promises what is loaded
 live_have <- if (exists("cs_infer")) c(sound = !is.null(L_SND), photo = !is.null(L_PHO), camera = !is.null(L_CAM), place = !is.null(HAB), fusion = !is.null(L_FUS)) else c(sound = FALSE, photo = FALSE, camera = FALSE, place = FALSE, fusion = FALSE)
 live_ok <- any(live_have[c("sound", "photo", "camera")])
+## the Ask tab (app/ask.R): what is said in the Google Meet is heard; a question is answered on screen, a request to improve the model starts a training run
+ASK_OK <- tryCatch({ source(file.path(APP, "ask.R"), local = environment()); TRUE }, error = function(e) { message("ask.R: ", conditionMessage(e)); FALSE })
+if (!ASK_OK) { ask_ui <- function() card(card_header("Ask"), p("Not available in this build.")); ask_server <- function(...) NULL }
 LIVE_NAME <- c(sound = "sound", photo = "field photo", camera = "camera trap", place = "habitat (place and month)", fusion = "sound with place")
 ## no visitor waits while the networks load (10 judge sessions in a row on the laptop: the first answer took 11.9 s, the next nine 1.4 to 2.2 s): a real test-split recording,
 ## with its place and month as the opening answer has them, is answered once as the server starts, and a camera frame a few seconds after it is up, so the picture
@@ -104,6 +107,7 @@ ui <- page_navbar(
       card(card_header("How the answer is reached"),
         p("The sound and the photo are each scored against the 40 known species. Where a place and month are given, a habitat model adds how plausible each species is there. The three are joined by the rule that scored best on validation (weighted log-linear pooling), and Dempster's rule measures how much they disagree. A conformal gate keeps the species that stay plausible at 95% coverage. A species is named only when it stays plausible and its calibrated probability clears the level at which names were right 90% of the time; otherwise the answer is ambiguous, and when no species stays plausible it is unfamiliar. A separate detector catches rain, wind, engines and empty frames."),
         uiOutput("live_note")))),
+  nav_panel("Ask", ask_ui()),
   nav_panel("Species",
     card(card_header("Species recognition"),
       layout_columns(col_widths = c(4, 4, 4), fill = FALSE,
@@ -181,6 +185,7 @@ ui <- page_navbar(
 )
 
 server <- function(input, output, session) {
+  ask_server(input, output, session)
   ## ------------------------------------------------ live analysis
   job <- reactiveVal(NULL)
   observeEvent(input$go, { req(input$up)

@@ -1,5 +1,5 @@
 ## cs_heads.R - Canopy Sentinel scoring per modality: species heads on frozen representations (sound: hand features, pooled window embeddings or the fine-tuned head; iNaturalist photos; camera frames), temperature scaling on calibration, the Mondrian conformal open-set gate with its nonconformity score picked on validation, the noise and false-trigger detector with its threshold set on calibration, and the four-way verdict for every item; no test label is read here
-## Use: Rscript R/cs_heads.R fit mod=sound|photo|camera [enc=hand|emb:<file in models>|tune:<tag>|pics] [seed=2026] [cal_frac=0.8] [threads=2] | status   [data=<dir>]
+## Use: Rscript R/cs_heads.R fit mod=sound|photo|camera [enc=hand|emb:<file in models>|tune:<tag>|pics] [seed=2026] [cal_frac=0.8] [threads=2] [ens=1] [save=<dir>] | status   [data=<dir>]
 ## Not: cs_ssl.R - that trains the sound encoder and its head; this turns any frozen representation into calibrated, gated answers per item (plan 3.6 to 3.8)
 here <- local({ a <- commandArgs(FALSE); f <- sub("^--file=", "", grep("^--file=", a, value = TRUE)); if (length(f)) dirname(normalizePath(f)) else "R" })
 suppressPackageStartupMessages({ library(data.table); library(torch) })
@@ -43,6 +43,10 @@ macro_f1_rec <- function(P, ids, I, cls) { lab <- I[match(ids, item_id), label];
 if (verb == "fit") {
   mod <- kv("mod", "sound"); enc <- kv("enc", if (mod == "sound") "hand" else "pics"); seed <- as.integer(kv("seed", "2026")); cal_frac <- as.numeric(kv("cal_frac", "0.8"))
   set.seed(seed); t0 <- Sys.time()
+  ## ens= averages that many probes (seeds seed, seed+1, ...) at the weight decay picked on validation; save= keeps the fit's files in that folder
+  ## instead of the pipeline's own models, preds and logs (the Ask tab's improvement runs, app/ask.R)
+  ens <- as.integer(kv("ens", "1")); save <- kv("save", ""); MD_OUT <- MD
+  if (nzchar(save)) { dir.create(save, recursive = TRUE, showWarnings = FALSE); MD_OUT <- save; PR <- save; LG <- save }
   I <- fread(file.path(DATA, "items", "items.csv"))
   I <- switch(mod, sound = I[modality == "sound"], photo = I[source == "inaturalist" & modality == "picture"], camera = I[source %in% c("ena24", "kruger")], stop("mod is sound, photo or camera"))
   I <- I[!(role %in% c("excluded", "unused")) & split != "pending"]
@@ -63,12 +67,19 @@ if (verb == "fit") {
   ## head: the fine-tuned scores where given, else a class-weighted linear probe on the training items
   ## the probe's weight decay is picked on validation macro-F1 from a fixed grid (plan 3: every choice on validation); each grid point is logged
   Z <- if (!is.null(Zt)) { stopifnot(identical(colnames(Zt), cls)); Zt[ids, , drop = FALSE] } else {
-    va_pick <- intersect(I[split == "val" & role %in% known_like & label %in% cls, item_id], ids); bf <- -1; Z <- NULL; grid <- list()
+    va_pick <- intersect(I[split == "val" & role %in% known_like & label %in% cls, item_id], ids); bf <- -1; Z <- NULL; grid <- list(); bwd <- NA_real_
     for (wd in c(1e-3, 1e-2, 0.1, 1)) { Zc <- probe(E, tr$item_id, match(tr$label, cls), K, ids, seed, wd = wd); f <- macro_f1_rec(Zc, va_pick, I, cls)
       grid[[length(grid) + 1]] <- data.table(time = stamp(), mod, enc, seed, weight_decay = wd, val_macro_f1 = round(f, 4), val_items = length(va_pick))
-      if (is.finite(f) && f > bf) { bf <- f; Z <- Zc } }
+      if (is.finite(f) && f > bf) { bf <- f; Z <- Zc; bwd <- wd } }
     G <- rbindlist(grid); G[, picked := val_macro_f1 == max(val_macro_f1)]; fwrite(G, file.path(LG, "probe_choice.csv"), append = file.exists(file.path(LG, "probe_choice.csv")))
     say("  probe weight decay picked on validation: %s (macro-F1 %s)", paste(G$weight_decay, collapse = " / "), paste(sprintf("%.3f", G$val_macro_f1), collapse = " / "))
+    ## ens_base= the number of seeds in the head the app holds now, so the run reports the very head it would replace
+    if (ens > 1L) { H <- list(attr(Z, "live")); base <- min(max(1L, as.integer(kv("ens_base", "1"))), ens)
+      for (s2 in seed + seq_len(ens - 1L)) { H[[length(H) + 1L]] <- attr(probe(E, tr$item_id, match(tr$label, cls), K, ids, s2, wd = bwd), "live"); say("  seed %d of %d trained", length(H), ens) }
+      avg <- function(h) list(W = Reduce(`+`, lapply(h, `[[`, "W")) / length(h), b = Reduce(`+`, lapply(h, `[[`, "b")) / length(h), mu = h[[1]]$mu, sd = h[[1]]$sd)
+      zof <- function(hl) { z <- sweep(sweep(sweep(E[ids, , drop = FALSE], 2, hl$mu), 2, hl$sd, "/") %*% t(hl$W), 2, hl$b, "+"); rownames(z) <- ids; attr(z, "live") <- hl; z }
+      Z <- zof(avg(H)); fb <- if (base > 1L) macro_f1_rec(zof(avg(H[seq_len(base)])), va_pick, I, cls) else bf
+      say("  %d-seed head at weight decay %g: validation macro-F1 %.4f (%d seed head %.4f)", ens, bwd, macro_f1_rec(Z, va_pick, I, cls), base, fb) }
     Z }
   Tm <- cs_temperature(Z[ca$item_id, , drop = FALSE], match(ca$label, cls)); P <- cs_softmax(Z / Tm); rownames(P) <- ids
   ## two nonconformity scores (plan 3.7): 1 - calibrated probability, and the k-nearest-neighbour distance
@@ -132,20 +143,20 @@ if (verb == "fit") {
   ## the answer is the most probable class; the gate's verdict comes from how many classes stay plausible
   ti <- max.col(P, ties.method = "first")
   if (mod == "camera") V[verdict %in% c("known", "ambiguous") & cls[ti] == "empty", verdict := "noise"]
-  tag <- sprintf("%s_%s_s%d", mod, gsub("[^A-Za-z0-9_]+", "_", enc), seed)
+  tag <- sprintf("%s_%s_s%d%s", mod, gsub("[^A-Za-z0-9_]+", "_", enc), seed, if (ens > 1L) paste0("_e", ens) else "")
   out <- cbind(data.table(item_id = ids, verdict = V$verdict, top = cls[ti], n_plausible = V$n_plausible, cp_top = CP[cbind(seq_along(ids), ti)], cp_max = V$p_top, p_top = apply(P, 1, max),
                           novelty = apply(S2, 1, min, na.rm = TRUE), nov_score = nov_s, nov_p = nov_p, noise_p = as.numeric(noise_p)),
                setnames(as.data.table(P), paste0("p_", seq_len(K))), setnames(as.data.table(CP), paste0("cp_", seq_len(K))))
   fwrite(out, file.path(PR, paste0(tag, ".csv"))); writeLines(cls, file.path(PR, paste0(tag, "_classes.txt")))
   ## everything needed to score one new item the same way: the app's live path (app/infer.R) reads this and nothing else from the fit
-  live <- list(mod = mod, enc = enc, seed = seed, classes = cls, feat_names = colnames(E), feat_median = apply(E, 2, median),
+  live <- list(mod = mod, enc = enc, seed = seed, ens = ens, classes = cls, feat_names = colnames(E), feat_median = apply(E, 2, median),
                head = if (is.null(Zt)) attr(Z, "live") else NULL, temperature = Tm, score = pick, conformal = fitc[[pick]], alpha = ALPHA, name_thr = nt$thr,
                novel = c(nv, list(cal = nov_cal, maha = if (any(nv_parts %in% c("maha", "rmaha"))) mfit else NULL, maha_l2 = if (any(nv_parts %in% c("maha_l2", "rmaha_l2"))) mfit2 else NULL)),
                knn = list(E = E[tr$item_id, , drop = FALSE], lab = tr$label, k = 5L),
                noise = if (length(noise_roles)) list(model = nz$model, thr = nz$thr, logistic = attr(pz, "live"), eco = mod == "sound" && enc != "hand", names = colnames(En),
                                                      boosting = if (nz$model == "boosting") xgboost::xgb.save.raw(bst) else NULL) else NULL,
                made = stamp())
-  saveRDS(live, file.path(MD, paste0("live_", tag, ".rds")))
+  saveRDS(live, file.path(MD_OUT, paste0("live_", tag, ".rds")))
   va_f1 <- macro_f1_rec(P, intersect(vk, ids), I, cls)
   lg <- data.table(time = stamp(), tag, mod, enc, seed, items = length(ids), classes = K, train = nrow(tr), cal = nrow(ca), temperature = round(Tm, 4),
                    val_macro_f1 = round(va_f1, 4), score = pick, val_auc_prob = round(va_auc["prob"], 4), val_auc_knn = round(va_auc["knn"], 4), val_known = length(vk), val_new = length(vn),
