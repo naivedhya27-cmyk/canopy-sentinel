@@ -1,62 +1,62 @@
 metric,est,lo,hi,bar,pass,source
 fused macro-F1,0.8517,0.8257,0.8714,>= 0.90,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
 "95% CI half-width, fused macro-F1",0.0228,,,<= 0.05,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-worst known-species recall,0.6333,,,>= 0.50,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"alone macro-F1, sound",0.7126,,,>= 0.80,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"alone macro-F1, photo",0.1795,,,>= 0.80,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"alone macro-F1, place",0.3866,,,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"fusion gain over sound alone (paired), points",13.9005,,,">= 5, p < 0.01",TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+worst known-species recall,0.6333,0.2939,0.6579,>= 0.50,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"alone macro-F1, sound",0.7126,0.6762,0.7304,>= 0.80,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"alone macro-F1, photo",0.1795,0.1396,0.2237,>= 0.80,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"alone macro-F1, place",0.3866,0.3531,0.4115,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"fusion gain over sound alone (paired), points",13.9005,11.9098,16.9051,">= 5, p < 0.01",TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
 fusion gain permutation p,5e-04,,,< 0.01,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-accuracy with photo removed / full,0.9819,,,>= 0.90,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-accuracy with sound removed / full,0.5468,,,>= 0.90,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-log-linear pooling macro-F1 (paired),0.853,,,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-fused macro-F1 (paired),0.8517,,,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-cross-modal conflicts settled (right or ambiguous),0.9233,,,>= 0.80,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-expected calibration error,0.0399,,,<= 0.05,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-conformal coverage,0.9594,,,0.93 to 0.97,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-ambiguous error rate / rest,6.7087,,,>= 2,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-known items called unfamiliar (about 0.05 by design),0.0397,,,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-held-out species called unfamiliar,0.125,,,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"held-out species flagged, AUROC",0.748,,,>= 0.90,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-"held-out species, FPR at 95% TPR",0.6026,,,<= 0.35,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-held-out items given a known label,0.4492,,,<= 0.10,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-grade D and E accuracy / grade A,0.7049,,,>= 0.75,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-Spearman of uncertainty with grade,-0.1747,,,<= -0.5,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-worst-quality quartile accuracy / best,0.8579,,,>= 0.80,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
-queue top 5% unfamiliar rate / base rate (design roles),0,,,>= 3,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
-queue top 5% unfamiliar rate / base rate (with the pool's other species),1.9388,,,>= 3,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
-clusters NMI (test),0.5022,,,>= 0.60,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
-clusters ARI (test),0.0935,,,>= 0.50,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
-"artefact against biological clusters, purity",0.8974,,,>= 0.90,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
-cluster stability (bootstrap Jaccard),0.3744,,,>= 0.75,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+accuracy with photo removed / full,0.9819,0.9661,0.9947,>= 0.90,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+accuracy with sound removed / full,0.5468,0.504,0.5973,>= 0.90,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+log-linear pooling macro-F1 (paired),0.853,0.8255,0.8729,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+fused macro-F1 (paired),0.8517,0.8248,0.8717,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+cross-modal conflicts settled (right or ambiguous),0.9233,0.9065,0.9386,>= 0.80,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+expected calibration error,0.0399,0.0315,0.0596,<= 0.05,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+conformal coverage,0.9594,0.9465,0.9718,0.93 to 0.97,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+ambiguous error rate / rest,6.7087,5.3886,8.6266,>= 2,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+known items called unfamiliar (about 0.05 by design),0.0397,0.0292,0.0515,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+held-out species called unfamiliar,0.125,0.1065,0.1436,"",,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"held-out species flagged, AUROC",0.748,0.7236,0.7704,>= 0.90,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+"held-out species, FPR at 95% TPR",0.6026,0.5584,0.6606,<= 0.35,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+held-out items given a known label,0.4492,0.4184,0.4795,<= 0.10,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+grade D and E accuracy / grade A,0.7049,0.5321,0.8658,>= 0.75,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+Spearman of uncertainty with grade,-0.1747,-0.2442,-0.1061,<= -0.5,FALSE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+worst-quality quartile accuracy / best,0.8579,0.7887,0.937,>= 0.80,TRUE,logs/test_fused_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026.csv
+queue top 5% unfamiliar rate / base rate (design roles),0,0,0,>= 3,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+queue top 5% unfamiliar rate / base rate (with the pool's other species),1.9388,1.5149,2.8854,>= 3,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+clusters NMI (test),0.5022,0.4657,0.5388,>= 0.60,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+clusters ARI (test),0.0935,0.0597,0.1612,>= 0.50,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+"artefact against biological clusters, purity",0.8974,0.8303,0.9603,>= 0.90,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
+cluster stability (bootstrap Jaccard),0.3744,0.2701,0.4803,>= 0.75,FALSE,logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv
 camera macro-F1,0.3501,0.2674,0.3595,>= 0.80,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
 "95% CI half-width, camera macro-F1",0.046,,,<= 0.05,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
-worst camera-class recall,0,,,>= 0.50,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
-expected calibration error,0.032,,,<= 0.05,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
-conformal coverage,0.9316,,,0.93 to 0.97,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
-ambiguous error rate / rest,3.7844,,,>= 2,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
-known frames called unfamiliar (about 0.05 by design),0.0634,,,"",,logs/test_camera_crops_0_3_both_s2026.csv
-held-out camera classes called unfamiliar,0.381,,,"",,logs/test_camera_crops_0_3_both_s2026.csv
-"held-out camera classes flagged, AUROC",0.8691,,,>= 0.90,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
-"held-out camera classes, FPR at 95% TPR",0.3806,,,<= 0.35,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
-held-out frames given a known label,0.1897,,,<= 0.10,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
-"false triggers against animal frames, AUROC",0.9715,,,>= 0.95,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
-"frames called noise, precision",0.7347,,,>= 0.90,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
+worst camera-class recall,0,0,0,>= 0.50,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
+expected calibration error,0.032,0.0311,0.0678,<= 0.05,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
+conformal coverage,0.9316,0.8998,0.9603,0.93 to 0.97,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
+ambiguous error rate / rest,3.7844,2.6049,5.8926,>= 2,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
+known frames called unfamiliar (about 0.05 by design),0.0634,0.0304,0.1028,"",,logs/test_camera_crops_0_3_both_s2026.csv
+held-out camera classes called unfamiliar,0.381,0.338,0.423,"",,logs/test_camera_crops_0_3_both_s2026.csv
+"held-out camera classes flagged, AUROC",0.8691,0.8267,0.9066,>= 0.90,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
+"held-out camera classes, FPR at 95% TPR",0.3806,0.2963,0.4782,<= 0.35,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
+held-out frames given a known label,0.1897,0.1558,0.2237,<= 0.10,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
+"false triggers against animal frames, AUROC",0.9715,0.9423,0.9969,>= 0.95,TRUE,logs/test_camera_crops_0_3_both_s2026.csv
+"frames called noise, precision",0.7347,0.5385,0.9546,>= 0.90,FALSE,logs/test_camera_crops_0_3_both_s2026.csv
 "macro-F1, head trained on recordings made before 2022",0.3064,0.2575,0.3334,"",,logs/test_temporal.csv
 "macro-F1, head trained on the whole random training split",0.4606,0.4076,0.4842,"",,logs/test_temporal.csv
-before-2022 head against the random-split head,0.6652,,,0.90 to 1.10 (within 10%),FALSE,logs/test_temporal.csv
+before-2022 head against the random-split head,0.6652,0.5838,0.742,0.90 to 1.10 (within 10%),FALSE,logs/test_temporal.csv
 "Western Ghats strip, sound macro-F1 (15 species)",0.7605,0.5004,0.8353,>= 0.75,TRUE,logs/test_geo.csv
-"Western Ghats strip, sound top-1 accuracy",0.6806,,,"",,logs/test_geo.csv
-"Western Ghats strip, sound named known",0.5694,,,"",,logs/test_geo.csv
-"Western Ghats strip, sound right among those named",0.9512,,,"",,logs/test_geo.csv
+"Western Ghats strip, sound top-1 accuracy",0.6806,0.4655,0.7846,"",,logs/test_geo.csv
+"Western Ghats strip, sound named known",0.5694,0.3939,0.6835,"",,logs/test_geo.csv
+"Western Ghats strip, sound right among those named",0.9512,0.875,1,"",,logs/test_geo.csv
 "Western Ghats strip, photo macro-F1 (7 species)",0.9034,0.6428,0.9801,>= 0.75,TRUE,logs/test_geo.csv
-"Western Ghats strip, photo top-1 accuracy",0.7692,,,"",,logs/test_geo.csv
-"Western Ghats strip, photo named known",0.4615,,,"",,logs/test_geo.csv
-"Western Ghats strip, photo right among those named",1,,,"",,logs/test_geo.csv
+"Western Ghats strip, photo top-1 accuracy",0.7692,0.5714,0.935,"",,logs/test_geo.csv
+"Western Ghats strip, photo named known",0.4615,0.1538,0.75,"",,logs/test_geo.csv
+"Western Ghats strip, photo right among those named",1,1,1,"",,logs/test_geo.csv
 "Western Ghats strip, fused macro-F1 (15 species)",0.7839,0.5617,0.8555,>= 0.75,TRUE,logs/test_geo.csv
-"Western Ghats strip, fused top-1 accuracy",0.7917,,,"",,logs/test_geo.csv
-"Western Ghats strip, fused named known",0.6944,,,"",,logs/test_geo.csv
-"Western Ghats strip, fused right among those named",0.96,,,"",,logs/test_geo.csv
-"animal finder, box AP at IoU 0.5 (test frames)",0.8568,,,>= 0.50,TRUE,logs/dets_eval.csv
-"Kruger frames with no animal told apart from frames with one, AUROC (test frames)",0.9384,,,"",,logs/dets_eval.csv
+"Western Ghats strip, fused top-1 accuracy",0.7917,0.6595,0.8793,"",,logs/test_geo.csv
+"Western Ghats strip, fused named known",0.6944,0.4872,0.7977,"",,logs/test_geo.csv
+"Western Ghats strip, fused right among those named",0.96,0.9,1,"",,logs/test_geo.csv
+"animal finder, box AP at IoU 0.5 (test frames)",0.8568,0.8166,0.8967,>= 0.50,TRUE,logs/dets_eval.csv
+"Kruger frames with no animal told apart from frames with one, AUROC (test frames)",0.9384,0.7807,1,"",,logs/dets_eval.csv
 habitat model AUC on held-out records (mean of 40 species),0.951807921652222,0.937682352214579,0.965510361491157,>= 0.80,TRUE,logs/habitat_test.csv
