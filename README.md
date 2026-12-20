@@ -73,7 +73,7 @@ The answers go to batch_out/answers.csv. When the folder carries species names (
 |  | live path, photo: median (slowest) seconds per observation, 2 CPU threads | 1.438 (1.642) | 2 s or less each | yes | speed log |
 | Prediction confidence and investigation priorities | expected calibration error | 0.040 | <= 0.05 | yes | species test |
 |  | conformal coverage | 0.959 | 0.93 to 0.97 | yes | species test |
-|  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 | >= 3 | no | queue test |
+|  | queue top 5% unfamiliar rate / base rate (design roles) | 0.000 (the test rows this reads hold none of the held-out species, so it measured nothing; read afterwards inside the same collections: median 3.035, 95% interval 1.517 to 5.058, docs/MODEL_RISK_VALIDATION.md) | >= 3 | no | queue test |
 |  | queue top 5% unfamiliar rate / base rate (with the pool's other species) | 1.939 | >= 3 | no | queue test |
 
 18 of the 36 measures with a bar meet it. Test-split measures were read once per frozen model, each reading logged in logs/test_reads.csv. The full tables, the five-seed spread and the validation choices are in docs/RESULTS.md; the baselines, the ablations and the error analysis are in docs/REPORT.md.
@@ -111,7 +111,7 @@ Sources:
 - held-out camera classes, FPR at 95% TPR: 0.381, against a bar of <= 0.35 (logs/test_camera_crops_0_3_both_s2026.csv).
 - held-out frames given a known label: 0.190, against a bar of <= 0.10 (logs/test_camera_crops_0_3_both_s2026.csv).
 - frames called noise, precision: 0.735, against a bar of >= 0.90 (logs/test_camera_crops_0_3_both_s2026.csv).
-- queue top 5% unfamiliar rate / base rate (design roles): 0.000, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
+- queue top 5% unfamiliar rate / base rate (design roles): 0.000, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv). The test rows this reads hold none of the held-out species, which sit in their own split, so it measured nothing. Read afterwards inside the same collections (Xeno-canto and iNaturalist), the top 5% holds held-out species at a median of 3.035 times their base rate (95% interval 1.517 to 5.058): at the bar, not clear of it (docs/MODEL_RISK_VALIDATION.md).
 - queue top 5% unfamiliar rate / base rate (with the pool's other species): 1.939, against a bar of >= 3 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
 - clusters NMI (test): 0.502, against a bar of >= 0.60 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
 - clusters ARI (test): 0.093, against a bar of >= 0.50 (logs/test_queue_sound_tune_tune_resnet18_ssl_s2026_s2026_photo_crops_0_1_both_s2026_s2026_cl.csv).
